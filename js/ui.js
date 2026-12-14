@@ -354,13 +354,13 @@ function bidDialog(id, msg = '', stage = 'fee', fee = null) {
     fee = fee ?? Math.round(value(p) / 5000) * 5000;
     modal(`${bidHead(p)}<h2>Bud på ${esc(fullname(p))}</h2><p class="muted">${esc(clubById(p.club).name)} · vores spejder tror, de vil have ${hint}. Saldo: ${money(c.balance)}.</p>
       ${msg ? `<p class="note">${msg}</p>` : ''}
-      <label class="fld"><span>Transfersum (${NAT().cur === 'dkk' ? 'kr.' : '£'})</span><input id="fee" type="number" min="0" step="${toCur(5000)}" value="${toCur(fee)}"></label>
+      <label class="fld"><span>Transfersum (${NAT().cur !== 'gbp' ? 'kr.' : '£'})</span><input id="fee" type="number" min="0" step="${toCur(5000)}" value="${toCur(fee)}"></label>
       ${dealOptions(p,false)}<div class="row"><button class="btn go" data-act="submitbid" data-id="${id}">Afgiv bud</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
   } else {
     const dem = wageDemand(p);
     modal(`${bidHead(p)}<h2>Kontrakt til ${esc(fullname(p))}</h2><p class="muted">${free ? 'Klubløs.' : 'Aftalt transfersum: ' + money(fee) + '.'} Hans agent ønsker omkring <b>${money(dem)}/uge</b>. Nuværende lønudgift ${money(wageBill())}/uge.</p>
       ${msg ? `<p class="note">${msg}</p>` : ''}
-      <div class="row2"><label class="fld"><span>Ugeløn (${NAT().cur === 'dkk' ? 'kr.' : '£'})</span><input id="wage" type="number" min="0" step="${toCur(25)}" value="${toCur(Math.round(dem * 0.9 / 25) * 25)}"></label>
+      <div class="row2"><label class="fld"><span>Ugeløn (${NAT().cur !== 'gbp' ? 'kr.' : '£'})</span><input id="wage" type="number" min="0" step="${toCur(25)}" value="${toCur(Math.round(dem * 0.9 / 25) * 25)}"></label>
       <label class="fld"><span>Varighed</span><select id="yrs">${[1, 2, 3, 4].map(y => `<option value="${y}" ${y === 3 ? 'selected' : ''}>${y} sæson${y > 1 ? 'er' : ''}</option>`).join('')}</select></label></div>
       ${dealOptions(p,true)}<div class="row"><button class="btn go" data-act="submitwage" data-id="${id}" data-fee="${fee || 0}">Tilbyd kontrakt</button><button class="btn ghost" data-act="close">Gå fra forhandlingerne</button></div>`);
   }
@@ -406,7 +406,7 @@ function submitWage(id, fee) {
 function renewDialog(id, msg = '') {
   const p = P(id), dem = wageDemand(p);
   modal(`<h2>Ny kontrakt: ${esc(fullname(p))}</h2><p class="muted">Lige nu ${money(p.wage)}/uge med ${p.contract} sæson${p.contract === 1 ? '' : 'er'} tilbage. Han ønsker omkring <b>${money(dem)}/uge</b>.</p>${msg ? `<p class="note">${msg}</p>` : ''}
-  <div class="row2"><label class="fld"><span>Ugeløn (${NAT().cur === 'dkk' ? 'kr.' : '£'})</span><input id="wage" type="number" step="${toCur(25)}" value="${toCur(dem)}"></label>
+  <div class="row2"><label class="fld"><span>Ugeløn (${NAT().cur !== 'gbp' ? 'kr.' : '£'})</span><input id="wage" type="number" step="${toCur(25)}" value="${toCur(dem)}"></label>
   <label class="fld"><span>Varighed</span><select id="yrs">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${y === 3 ? 'selected' : ''}>${y} sæson${y > 1 ? 'er' : ''}</option>`).join('')}</select></label></div>
   <div class="row"><button class="btn go" data-act="submitrenew" data-id="${id}">Tilbyd</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
 }
@@ -674,7 +674,7 @@ function vCup() {
   const hist = S.history.filter(h => h.cup).slice(-6).reverse().map(h => `<li>Sæson ${h.season}: ${esc(h.cup)}</li>`).join('');
   const tro = (S.u.trophies || []).filter(t => t.t === cupName()).length;
   return `<div class="vhead"><h2>${esc(cupName())}</h2>${leagueTabs('cup')}</div>
-  <div class="cols lg"><div>${rounds || '<p class="muted">Lodtrækningen er ikke foretaget endnu.</p>'}</div>
+  <div>${internationalPanel()}</div><div class="cols lg"><div>${rounds || '<p class="muted">Lodtrækningen er ikke foretaget endnu.</p>'}</div>
   <div><section class="panel"><h3>Vores pokaleventyr</h3><p>${esc(run || 'Ikke begyndt')}${cu && cu.winner != null ? `<br>Vinder: <b>${esc(clubById(cu.winner).name)}</b>` : ''}</p>
     <p class="muted small">Én kamp pr. opgør, spillet midt i ugen før ugens ligakamp. Mindre klubber får hjemmebane mod større. Uafgjort efter 90 minutter betyder forlænget spilletid og derefter straffespark. Finalen spilles på neutral bane. Præmiepengene stiger for hver runde.${tro ? ` Vi har vundet den ${tro} gang${tro > 1 ? 'e' : ''}.` : ''}</p></section>
     ${next ? `<section class="panel"><h3>Kommende runder</h3><ul class="kv">${next}</ul></section>` : ''}
@@ -692,7 +692,7 @@ function vLeague() {
   const ts = topScorers(d).map(p => `<li><span>${esc(pname(p))} <small>${esc(clubById(p.club).short)}</small></span><b>${p.gls}</b></li>`).join('');
   const hist = S.history.slice(-5).reverse().map(h => `<li>Sæson ${h.season}: ${esc(h.champ1)} (1. div.), ${esc(h.champ2)} (2. div.)</li>`).join('');
   return `<div class="vhead"><h2>${d}. division</h2>${leagueTabs(d)}</div>
-  <div class="cols lg"><div><div class="scroll"><table class="tbl league"><thead><tr><th>#</th><th>Klub</th><th title="Kampe">K</th><th title="Vundne">V</th><th title="Uafgjorte">U</th><th title="Tabte">T</th><th title="Målforskel">MF</th><th>Point</th><th>Form</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div>${internationalPanel()}</div><div class="cols lg"><div><div class="scroll"><table class="tbl league"><thead><tr><th>#</th><th>Klub</th><th title="Kampe">K</th><th title="Vundne">V</th><th title="Uafgjorte">U</th><th title="Tabte">T</th><th title="Målforskel">MF</th><th>Point</th><th>Form</th></tr></thead><tbody>${rows}</tbody></table></div>
   <p class="muted small">${d === 1 ? 'De to nederste rykker ned.' : 'De to øverste rykker op.'} ${leagueRules()}</p></div>
   <div><section class="panel"><h3>Kampprogram</h3>${fx}</section><section class="panel"><h3>Topscorere</h3><ul class="kv">${ts || '<li class="muted">Ingen mål endnu.</li>'}</ul></section>${hist ? `<section class="panel"><h3>Mestre</h3><ul class="news">${hist}</ul></section>` : ''}</div></div>`;
 }

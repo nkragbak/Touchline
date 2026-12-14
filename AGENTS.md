@@ -96,6 +96,9 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i de danske divisioner
 
 ## Seneste ændringer
 
+### 2026-12-14 · Codex · Udenlandske ligaer og Europacup
+- index.html og js/{core,game,international,ui}.js. Sverige og Norge med to divisioner, egne navne og faste spilkurser. Europacuppen afvikles automatisk ved sæsonafslutningen. De andre landes øverste ligaer simuleres i kompakt form, ikke som separate spillertrupper. Klubber kan kun skiftes inden for landet. Se Liga.
+
 ### 2026-12-14 · Codex · Manager og klubskifte
 - index.html og js/{career,match,game,ui,home}.js. Manager på forsiden, valg af klub ved opstart eller fyring. Fyring bevarer gemmepladsen. startCareer med switching bevarer liga og pokal. Historik fra første registrerede kamp (gamle sæsoner rekonstrueres ikke). Klubskift udskifter stab og nulstiller klubopgaver.
 

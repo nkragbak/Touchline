@@ -30,7 +30,7 @@ function poisson(l) { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= r
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function money(v) {
   const n = NAT(), a = Math.abs(v) * n.rate, s = v < 0 ? '−' : '';
-  if (n.cur === 'dkk') {
+  if (n.cur !== 'gbp') {
     if (a >= 1e6) return s + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace('.', ',') + ' mio. kr.';
     if (a >= 1e3) return s + (Math.round(a / (a >= 1e5 ? 1000 : 50)) * (a >= 1e5 ? 1000 : 50)).toLocaleString('da-DK') + ' kr.';
     return s + Math.round(a) + ' kr.';

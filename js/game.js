@@ -926,7 +926,7 @@ function endSeason() {
   u.conf = clamp(u.conf + (u.objective.pos - pos) * 6 + (met ? 10 : -12), 0, 100);
   if (relegated.includes(c.id) && u.objective.kind !== 'survive') u.conf -= 20;
   if (u.conf < 12) u.sacked = true;
-  careerSeason(summary); payPromotions(promoted);
+  internationalSeason(t1); careerSeason(summary); payPromotions(promoted);
   relegated.forEach(id => { const x = clubById(id); x.div = 2; x.rep = Math.max(30, x.rep - 6); });
   promoted.forEach(id => { const x = clubById(id); x.div = 1; x.rep += 6; x.balance += 600000; });
   if (champs.includes(c.id)) c.rep += 3;
