@@ -1,0 +1,139 @@
+# AGENTS.md
+
+Vejledning til AI-agenter (Claude, ChatGPT/Codex og andre) og mennesker, der arbejder på Touchline. Læs filen før du ændrer noget, og tilføj en post under **Seneste ændringer** for hver ændring, du laver.
+
+## Hvad Touchline er
+
+Et fodboldmanagerspil i browseren. Spillet styrer en klub i de danske divisioner: trup, taktik, transfers, stab og økonomi. Nøglesituationerne i kampene spilles selv i 2D eller 3D. Hele brugerfladen er på dansk. Navnet "Touchline" står på engelsk.
+
+## Principper
+
+1. **Ren JavaScript uden byggetrin.**
+   - Ingen bundler, intet npm og ingen frameworks.
+   - Scripts indlæses med almindelige `<script>`-tags i `index.html`.
+   - Alt deler globalt scope.
+   - Rækkefølgen af `<script>`-tags betyder noget: core, face, sfx, game, people, matchups, match, three.min, hl, player, hl3d, ui, report, home, home3d, cloud.
+2. **Korrekt, naturligt dansk i al tekst, spilleren ser.** Kode, kommentarer og commit-beskeder må være på engelsk.
+   - Skriv kort og konkret.
+   - Brug danske talformater: `6,8` og `81 %`.
+   - Brug rolleforkortelserne fra `ROLE_LONG` i `core.js` (MV, VB, MS, HB, VM, CM, HM, VK, AN, HK). Når de skrives ud, bruges de fulde navne.
+3. **Åbenhed frem for skjulte tal.** Når spillet giver en fordel eller en straf, skal spilleren kunne se hvorfor. Eksempler:
+   - Taktiske fordele med årsag i tal og modtræk.
+   - Assistentens vurdering.
+   - Kampanalysen.
+4. **Få, stærke og forklarede mekanikker frem for mange små.** Effekter skal være afgrænsede. Alle taktiske fordele tilsammen er fx begrænset til ±10 %.
+5. **Spillet skal virke på både computer og telefon.**
+   - Telefon på langs (landskab) er hovedformatet på mobil.
+   - Vigtige breakpoints:
+     - `(orientation:landscape) and (max-height:560px)` for telefon på langs.
+     - `max-width:600px` for telefon på højkant.
+     - `min-width:761px` for computer.
+   - Canvas-tekst skaleres med `UIS` (match.js).
+   - Tryk betyder "vis". Træk betyder "flyt/byt". På touch kræver rækker i rullelister et kort hold, før man kan trække.
+6. **Gemte karrierer må aldrig gå tabt.**
+   - Gem-formatet har `SAVE_VER` (game.js).
+   - Nye felter skal have fornuftige standardværdier, eller de skal tilføjes i `migrateSave`.
+   - Gamle gemte spil skal kunne indlæses. Brug `?.` og `??` på data, der kan mangle i gamle gemte spil.
+7. **Små, målrettede ændringer.** Følg den eksisterende stil: korte funktioner, kommentarer der forklarer *hvorfor*, og ingen nye afhængigheder uden god grund.
+8. **Privatliv.**
+   - Ingen personlige oplysninger (e-mail, navne på brugeren) i koden, i commits eller i kald til eksterne tjenester.
+   - `cloud.js` gør kun noget, når spillet kører som Claude-artefakt (`window.claude`). Andre steder gemmes kun i browserens `localStorage`.
+9. **Test før aflevering.**
+   - Kør `node --check` på ændrede filer.
+   - Klik dig igennem det berørte i en browser. Vi bruger Playwright headless med Chromium.
+   - Kontrollér, at konsollen er fri for fejl, på både 1400×900 og 844×390 (telefon på langs).
+   - Ved balanceændringer: mål effekten, fx mål pr. kamp med `quickMatch` over mange kampe. Den ligger i dag omkring 2,3.
+
+## Arkitektur i korte træk
+
+**Globale objekter:**
+- `S` er hele spiltilstanden og det, der gemmes. `U()` er brugerens del, og `myClub()` er brugerens klub.
+- `M` er den igangværende kamp.
+- `VIEW` er den aktuelle skærm.
+- `ACT` er handlingerne. Knapper har `data-act="navn"`, og et fælles klik-handler kalder `ACT[navn](dataset)`.
+
+**Ratings:**
+- `ratings(lineup, tac, fam, fitMap)` i game.js giver `{att, mid, def, gk}`.
+- En opstilling er `[{p, pos, side}]`, hvor `side` er `'L' | 'C' | 'R'`.
+- `tac = {formation, mentality(-2..2), press(0..2), style(0 kort..2 direkte), width(0 smal..2 bred)}`.
+
+**Taktiske fordele (js/matchups.js):**
+- Der er fem regler i `MU_RULES`.
+- `matchups(A, B)` giver listen af fordele mellem to opstillinger.
+- `muMods` gør listen til multiplikatorer, og `muApply` lægger dem på ratings.
+- Modstanderen tilpasser sig med `muAdapt`/`muOpp` ved kampstart og i pausen.
+- `muCard` tegner kortet "Taktiske fordele".
+
+**Kampen (js/match.js):**
+- `tick()` kører ét minut.
+- `R(s, mu)` er holdets aktuelle rating, inklusive kampplan og fordele.
+- `quickMatch(h, a)` i game.js simulerer kampe mellem andre hold.
+
+**Kampplaner (people.js):**
+- `PLANS` beskriver planerne. `PLAN_TAC` er de taktikindstillinger, en plan sætter.
+- `planMods` er planens egne effekter (mandsopdækning og kontra).
+
+**Skærme (ui.js):**
+- Én funktion pr. skærm: `vTactics`, `vPrematch` osv.
+- `renderPanel()` er panelet under kampen.
+- `showPlayer(id, card)` er spillerkortet.
+- Træk-og-slip ligger nederst i ui.js (`TDRAG`, `TD_SEL`).
+
+**Analyse:**
+- `matchReport()` og `analysisHTML(R)` ligger i report.js.
+
+## Arbejdsgang
+
+- Commit direkte til `main`, med én commit pr. sammenhængende ændring.
+- Commit-beskeden skal kort sige, hvad der er ændret, og hvorfor.
+- Spillet udgives også som Claude-artefakt. Det gøres af den agent, der har adgang til det, og kræver ikke noget af andre agenter.
+- Tilføj **øverst** under Seneste ændringer en post med:
+  - dato
+  - agent
+  - hvad der er ændret
+  - berørte filer
+  - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
+
+## Seneste ændringer
+
+### 2026-12-14 · Claude · Repo og AGENTS.md
+- Projektet er lagt i git (`main`). Tilføjet README.md, .gitignore og denne fil.
+
+### 2026-12-14 · Claude · Pausepanelet: tryk viser spiller, træk skifter ud
+- I "Hold og taktik" under kampen viser et tryk på en spiller spillerkortet med kondition og karakter i kampen, uden klubknapper. Udskiftning sker ved at trække en bænkspiller over på den, der skal ud, eller omvendt.
+- Funktionerne er `mShowPlayer` og `mDragSub` i ui.js. Træk-koden er fælles med taktikskærmen via `TD_SEL`.
+- Bemærk: Kondition-linjen på spillerkortet viser konditionen fra før kampen. Den aktuelle står i linjen "I kampen".
+
+### 2026-12-14 · Claude · Taktikskærmen: tryk viser spiller, træk bytter
+- Et tryk på en spiller på banen, bænken eller i reserverne åbner `showPlayer`. Man bytter kun ved at trække.
+- På touch kræver reserverækker et hold på 260 ms, før man kan trække, så listen stadig kan rulles. Siden ruller med, når man trækker mod en kant (`tdAuto`).
+- Reservelisten sorteres ikke længere efter den valgte position, fordi man ikke længere kan vælge en position ved tryk.
+
+### 2026-12-14 · Claude · Taktiske fordele
+- Ny fil: js/matchups.js. Der er fem fordele:
+  - Fart i ryggen på forsvaret: +6 % angreb.
+  - Pres på en svag opbygning: −6 % midtbane for modstanderen, halvt efter 60 min.
+  - Overtal på midten: +6 % midtbane, eller +3 % mod direkte spil.
+  - Overtal på en kant: +5 % angreb.
+  - Styrke i luften: +5 % angreb.
+- Fordelene vises åbent før kampen, på taktikskærmen, i panelet under kampen og i kampanalysen (minutter i kraft).
+- De faste bonusser for pres, afleveringer og bredde er fjernet fra `ratings()`. Kun mentalitet er en fast afvejning.
+- Modstanderen tilpasser én indstilling ved kampstart og i pausen. Det står i kampens feed.
+- Kampplanerne Pres, Kanter og Kontra er nu genveje, der sætter taktikken. Assistentens anbefaling regner fordelene med.
+- Kalibrering: tærsklerne er justeret efter fordelingen af spillerværdier.
+  - Fart kræver en forskel på mindst 2.
+  - Pres kræver en opbygning med aflevering ≤ 8,5.
+  - Luften sammenligner den stærkeste angriber med den svageste midtstopper.
+  - Cirka 30 % af kampene har ingen fordel. Mål pr. kamp gik fra 2,23 til 2,34.
+- Berørte filer: matchups.js, game.js, people.js, match.js, ui.js, report.js og index.html (CSS).
+
+### 2026-12 · Claude · Tidligere arbejde (kort)
+- Layout til telefon på langs: navigationsskinne til venstre, besked om at dreje telefonen, og fuld skærm ved første tryk. 3D-kampen kører i fuld skærm.
+- Synkronisering af gemte karrierer mellem enheder via artefaktets database (cloud.js). Det virker kun som Claude-artefakt.
+- Layoutrunde på computer og mobil:
+  - Kompakte lister og tabeller.
+  - Canvas-tekst skaleres med `UIS`.
+  - "Vis flere" på transferlisten.
+  - Taktikbanen er gjort lav nok til at passe til skærmen.
+- Rolleforkortelser og fulde rollenavne gjort ens (`ROLE_LONG`). Forklaring af forkortelserne på siden "Sådan spiller du".
+- Hele spillet oversat til dansk.
