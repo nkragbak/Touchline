@@ -1,0 +1,4 @@
+.DS_Store
+*.glb.tmp
+__pycache__/
+node_modules/

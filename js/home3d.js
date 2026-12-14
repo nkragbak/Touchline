@@ -1,0 +1,292 @@
+'use strict';
+/* ================= the club home in 3D =================
+   The ground and everything around it as a small living world: the stadium in club colours, the squad jogging laps on
+   the training pitch, kids at the academy, cars on the road. It borrows the match renderer (one WebGL context), sits in
+   the home map's box under the building pins, and the pins follow the buildings as the camera moves.
+   Falls back to the flat map when WebGL is unavailable, or when the player picks the flat map. */
+const HM = { built: false, off: false, yaw: 0, pitch: 0.92, dist: 500, tx: 6, ty: 0, tz: 2, want: null, drag: null, idle: 0, t: 0, men: null, cars: [] };
+/* where each building is (world metres; x to the right, z towards the camera) and how close to come when it is picked */
+const HM_SPOT = {
+  stadium: { p: [0, 33, -58], d: 300 }, training: { p: [-96, 4, 52], d: 100 }, dressing: { p: [4, 11, 44], d: 120 },
+  office: { p: [58, 13, 42], d: 120 }, phone: { p: [50, 4, 86], d: 105 }, academy: { p: [112, 9, 74], d: 125 }
+};
+const HM_LOOK = { x: 6, z: 2, d: 500 };
+HM.off = Store.getJSON('tl.home2d') === true;
+
+function hmUse() { return !HM.off && typeof THREE !== 'undefined' && g3Init(); }
+
+/* ---------- small builders ---------- */
+function hmTex(w, h, draw, rx, ry) { const t = cvTex(w, h, draw, true); t.repeat.set(rx || 1, ry || 1); return t; }
+/* a triangular prism: a pitched roof w wide (x), d deep (z), h high, ridge along x */
+function hmPrism(w, d, h) {
+  const x = w / 2, z = d / 2, P = [
+    [-x, 0, z], [x, 0, z], [x, h, 0], [-x, 0, z], [x, h, 0], [-x, h, 0],
+    [x, 0, -z], [-x, 0, -z], [-x, h, 0], [x, 0, -z], [-x, h, 0], [x, h, 0],
+    [-x, 0, -z], [-x, 0, z], [-x, h, 0], [x, 0, z], [x, 0, -z], [x, h, 0]];
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); g.computeVertexNormals(); return g;
+}
+/* walls with rows of windows painted on, so a box reads as a building */
+function hmWallTex(wall, glass, floors, perM, frame) {
+  return cvTex(128, 128 * floors, (g, W, Hh) => {
+    g.fillStyle = wall; g.fillRect(0, 0, W, Hh);
+    for (let f = 0; f < floors; f++) { g.fillStyle = frame || 'rgba(0,0,0,.18)'; g.fillRect(30, f * 128 + 36, 68, 56); g.fillStyle = glass; g.fillRect(34, f * 128 + 40, 60, 48); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(34, f * 128 + 40, 60, 10); }
+    g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, Hh - 8, W, 8);
+  }, true);
+}
+function hmHouse(parent, o) {
+  const g = new THREE.Group(); g.position.set(o.x, 0, o.z); if (o.rot) g.rotation.y = o.rot; parent.add(g);
+  const wt = hmWallTex(o.wall, o.glass || '#8ec9ec', o.floors || 1); wt.repeat.set(Math.round(o.w / 4), 1);
+  const wd = hmWallTex(o.wall, o.glass || '#8ec9ec', o.floors || 1); wd.repeat.set(Math.round(o.d / 4), 1);
+  const side = new THREE.MeshLambertMaterial({ map: wt }), end = new THREE.MeshLambertMaterial({ map: wd }), top = g3Mat(o.flat ? '#6d747c' : o.wall);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(o.w, o.h, o.d), [end, end, top, top, side, side]);
+  body.position.y = o.h / 2; body.castShadow = body.receiveShadow = true; g.add(body);
+  if (o.flat) { const p = new THREE.Mesh(new THREE.BoxGeometry(o.w + 0.6, 0.8, o.d + 0.6), g3Mat('#e6e8ea')); p.position.y = o.h + 0.2; p.castShadow = true; g.add(p); }
+  else { const r = new THREE.Mesh(hmPrism(o.w + 1.2, o.d + 1.4, o.roofH || o.d * 0.38), g3Mat(o.roof, { flatShading: true })); r.position.y = o.h; r.castShadow = true; g.add(r); }
+  if (o.door) { const dr = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 0.3), g3Mat(o.door)); dr.position.set(o.doorX || 0, 1.4, o.d / 2 + 0.05); g.add(dr); }
+  return g;
+}
+/* a mown pitch with its lines, w (x) by l (z) metres */
+function hmPitchTex(w, l, kids) {
+  return cvTex(512, Math.round(512 * l / w), (g, W, Hh) => {
+    const s = W / w;
+    for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#468a3c' : '#3d7c35'; g.fillRect(0, i * Hh / 10, W, Hh / 10 + 1); }
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(2, 0.12 * s);
+    const m = 2 * s; g.strokeRect(m, m, W - 2 * m, Hh - 2 * m);
+    g.beginPath(); g.moveTo(m, Hh / 2); g.lineTo(W - m, Hh / 2); g.stroke();
+    g.beginPath(); g.arc(W / 2, Hh / 2, (kids ? 3 : 7) * s, 0, 7); g.stroke();
+    // the boxes at the two ends of the length
+    const bd = (kids ? 5 : 12) * s, bw = (kids ? 12 : 26) * s;
+    g.strokeRect(W / 2 - bw / 2, m, bw, bd); g.strokeRect(W / 2 - bw / 2, Hh - m - bd, bw, bd);
+  });
+}
+function hmGoal(parent, x, z, rot, w, h) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; parent.add(g);
+  const white = g3Mat('#ffffff', { emissive: '#3a3a3a' }), post = new THREE.CylinderGeometry(0.08, 0.08, h, 8);
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(post, white); p.position.set(s * w / 2, h / 2, 0); p.castShadow = true; g.add(p); }
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, w, 8), white); bar.rotation.z = Math.PI / 2; bar.position.y = h; bar.castShadow = true; g.add(bar);
+  const net = new THREE.Mesh(new THREE.BoxGeometry(w, h, 1.6), new THREE.MeshBasicMaterial({ map: G3.netTex, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
+  net.position.set(0, h / 2, -0.8); g.add(net);
+}
+function hmCar(col) {
+  const g = new THREE.Group(), body = g3Mat(col, { flatShading: true }), glass = g3Mat('#26333f', { flatShading: true }), tyre = g3Mat('#1b1d20');
+  const b = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.75, 4.2), body); b.position.y = 0.65; b.castShadow = true; g.add(b);
+  const c = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 2.2), glass); c.position.set(0, 1.3, -0.2); c.castShadow = true; g.add(c);
+  for (const [x, z] of [[-0.85, 1.3], [0.85, 1.3], [-0.85, -1.3], [0.85, -1.3]]) { const w = new THREE.Mesh(G3.hmWheel || (G3.hmWheel = new THREE.CylinderGeometry(0.34, 0.34, 0.25, 10)), tyre); w.rotation.z = Math.PI / 2; w.position.set(x, 0.34, z); g.add(w); }
+  return g;
+}
+
+/* ---------- the world ---------- */
+function hmBuild() {
+  const S = HM.scene = new THREE.Scene(), c = myClub();
+  S.background = new THREE.Color('#cfe0ea'); S.fog = new THREE.Fog('#cfdde6', 500, 1300);
+  S.add(HM.hemi = new THREE.HemisphereLight('#dcebff', '#41603a', 0.5 * Math.PI));
+  const sun = HM.sun = new THREE.DirectionalLight('#ffe4bd', 1.35 * Math.PI); sun.position.set(-120, 200, 150); S.add(sun); S.add(sun.target);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05;
+  const sc = sun.shadow.camera; sc.left = -170; sc.right = 170; sc.top = 150; sc.bottom = -150; sc.near = 10; sc.far = 600; sc.updateProjectionMatrix();
+  S.add(HM.sky = new THREE.Mesh(new THREE.SphereGeometry(1400, 32, 16), new THREE.MeshBasicMaterial({ map: texSky('sun'), side: THREE.BackSide, fog: false, depthWrite: false })));
+  HM.sky.renderOrder = -1;
+  // ground: grass with soft mottling, a road along the front, paths between the buildings
+  const gt = hmTex(256, 256, (g, W) => { g.fillStyle = '#5a9a4c'; g.fillRect(0, 0, W, W); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${g3Rand() < 0.5 ? '30,70,25' : '140,190,100'},${0.05 + g3Rand() * 0.08})`; g.beginPath(); g.arc(g3Rand() * W, g3Rand() * W, 3 + g3Rand() * 14, 0, 7); g.fill(); } }, 24, 24);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshLambertMaterial({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; ground.receiveShadow = true; S.add(ground);
+  const flat = (w, d, mat, x, z, y = 0.02) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; S.add(m); return m; };
+  const road = hmTex(64, 64, (g, W) => { g.fillStyle = '#5b6470'; g.fillRect(0, 0, W, W); g.fillStyle = '#e9e3cf'; g.fillRect(0, 30, 34, 4); }, 120, 1);
+  flat(1600, 12, new THREE.MeshLambertMaterial({ map: road }), 0, 104);
+  const path = g3Mat('#d9d2bf');
+  flat(250, 6, path, 10, 18, 0.03); flat(6, 80, path, 30, 58, 0.03); flat(5, 30, path, 112, 88, 0.03); flat(5, 24, path, -40, 30, 0.03);
+  // the stadium, built from the match stands, turned so the main stand is at the back; empty seats in club colours
+  const st = new THREE.Group(), inner = new THREE.Group(); st.add(inner); inner.position.z = -52.5; st.rotation.y = -Math.PI / 2; st.position.set(0, 0, -58); S.add(st);
+  const keep = G3.scene; G3.scene = inner;
+  try {
+    const pitch = new THREE.Mesh(new THREE.PlaneGeometry(96, 129), G3.grassM); pitch.rotation.x = -Math.PI / 2; pitch.position.set(0, 0.01, 52.5); pitch.receiveShadow = true; inner.add(pitch);
+    const stands = [
+      g3Stand({ at: [-9, 52.5], face: 'x-', L: 112, tiers: [{ rows: 14 }, { rows: 16, gap: 2.8, boxes: true }], fascia: 'club', roofOver: 1.5 }),
+      g3Stand({ at: [77, 52.5], face: 'x+', L: 112, tiers: [{ rows: 18 }], fascia: 'sponsor', roofOver: 2 }),
+      g3Stand({ at: [34, -10], face: 'y-', L: 80, tiers: [{ rows: 22 }], fascia: 'club', roofOver: 3 }),
+      g3Stand({ at: [34, 115], face: 'y+', L: 80, tiers: [{ rows: 22 }], fascia: 'club', roofOver: 3 })];
+    const seat = {};
+    for (const s of stands) {
+      for (const r of s.rakes) { r.material = r.material.clone(); r.material.map = seat[r.userData.rows] || (seat[r.userData.rows] = texSeats(r.userData.rows, c.c1, c.c2, c.c1, 0)); r.material.needsUpdate = true; r.receiveShadow = true; }
+      s.g.traverse(m => { if (m.isMesh) { m.castShadow = true; if (m.userData && m.userData.club) m.material = g3Mat(c.c1); } });
+      const t = texSign(s.fascia.userData.sign === 'club' ? c.name : S_SPONSOR(), s.fascia.userData.sign === 'club' ? c.c1 : '#14213d');
+      t.wrapS = THREE.RepeatWrapping; t.repeat.set(s.fascia.geometry.parameters.width / 40, 1); s.fascia.material = new THREE.MeshLambertMaterial({ map: t });
+    }
+    for (const [x, y] of [[-11, -11], [79, -11], [-11, 116], [79, 116]]) {
+      mesh(new THREE.CylinderGeometry(0.22, 0.42, 34, 8), g3Mat('#9aa1a6'), x, y, 17).castShadow = true;
+      const h = mesh(new THREE.BoxGeometry(4.2, 2.6, 0.5), g3Mat('#e9e6d6', { emissive: '#d9d4b8' }), x, y, 34.5); h.lookAt(0, 0, 52);
+    }
+  } finally { G3.scene = keep; }
+  for (const z of [-5, 110]) hmGoal(inner, 0, z === -5 ? 0 : 105, z === -5 ? Math.PI : 0, 7.32, 2.44);
+  // training ground: a full-size pitch with goals and cones, then the squad on it (added once the player model is ready)
+  const tp = flat(48, 72, new THREE.MeshLambertMaterial({ map: hmPitchTex(48, 72) }), -96, 52, 0.04); tp.rotation.z = Math.PI / 2;
+  hmGoal(S, -130, 52, Math.PI / 2, 7.32, 2.44); hmGoal(S, -62, 52, -Math.PI / 2, 7.32, 2.44);
+  // cones (this three.js build has no cone shape: a cylinder with a point does it)
+  const coneG = new THREE.CylinderGeometry(0.04, 0.22, 0.4, 8), coneM = g3Mat('#ff7a1a');
+  for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(coneG, coneM); m.position.set(-112 + i * 4.5, 0.2, 40 + (i % 2) * 3); S.add(m); }
+  // clubhouse with the dressing rooms, the office block with a flag, the academy and its small pitch
+  hmHouse(S, { x: 4, z: 40, w: 26, d: 14, h: 6, wall: '#efe7d6', roof: '#b5533a', door: '#6b4a33' });
+  const off = hmHouse(S, { x: 58, z: 38, w: 30, d: 14, h: 9, floors: 2, wall: '#e7e3dc', glass: '#7fb6d8', flat: true, door: '#59636e' });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.6), new THREE.MeshLambertMaterial({ map: texSign(c.short + ' · KONTOR', c.c1) })); sign.position.set(0, 7.9, 7.06); off.add(sign);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 12, 8), g3Mat('#d8dde2')); pole.position.set(18, 6, 8); pole.castShadow = true; off.add(pole);
+  HM.flag = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.6, 8, 1), g3Mat(c.c1, { side: THREE.DoubleSide })); HM.flag.position.set(20, 10.6, 8); HM.flag.castShadow = true; off.add(HM.flag);
+  HM.flagP = HM.flag.geometry.attributes.position.array.slice();
+  hmHouse(S, { x: 112, z: 70, w: 24, d: 16, h: 6, wall: '#ece4d2', roof: '#8b6b4a', door: '#6b4a33' });
+  flat(20, 30, new THREE.MeshLambertMaterial({ map: hmPitchTex(20, 30, true) }), 112, 40, 0.04).rotation.z = Math.PI / 2;
+  hmGoal(S, 98, 40, Math.PI / 2, 3, 2); hmGoal(S, 126, 40, -Math.PI / 2, 3, 2);
+  // car park with the agents' cars, and the red phone box where the transfer calls come in
+  const bays = hmTex(128, 64, (g, W, Hh) => { g.fillStyle = '#6a737d'; g.fillRect(0, 0, W, Hh); g.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i <= 8; i++) { g.fillRect(i * 16 - 1, 0, 2, 22); g.fillRect(i * 16 - 1, Hh - 22, 2, 22); } });
+  flat(42, 26, new THREE.MeshLambertMaterial({ map: bays }), 52, 80, 0.03);
+  const CARS = ['#c8102e', '#f4f4f2', '#1d6fb8', '#111827', '#9aa1a6', '#2f5d34', '#f2c200'];
+  [[36, 70], [41, 70], [52, 70], [62, 70], [41, 90], [57, 90], [67, 90]].forEach(([x, z], i) => { const car = hmCar(CARS[i % CARS.length]); car.position.set(x, 0, z); if (z > 80) car.rotation.y = Math.PI; S.add(car); });
+  const box = new THREE.Group(); box.position.set(30, 0, 80); S.add(box);
+  const red = g3Mat('#c8102e', { flatShading: true });
+  const bb = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.5, 1.1), red); bb.position.y = 1.25; bb.castShadow = true; box.add(bb);
+  const bt = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.25, 1.3), red); bt.position.y = 2.6; box.add(bt);
+  const bg = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.4, 1.14), g3Mat('#cfe6f2', { emissive: '#3a4a52' })); bg.position.y = 1.3; box.add(bg);
+  // cars that drive along the road
+  for (let i = 0; i < 4; i++) { const car = hmCar(CARS[(i * 3 + 1) % CARS.length]); car.userData = { s: i * 300, dir: i % 2 ? -1 : 1, v: 11 + i * 2 }; S.add(car); HM.cars.push(car); }
+  // trees, kept off the buildings and pitches
+  const keepOff = [[-95, 95, -140, 18], [-140, -50, 22, 82], [-10, 140, 22, 97], [-12, 20, 22, 60], [-400, 400, 96, 112]];
+  const spots = [];
+  for (let n = 0; spots.length < 150 && n < 4000; n++) {
+    const x = -260 + g3Rand() * 520, z = -230 + g3Rand() * 420;
+    if (keepOff.some(([a, b, c_, d]) => x > a - 6 && x < b + 6 && z > c_ - 6 && z < d + 6)) continue;
+    spots.push([x, z, 0.7 + g3Rand() * 0.7]);
+  }
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.4, 0.6, 4, 6), g3Mat('#6b4a33'), spots.length);
+  const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(4.2, 1), g3Mat('#3f7d3a', { flatShading: true }), spots.length);
+  const o3 = new THREE.Object3D();
+  spots.forEach(([x, z, s], i) => {
+    o3.position.set(x, 2 * s, z); o3.scale.setScalar(s); o3.rotation.set(0, 0, 0); o3.updateMatrix(); trunk.setMatrixAt(i, o3.matrix);
+    o3.position.set(x, 6 * s, z); o3.rotation.y = g3Rand() * 3; o3.scale.set(s, s * (0.9 + g3Rand() * 0.4), s); o3.updateMatrix(); crown.setMatrixAt(i, o3.matrix);
+  });
+  trunk.castShadow = crown.castShadow = true; S.add(trunk); S.add(crown);
+  HM.cam = new THREE.PerspectiveCamera(28, 1.25, 2, 4000);
+  HM.built = true;
+}
+function S_SPONSOR() { return S.nation === 'dk' ? 'TOUCHLINE · SUPERLIGA' : 'TOUCHLINE · LIGA'; }
+/* the squad training: laps in pairs round the pitch, a keeper in goal, the coach in the middle; kids at the academy */
+function hmMen() {
+  if (HM.men || !G3.tpl) return;
+  const k = kit(true), shirt = k[2] && KIT_GLSL[k[2]] ? k[0] + '|' + k[1] + '|' + k[2] : k[0];
+  const look = (s, i) => ({ Shirt: s[0], Shorts: s[1], Socks: s[2], Trim: s[3], Skin: ['#f1c7a5', '#d9a47c', '#a8714a', '#6b4429', '#e8b994'][i % 5], Hair: HAIR[(i * 7) % HAIR.length], Eyes: '#1a1a22', Boots: BOOTS[(i * 3) % BOOTS.length] });
+  const ours = [shirt, k[3], k[4], k[1]];
+  const keep = G3.scene; G3.scene = HM.scene; HM.men = [];
+  try {
+    const add = (lk, o) => { const r = g3Model(lk); r.ring.visible = false; r.team.visible = false; Object.assign(r, o); const a = r.mixer.clipAction(G3.clips[o.clip]); a.play(); a.time = Math.random() * 2; HM.men.push(r); return r; };
+    for (let i = 0; i < 8; i++) add(look(ours, i), { clip: 'Jog', lap: 'train', s: (i >> 1) * 0.25 + (i & 1) * 0.004, lane: (i & 1) * 1.4, v: 4.2 });
+    add(look(gkKit(true).concat(['#1a1a1a', '#f2c200']).slice(0, 4), 9), { clip: 'KeeperReady', at: [-128.5, 52], face: Math.PI / 2 });
+    add(look(['#2d3640', '#2d3640', '#2d3640', '#ffffff'], 10), { clip: 'Idle', at: [-96, 46], face: 0 });
+    for (let i = 0; i < 5; i++) { const r = add(look(['#e9ecef', k[0], k[0], k[0]], i + 11), { clip: 'Jog', lap: 'kids', s: i * 0.2, lane: 0, v: 3.2 }); r.g.scale.setScalar(0.78); }
+  } finally { G3.scene = keep; }
+}
+/* a lap: round the inside of a pitch, as a rounded rectangle */
+function hmLap(which, s, lane) {
+  const P = which === 'train' ? { x: -96, z: 52, a: 31 - lane, b: 20 - lane } : { x: 112, z: 40, a: 12, b: 7 };
+  const L = 2 * (2 * P.a + 2 * P.b), d = ((s % 1) + 1) % 1 * L;
+  let x, z, dx, dz;
+  if (d < 2 * P.a) { x = -P.a + d; z = -P.b; dx = 1; dz = 0; }
+  else if (d < 2 * P.a + 2 * P.b) { x = P.a; z = -P.b + d - 2 * P.a; dx = 0; dz = 1; }
+  else if (d < 4 * P.a + 2 * P.b) { x = P.a - (d - 2 * P.a - 2 * P.b); z = P.b; dx = -1; dz = 0; }
+  else { x = -P.a; z = P.b - (d - 4 * P.a - 2 * P.b); dx = 0; dz = -1; }
+  return { x: P.x + x, z: P.z + z, yaw: Math.atan2(dx, dz), L };
+}
+/* the next match's weather sets the light; an evening kick-off still has a daylight home */
+function hmWeather() {
+  const fx = S.week > 0 ? nextFix() : null, k = fx ? weatherFor(fx) : 'sun', key = k === 'night' ? 'sun' : k;
+  if (HM.wx === key) return; HM.wx = key;
+  const w = WX3[key], S_ = HM.scene;
+  S_.fog.color.set(w.fog[0]); S_.background.set(w.fog[0]); S_.fog.near = w.fog[1] * 3.2; S_.fog.far = w.fog[2] * 2.6;
+  HM.hemi.color.set(w.hemi[0]); HM.hemi.groundColor.set(w.hemi[1]); HM.hemi.intensity = w.hemi[2] * Math.PI * 1.1;
+  HM.sun.color.set(w.sun[0]); HM.sun.intensity = w.sun[1] * Math.PI; HM.exp = w.exp;
+  const m = HM.sky.material; if (m.map) m.map.dispose(); m.map = texSky(key); m.needsUpdate = true;
+}
+
+/* ---------- mounting, camera and the frame loop ---------- */
+function home3DMount() {
+  const box = document.querySelector('.hmapbox'); if (!box) return;
+  const tog = document.querySelector('.h3tog'); if (tog) tog.textContent = HM.off ? '3D' : 'Kort';
+  if (!hmUse()) { box.classList.remove('h3'); return; }
+  if (!HM.built) { try { hmBuild(); } catch (e) { console.warn('3D home unavailable, using the map', e); HM.off = true; return; } }
+  const cvs = G3.r.domElement;
+  if (cvs.parentElement !== box) box.insertBefore(cvs, box.firstChild);
+  cvs.style.display = 'block'; box.classList.add('h3'); HM.box = box;
+  HM.want = HSEL && HM_SPOT[HSEL] ? HSEL : null;
+  if (!HM.bound) {
+    HM.bound = true;
+    cvs.addEventListener('pointerdown', hmDown); cvs.addEventListener('pointermove', hmMove); cvs.addEventListener('pointerup', hmUp); cvs.addEventListener('pointercancel', hmUp);
+    cvs.addEventListener('wheel', e => { if (!HM.box || !HM.box.contains(cvs)) return; e.preventDefault(); HM.zoom = clamp((HM.zoom || 1) * (e.deltaY > 0 ? 1.1 : 0.9), 0.45, 1.5); HM.idle = 0; }, { passive: false });
+  }
+  if (!HM.ro) HM.ro = new ResizeObserver(() => hmSize()); HM.ro.disconnect(); HM.ro.observe(box);
+  hmSize(); hmWeather();
+  if (!HM.raf) { HM.last = performance.now(); HM.raf = requestAnimationFrame(hmFrame); }
+}
+function hmSize() {
+  const b = HM.box; if (!b || !G3.r) return;
+  const W = b.clientWidth, Hh = b.clientHeight; if (!W || !Hh) return;
+  G3.r.setSize(W, Hh, false); G3.w = 0; // the match view re-sizes the canvas when it takes it back
+  HM.cam.aspect = W / Hh; HM.cam.updateProjectionMatrix(); HM.W = W; HM.H = Hh;
+}
+const hmLive = () => HM.box && document.body.contains(HM.box) && !G3.active && G3.r.domElement.parentElement === HM.box;
+function hmDown(e) { if (!hmLive()) return; HM.drag = { x: e.clientX, y: e.clientY, yaw: HM.yaw, pitch: HM.pitch, moved: false, id: e.pointerId }; HM.idle = 0; }
+function hmMove(e) {
+  const d = HM.drag; if (!d || !hmLive()) return;
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (!d.moved && Math.hypot(dx, dy) > 6) { d.moved = true; try { e.target.setPointerCapture(d.id); } catch (_) { /* fine */ } }
+  if (d.moved) { HM.yaw = d.yaw - dx * 0.006; HM.pitch = clamp(d.pitch + dy * 0.004, 0.45, 1.3); HM.idle = 0; }
+}
+function hmUp(e) {
+  const d = HM.drag; HM.drag = null; if (!d || d.moved || !hmLive()) return;
+  // a tap: which building is under it?
+  const r = G3.r.domElement.getBoundingClientRect();
+  G3.nd.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  G3.ray.setFromCamera(G3.nd, HM.cam);
+  const hit = G3.ray.intersectObjects(HM.scene.children, true)[0];
+  if (!hit) return;
+  let best = null, bd = 1e9;
+  for (const id in HM_SPOT) { const p = HM_SPOT[id].p, dd = Math.hypot(hit.point.x - p[0], hit.point.z - p[2]); if (dd < bd) { bd = dd; best = id; } }
+  if (best && bd < (best === 'stadium' ? 95 : 32)) ACT.hsel({ v: best });
+}
+function hmFrame() {
+  HM.raf = 0;
+  if (!hmLive()) return;
+  const now = performance.now(), dt = Math.min(0.05, (now - HM.last) / 1000); HM.last = now; HM.t += dt; HM.idle += dt;
+  hmMen();
+  // camera: ease towards the picked building, or the whole ground; a slow drift when nobody is touching it
+  const sp = HM.want && HM_SPOT[HM.want], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tx = sp ? sp.p[0] : HM_LOOK.x, tz = sp ? sp.p[2] : HM_LOOK.z, td = (sp ? sp.d : HM_LOOK.d) * (HM.zoom || 1);
+  const k = 1 - Math.exp(-dt * 2.6);
+  HM.tx += (tx - HM.tx) * k; HM.tz += (tz - HM.tz) * k; HM.dist += (td - HM.dist) * k;
+  const sway = still || HM.idle < 5 ? 0 : Math.sin((HM.t - 5) * 0.1) * 0.12 * Math.min(1, (HM.idle - 5) / 4);
+  const yaw = HM.yaw + sway, cp = Math.cos(HM.pitch), cam = HM.cam;
+  cam.position.set(HM.tx + Math.sin(yaw) * cp * HM.dist, Math.sin(HM.pitch) * HM.dist, HM.tz + Math.cos(yaw) * cp * HM.dist);
+  cam.lookAt(HM.tx, 0, HM.tz); cam.updateMatrixWorld();
+  HM.sun.target.position.set(HM.tx * 0.5, 0, HM.tz * 0.5); HM.sun.position.set(HM.tx * 0.5 - 120, 200, HM.tz * 0.5 + 150); HM.sun.target.updateMatrixWorld();
+  // life: the squad's laps, the flag, the traffic
+  for (const r of HM.men || []) {
+    if (r.lap) { r.s += r.v * dt / hmLap(r.lap, 0, r.lane).L; const p = hmLap(r.lap, r.s, r.lane); r.g.position.set(p.x, 0, p.z); r.yaw += (((p.yaw - r.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) * Math.min(1, dt * 6); r.g.rotation.y = r.yaw; }
+    else { r.g.position.set(r.at[0], 0, r.at[1]); r.g.rotation.y = r.face; }
+    r.mixer.update(dt);
+  }
+  if (HM.flag) { const p = HM.flag.geometry.attributes.position, a = p.array, b = HM.flagP; for (let i = 0; i < a.length; i += 3) { const u = b[i] + 2; a[i + 2] = Math.sin(HM.t * 5 - u * 1.6) * 0.25 * u / 4; } p.needsUpdate = true; HM.flag.geometry.computeVertexNormals(); }
+  for (const car of HM.cars) { const u = car.userData; u.s += u.v * dt; const x = ((u.s % 900) + 900) % 900 - 450; car.position.set(u.dir * x, 0, 104 + u.dir * 2.6); car.rotation.y = u.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
+  // render with the home's light, then leave the renderer as the match left it
+  const ex = G3.r.toneMappingExposure; G3.r.toneMappingExposure = HM.exp || 1;
+  G3.r.render(HM.scene, cam);
+  G3.r.toneMappingExposure = ex;
+  hmPins();
+  HM.raf = requestAnimationFrame(hmFrame);
+}
+/* keep each building's pin on its building */
+function hmPins() {
+  const v = G3.v;
+  for (const el of HM.box.querySelectorAll('.hpin')) {
+    const sp = HM_SPOT[el.dataset.v]; if (!sp) continue;
+    v.set(sp.p[0], sp.p[1], sp.p[2]).project(HM.cam);
+    const off = v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05;
+    el.style.visibility = off ? 'hidden' : '';
+    el.style.left = ((v.x + 1) * 50).toFixed(2) + '%'; el.style.top = ((1 - v.y) * 50).toFixed(2) + '%';
+  }
+}
+Object.assign(ACT, {
+  h3tog: () => { HM.off = !HM.off; Store.setJSON('tl.home2d', HM.off); if (HM.off && G3.r) G3.r.domElement.style.display = 'none'; renderView(); }
+});

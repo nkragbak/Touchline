@@ -1,0 +1,33 @@
+# Touchline
+
+Et fodboldmanagerspil i browseren, på dansk. Du styrer en klub i de danske divisioner: trup, taktik, transfers, stab og økonomi, og du spiller nøglesituationerne i kampene selv i 2D eller 3D.
+
+Spillet er ren JavaScript uden byggetrin. Åbn `index.html` i en browser, eller server mappen med en simpel webserver:
+
+```bash
+python3 -m http.server 8000
+```
+
+## Filer
+
+| Fil | Indhold |
+|---|---|
+| `index.html` | Layout, al CSS og indlæsning af scripts |
+| `js/core.js` | Konstanter, navne, roller, hjælpefunktioner |
+| `js/game.js` | Sæson, ligaer, ratings, hurtige kampe, økonomi |
+| `js/people.js` | Klubstil, kampplaner, pressemøder, spillerønsker |
+| `js/matchups.js` | Taktiske fordele mellem to opstillinger |
+| `js/match.js` | Den levende kamp, minut for minut |
+| `js/hl.js`, `js/hl3d.js`, `js/player.js` | Nøglesituationerne i 2D og 3D, og 3D-spilleren |
+| `js/ui.js` | Skærmene og handlingerne |
+| `js/report.js` | Kampanalysen |
+| `js/home.js`, `js/home3d.js` | Klubbens forside og stadion i 3D |
+| `js/cloud.js` | Synkronisering af gemte karrierer, når spillet kører som Claude-artefakt |
+| `js/face.js`, `js/sfx.js` | Ansigter og lyd |
+| `tools/build_player.py` | Blender-script, der bygger 3D-spilleren |
+
+## Tredjepart
+
+- three.js (`js/three.min.js`), MIT-licens.
+- Skrifttypen Barlow (`fonts/`), SIL Open Font License.
+- Animationer fra Quaternius' Universal Animation Library, CC0.
