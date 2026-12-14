@@ -731,10 +731,10 @@ function trainingCards() {
   }
   if (rnd() < (0.03 + coach / 1000) * wkScale()) giveCard('pot', null, rollTier(), 'Gennembrud i træningen');
 }
-function matchCards(res, motmMine, hlGoals) {
+function matchCards(res, motmMine, challengeCard) {
   if (res.gf > res.ga && rnd() < wkScale()) giveCard('attr', pick(['pac', 'sho', 'pas', 'dri', 'tac', 'phy']), rollTier(0.03), 'Sejr');
   if (res.ga === 0 && rnd() < 0.6 * wkScale()) giveCard('attr', pick(['tac', 'gk']), 1, 'Rent bur');
-  for (let i = 0; i < Math.min(2, hlGoals || 0); i++) giveCard('attr', 'sho', 1, 'Mål i en nøglesituation');
+  if (!challengeCard && res.gf>0) giveCard('attr', 'sho', 1, 'Mål i kampen');
   if (motmMine && rnd() < 0.35) giveCard('wild', null, rollTier(), 'Kampens spiller');
   if (rnd() < 0.12) giveCard('mor', null, rollTier(), 'Fansenes favorit');
 }

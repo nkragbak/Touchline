@@ -96,6 +96,9 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i de danske divisioner
 
 ## Seneste ændringer
 
+### 2026-12-14 · Codex · Afslutninger, hurtige frispark og spilleregler
+- js/{hl,game,match,ui,rules}.js og index.html. Flyttet hjælpen til rules.js. Mål og udfordringer giver tilsammen højst ét kort pr. kamp, også mål i automatisk spil tæller. Ved baglinjen dækker keeperen nærmeste stolpe, og vinkelfejl skaleres. Fast direkte skud fra baglinjen gav 34/50 mål før og 8/78 efter i en syntetisk prøve. Test med rigtige spillere mangler.
+
 ### 2026-12-14 · Codex · Bænk i assistentens forslag
 - js/assistant.js. Retter opslag til M.bench.u ved forslag og automatisk udskiftning. Testet efter tvungen lav kondition.
 

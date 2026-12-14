@@ -113,7 +113,7 @@ function chance(side, A, D) {
 const PRE_MS = 2600;
 function headsUp(A, D) {
   const kind = rnd() < 0.1 ? 'fk' : rnd() < 0.13 ? 'corner' : 'open';
-  const scene = kind === 'open' ? attackScene() : null;
+  const scene = kind === 'open' ? attackScene() : kind==='fk' && rnd()<.35 ? {quick:true,text:'Hurtigt frispark! Muren er ikke på plads.'} : null;
   const t = scene?.text || (kind === 'corner' ? 'Hjørnespark til os!' : 'Frispark på skudafstand!');
   M.phase = 'pre'; clearTimeout(MT); say(t, 'key');
   showPre(kind, t, PRE_MS, () => {
@@ -372,7 +372,7 @@ function finishMatch() {
   u.results = (u.results || []).concat(M.g.u > M.g.o || (M.pens && M.pens.u > M.pens.o) ? 'W' : M.g.u < M.g.o || M.pens ? 'L' : 'D').slice(-8);
   const motm = Object.entries(rr).sort((a, b) => b[1] - a[1])[0];
   const res = { opp: M.opp, home: M.home, gf: M.g.u, ga: M.g.o };
-  matchCards(res, motm && !!M.played.u[motm[0]], M.hlGoals);
+  matchCards(res, motm && !!M.played.u[motm[0]], M.challengeCard);
   const oc = oppClub();
   if (f.cup) {
     const won = cupWinner(f) === u.club, rn = cupRoundName(f.rd), pens = M.pens ? ` (${M.pens.u}–${M.pens.o} efter straffespark)` : M.et ? ' efter forlænget spilletid' : '';

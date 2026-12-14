@@ -102,114 +102,6 @@ function renderView() {
   if (VIEW === 'home' && typeof home3DMount === 'function') home3DMount();
 }
 
-/* ---------- how it works ---------- */
-function rulesControls() {
-  return `<h3>Angreb</h3><ul class="rules">
-    <li><b>Spillet pauser</b>, hver gang din spiller har bolden, og venter på din ordre. Tiden står stille, mens du sigter og sparker.</li>
-    <li><b>Tryk på en medspiller</b> for at aflevere til ham: en enkel bold i fødderne, eller lige foran hans løb, chippet over dem, der står i vejen. Mens en aflevering er på vej, kan du trykke på en anden medspiller, så modtageren spiller den direkte videre.</li>
-    <li><b>Alt andet klarer du med træk og tryk.</b> Indlæg, skud, dødbolde og afleveringer i rum fungerer på samme måde.</li>
-    <li><b>1. Træk:</b> træk baglæns fra manden med bolden eller fra et vilkårligt sted på græsset. Pilen peger den modsatte vej: dér går bolden hen. Sigt mod målet for at skyde, alle andre steder for at aflevere til en medspiller dér eller ud i rummet. Et langt træk sparker hårdere; et kort giver et placeret skud.</li>
-    <li><b>2. Tryk:</b> slip, og en stor bold dukker op. Tryk dér, hvor støvlen skal ramme den. Under bolden løfter den (en løftet aflevering, et indlæg, en chip, et stigende skud); gennem toppen holder den lav og hård; ud for midten skruer den den modsatte vej. Flugtbanen følger din finger; slip for at sparke. Skud ud for midten er lidt mindre præcise. Tryk et andet sted (eller Escape) for at trække igen.</li>
-    <li><b>Hold trækket på fuld kraft</b>, til pilen bliver grøn, og slip så for at drible i den retning. Du kan også trykke på græsset for at drible derhen.</li>
-    <li><b>Træk i en medspiller</b> for at tegne det løb, han skal tage; spillet står stille, mens du tegner. Træk mod et punkt på et tegnet løb for at spille bolden ind i rummet foran ham.</li>
-    <li><b>Mens en aflevering er i luften</b>, kan du trække fra modtageren for at gøre klar til et direkte skud eller en direkte aflevering, eller et hovedstød på et indlæg.</li>
-    <li><b>Bjælken</b> øverst viser forsvaret, der løber hjem. Den tømmes kun, mens bolden er i bevægelse.</li></ul>
-    <h3>Dødbolde</h3><ul class="rules">
-    <li><b>Frispark og straffespark</b> starter bag bolden. Træk baglæns fra bolden for at sigte, og tryk så på selve bolden for at vælge sparket. Muren bliver gennemsigtig, mens du sigter.</li>
-    <li><b>Hjørnespark:</b> træk hvor som helst for at sigte indlægget, og spark så under bolden for at løfte den ind, eller gennem midten for en kort bold langs jorden.</li></ul>
-    <h3>Forsvar</h3><ul class="rules">
-    <li>Du spiller kun dine angrebssituationer. Dit forsvar simuleres: dets tacklinger, placering og målmand afgør, hvor mange chancer modstanderen får, og hvor gode de er.</li></ul>
-    <h3>Kamera</h3><ul class="rules">
-    <li>Drej med to fingre, højre museknap, knapperne ↺ ↻ eller Q og E. Zoom med to fingre, musehjulet eller + og −. ⌂ eller R nulstiller. 2D skifter til den enkle visning.</li></ul>`;
-}
-function vRules() {
-  const pct = v => Math.round(v * 100) + '%';
-  const wrows = Object.entries(W).map(([pos, w]) => `<tr><td><span class="pos ${pos}">${POS_N[pos]}</span> ${POS_LONG[pos]}</td><td>${Object.entries(w).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${ATTR_N[k]} ${pct(v)}`).join(' · ')}</td></tr>`).join('');
-  const att = [
-    ['Fart', 'Indgår i alle vurderinger: mest for angribere, lidt for målmænd.', 'Løbehastigheden for alle markspillere på begge hold: hvem vinder kapløbet om løb, løse bolde og pres. Angriberens fart bestemmer, hvor hurtigt han løber mod dit forsvar, og slår en offsidefælde.'],
-    ['Afslutning', 'Vigtig for angribere, noget for midtbanespillere. Afgør, hvem der får chancerne, og hvor ofte de går ind. Afgør straffespark.', 'Skudhastighed og præcision (direkte skud og skud under pres er mindre præcise). Vælger din straffesparksskytte og, sammen med aflevering, din frisparksskytte.'],
-    ['Aflevering', 'Vigtig for midtbanespillere, indgår i alle andre vurderinger. Afgør, hvem der får assisten.', 'Afleveringspræcision; dårligere under pres, i luften eller direkte. Vælger din hjørnesparksskytte.'],
-    ['Dribling', 'Tæller for midtbanespillere og angribere, lidt for forsvarsspillere.', 'Førsteberøringen ved modtagning (en tung berøring kan koste bolden) og evnen til at holde tacklinger ud.'],
-    ['Tackling', 'Vigtig for forsvarsspillere, noget for midtbanespillere.', 'Hvor ofte modstanderne opsnapper dine afleveringer og tackler din mand.'],
-    ['Fysik', 'Indgår i alle vurderinger, mest for forsvarsspillere. Mindsker tabet af kondition under kampen og giver hurtigere restitution mellem kampene.', 'Kraft og præcision i hovedstød, og en del af at holde en tackling ud.'],
-    ['Målmandsspil', 'Målmandens vurdering: sænker modstanderens chance for at score på hvert skud.', 'Deres målmands reaktioner, rækkevidde og hurtighed i flugten afgør dine skud. Din målmand afgør friløbere og straffespark mod dig.']
-  ].map(([n, a, b]) => `<tr><td><b>${n}</b></td><td>${a}</td><td>${b}</td></tr>`).join('');
-  const traits = Object.entries(TRAITS).map(([k, v]) => `<li><b>${esc(TRAIT_N[k] || k)}</b>: ${esc(v)}${k === 'Big-game player' ? ' Lidt bedre afleveringer, afslutninger og tacklinger i de situationer, du styrer.' : k === 'Leader' ? ' Op til to ledere på banen løfter hver især hele holdet en smule.' : ''}</li>`).join('');
-  return `<div class="vhead"><h2>Sådan spiller du</h2></div>
-  <div class="rulesdoc">
-  <p class="lead">Hver spiller har syv egenskaber vurderet fra 1 til 20. De tæller to gange: i den simulerede kamp, gennem holdets styrke, og i de nøglesituationer, du selv spiller.</p>
-  <h3>Den simulerede kamp</h3>
-  <p><b>Forkortelserne:</b> ${['GK', 'DF', 'MF', 'FW'].map(g => Object.keys(ROLE_N[g]).map(c => `<span class="pos ${g}">${ROLE_N[g][c]}</span> ${ROLE_LONG[g][c].toLowerCase()}`).join(', ')).join(' · ')}. Spillere, der kan begge dele, står med skråstreg, fx VB/HB.</p>
-  <p>En spillers vurdering er en vægtet blanding af hans egenskaber for den position, han spiller:</p>
-  <div class="scroll"><table class="tbl compact"><thead><tr><th>Position</th><th>Vægte</th></tr></thead><tbody>${wrows}</tbody></table></div>
-  <ul class="rules">
-    <li><b>Forkert position</b> koster 12 % én kæde væk, 25 % længere væk og 65 % for et bytte med målmanden.</li>
-    <li><b>Kondition</b> kan sænke en vurdering med op til 28 %, og <b>moral</b> flytter den cirka 6 % op eller ned.</li>
-    <li>Vurderingerne lægges sammen til holdets <b>angreb</b>, <b>midtbane</b> og <b>forsvar</b>. Mentalitet, pres, afleveringsstil og bredde flytter dem; fortrolighed med formationen og ledere løfter dem.</li>
-    <li><b>Midtbane mod midtbane</b> afgør boldbesiddelsen, og hvor ofte chancerne kommer. <b>Angreb mod forsvar</b> afgør, hvor god hver chance er.</li>
-    <li>Din <b>assistent</b> forbedrer en smule de chancer, du lader ham spille.</li></ul>
-  <h3>Hver egenskab</h3>
-  <div class="scroll"><table class="tbl compact stack"><thead><tr><th>Egenskab</th><th>Simuleret kamp</th><th>Situationer, du spiller</th></tr></thead><tbody>${att}</tbody></table></div>
-  <h3>Træning og kort</h3><ul class="rules">
-    <li><b>Kort</b> er måden, dine spillere bliver bedre på. Du får dem fra træning og resultater og spiller dem på en hvilken som helst spiller i truppen fra Træning-skærmen.</li>
-    <li><b>Træningsfokus</b> vælger evnen på ugens kort: Offensiv giver Afslutning, Aflevering eller Dribling; Defensiv giver Tackling, Målmandsspil eller Fysik; Fysisk giver Fart eller Fysik; Alsidig giver en vilkårlig evne; Taktisk giver et Valgfri evne-kort; Hvile giver et Friske ben-kort. Hård træning kan give et ekstra kort; let træning giver nogle gange intet. Bedre trænere giver flere sølv- og guldkort.</li>
-    <li><b>Kampe</b>: en sejr giver ofte et kort, rent bur giver nogle gange et tacklings- eller målmandskort, og hvert mål, du scorer i en nøglesituation (op til to), giver også ét. Kampens spiller kan give et Valgfri evne-kort. Hver sæson slutter med en pakke på tre.</li>
-    <li><b>Niveauer</b>: bronze +1, sølv +2, guld +3 til en egenskab (højst 20). Tre ens kort bliver til ét på næste niveau.</li>
-    <li><b>Potentiale</b>: evnekort virker kun på en spiller under hans potentiale. Et potentialekort hæver det med 2, 4 eller 6. Friske ben giver kondition tilbage; Opmuntring løfter moralen.</li>
-    <li>Spillere under 30 udvikler sig stadig lidt af sig selv, hurtigere med gode trænere og egenskaben Professionel; spillere over 30 går langsomt tilbage.</li></ul>
-  <h3>Pokalturneringen</h3><ul class="rules">
-    <li>Alle landets klubber deltager. De største klubber springer første runde over, og mindre klubber får hjemmebane mod større. Opgørene er én kamp, spillet midt i ugen før ugens ligakamp, så rotér med trætte spillere.</li>
-    <li>Uafgjort efter 90 minutter betyder 30 minutters forlænget spilletid og derefter straffespark. I straffesparkskonkurrencen vælger du hjørnet for hver af vores skytter, og hvilken vej vores målmand kaster sig mod deres. Hjørnerne er sværere at redde og lettere at ramme forbi.</li>
-    <li>Hver vundet runde giver præmiepenge, hjemmekampe giver billetindtægter, og finalen spilles på neutral bane. At slå en større klub glæder bestyrelsen; at tabe til en mindre gør ikke.</li></ul>
-  <h3>Ungdomsakademiet</h3><ul class="rules">
-    <li>Hver sommer præsenterer akademiet en gruppe 15- til 17-årige. Mød dem i opstarten og tilbyd ungdomskontrakter til dem, du vil have; der er kun få pladser, og resten forlader klubben, når sæsonen starter.</li>
-    <li>Stjernerne er ungdomstrænerens bud på et talents potentiale. En bedre ungdomstræner giver bedre talenter og et mere præcist bud.</li>
-    <li>En udbygning af akademiet (Kontor) giver flere og bedre talenter, flere pladser og hurtigere udvikling for spillere på 19 år og derunder, men koster mere i ugentlig drift.</li></ul>
-  <h3>Sværhedsgrad</h3><ul class="rules">
-    <li>Let, Normal eller Svær, valgt når du tager jobbet og kan ændres når som helst på skærmen før kampen. Den bestemmer, hvor svære de situationer, du spiller, er: hvor tæt skud og afleveringer går på det sted, du sigter mod, hvor skarp deres målmand er, hvor hurtigt deres forsvarere tackler, og chancerne i en straffesparkskonkurrence.</li>
-    <li>Den rører ikke den simulerede kamp, andre resultater, transfermarkedet eller bestyrelsen. Situationer, din assistent tager sig af, forløber ens på alle niveauer.</li></ul>
-  <h3>Gemning og sikkerhedskopier</h3><ul class="rules">
-    <li>Din karriere gemmes automatisk i denne browser efter alt, hvad du gør. Der er ${SLOTS} karrierepladser; titelskærmen viser dem, og “Kopiér til plads” på Kontor laver en ekstra kopi at eksperimentere med.</li>
-    <li>Sletter du browserens data, slettes de gemte karrierer. “Sikkerhedskopiér karrieren” (Kontor) giver dig en fil eller en gemmekode, du kan indsætte i en note. “Importér en karriere” på titelskærmen henter den tilbage, på denne enhed eller en anden.</li>
-    <li>Bliver du fyret, slettes karrierens plads, så en sikkerhedskopi er den eneste vej tilbage.</li></ul>
-  <h3>Anfører og dødbolde</h3><ul class="rules">
-    <li>Vælg en anfører og dine skytter til straffespark, frispark og hjørnespark under Taktik (“Auto” bruger den bedste mand på banen). Anføreren bærer anførerbindet på holdkortet. Han løfter holdet en smule, mens han spiller, mere hvis han er Leder, og får dine peptalks i pausen til at virke bedre.</li>
-    <li>Din straffesparksskytte tager det første spark i en straffesparkskonkurrence. Er en valgt skytte ikke på banen, overtager den bedste mand, der er.</li></ul>
-  <h3>Modstandere og kampplaner</h3><ul class="rules">
-    <li>Hver klub har sin egen stil: hvor hårdt de presser, hvordan de afleverer, og hvor bredt de spiller. Skærmen før kampen viser den og deres farligste mand.</li>
-    <li>Vælg en kampplan for kampen: markere deres farligste mand, presse dem højt, ligge dybt og kontre eller angribe deres kanter. Pres, kontra og kanter er genveje: de sætter din taktik, og gevinsten kommer fra de taktiske fordele nedenfor. Din assistent anbefaler én; en svagere assistent tager nogle gange fejl.</li></ul>
-  <h3>Taktiske fordele</h3><ul class="rules">
-    <li>Pres, afleveringer og bredde giver ingen fast bonus. De betaler sig kun, når de rammer en svaghed hos modstanderen. Der er fem fordele, og de vises altid åbent: før kampen, i “Hold og taktik” under kampen og i kampanalysen. Mange kampe har ingen; så afgøres det på spillernes kvalitet.</li>
-    <li><b>Fart i ryggen på forsvaret</b> (+6 % angreb): deres forsvar ligger højt (højt pres eller offensiv mentalitet), og vores angribere er i snit mindst 2 hurtigere end deres midtstoppere. Modtræk: ligge dybere eller spille hurtigere midtstoppere.</li>
-    <li><b>Pres på en svag opbygning</b> (−6 % midtbane for modstanderen, halvt efter 60 min.): vi presser højt, deres midtstoppere og målmand har i snit højst 8,5 i aflevering, og de spiller ikke direkte. Modtræk: spil direkte.</li>
-    <li><b>Overtal på midten</b> (+6 % midtbane): flere centrale midtbanespillere end dem. Kun +3 %, hvis de spiller direkte hen over midten.</li>
-    <li><b>Overtal på en kant</b> (+5 % angreb): vi spiller ikke smalt og har på én kant mindst én mand mere frem (kantspillere, angribere og, når vi spiller bredt, backen) end de har til at dække (back og kantspiller; kantspilleren tæller halvt, hvis de spiller smalt).</li>
-    <li><b>Styrke i luften</b> (+5 % angreb): vi spiller direkte eller bredt, og vores stærkeste angriber er stærkere i fysik end deres svageste midtstopper. Modtræk: hold bolden nede eller spil stærkere midtstoppere.</li>
-    <li>Alle fordele tilsammen flytter højst et hold 10 % i hver retning. Modstanderen ser din opstilling ved kampstart og igen i pausen, og skifter én indstilling, hvis det tydeligt hjælper dem. Mentalitet er stadig et fast valg: mere angreb, mindre forsvar.</li></ul>
-  <h3>Pressemøder</h3><ul class="rules">
-    <li>Før hver kamp kan du svare på ét spørgsmål fra pressen. Et modigt svar løfter spillerne nu; vinder I, er bestyrelsen imponeret, taber I, koster det. Et afmålt svar er sikkert. At undvige afslører intet, men at dukke sig for visse spørgsmål har en pris.</li></ul>
-  <h3>Spillerønsker og løfter</h3><ul class="rules">
-    <li>Spillere, der er gode nok, men bliver ved med at blive valgt fra, beder om spilletid, og underbetalte spillere beder om en ny kontrakt. Svar fra deres besked (omklædningsrummet markerer det).</li>
-    <li>Et løfte om spilletid betyder start i mindst 3 af de næste 5 kampe; en lovet ny kontrakt skal komme før sommeren. Holdte løfter øger truppens tillid til dig, så fremtidige løfter vejer mere. Et brudt løfte rammer spilleren hårdt og hele truppen lidt. At ignorere et ønske tæller som et svar.</li></ul>
-  <h3>Leje</h3><ul class="rules">
-    <li>Bed om at leje en anden klubs spiller fra hans profil (sæt flueben ved “Lejeemner” på Transfers for at finde dem). Klubber låner ikke en fast mand på førsteholdet ud og vil have deres unge til at spille, så et lejeophold afhænger af, hvor han vil passe ind på dit hold.</li>
-    <li>Lejeopholdet løber til sæsonens afslutning. Du betaler en aftalt andel af hans løn plus et gebyr for ældre spillere. Lejede spillere kan ikke sælges, sættes til salg eller løses fra kontrakten; du kan sende én tilbage før tid. Op til ${LOAN_IN_MAX} ad gangen.</li>
-    <li>Lej dine egne spillere ud (fra deres profil) til klubber, der vil give dem spilletid. Den anden klub betaler det meste af hans løn, og en ung spiller, der spiller fast, udvikler sig hurtigere, end han ville i dine reserver. Der kommer rapporter hver ottende uge, og du kan kalde ham tilbage efter fire.</li></ul>
-  <h3>Kampanalyse</h3><ul class="rules">
-    <li>Efter slutfløjtet viser “Kampanalyse” kapløbet om forventede mål (xG), begge holds skudkort, nøgletallene, hver spillers karakter med begrundelser, og din assistents vurdering af, hvad der afgjorde kampen. xG er chancen for, at et skud går ind: 0,76 for et straffespark, et par hundrededele for et langskud.</li>
-    <li>Analysen af dine tre seneste kampe kan åbnes igen fra resultatbeskeden i din indbakke.</li></ul>
-  <h3>Genudsendelser</h3><ul class="rules">
-    <li>Dine mål fra nøglesituationer vises straks igen i slowmotion. Mål mod dig vises også (slå det fra med “Deres mål: genudsendelse”). Efter slutfløjtet viser “Se målene” alle kampens mål.</li></ul>
-  <h3>Godt at vide</h3><ul class="rules">
-    <li>Nøglesituationer bruger spillerens rå egenskaber: kondition og moral ændrer dem ikke dér.</li>
-    <li>Kraften i dit træk vælger et placeret skud eller et kraftskud og dets højde; hvor hurtigt bolden flyver, afhænger af skyttens afslutning.</li>
-    <li>En ordre om at drible gør ikke en god dribler hurtigere; dribling hjælper ham med at beholde bolden i en duel.</li></ul>
-  <h3>Personlighed</h3><ul class="rules">${traits}</ul>
-  <h2 class="sub">Styring i kampen</h2>
-  ${rulesControls()}
-  </div>`;
-}
-
 /* ---------- inbox ---------- */
 function vInbox() {
   const open = S.inbox.find(m => m.id === PICK) || S.inbox[0];
@@ -530,7 +422,7 @@ function cardsPanel() {
   }
   return `<section class="panel cards"><h3>Træningskort <small>${myCards().length} på hånden</small></h3>
     ${G.length ? `<div class="hand">${hand}</div>` : '<p class="muted">Ingen kort endnu. Du får dem fra træningen hver uge og fra gode resultater.</p>'}
-    <p class="muted small">Få kort fra træning (dit fokus vælger evnen), sejre, rent bur og mål i nøglesituationer. Vælg et kort, og spil det så på en spiller. Tre ens kort bliver til ét på næste niveau.</p></section>${play}`;
+    <p class="muted small">Få kort fra træning (dit fokus vælger evnen), sejre, rent bur og mål. Vælg et kort, og spil det så på en spiller. Tre ens kort bliver til ét på næste niveau.</p></section>${play}`;
 }
 /* ---------- arcade juice: confetti and pop-ups ---------- */
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;

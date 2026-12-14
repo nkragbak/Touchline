@@ -63,9 +63,10 @@ function startHL(A, D, kind, scene) {
   } else if (kind === 'fk') {
     const fkId = spOn('fk'), taker = out.find(x => x.id === fkId) || out.slice().sort((a, b) => P(b.id).a.sho + P(b.id).a.pas - P(a.id).a.sho - P(a.id).a.pas)[0];
     const bx = rf(16, 52), by = rf(18, 28);
+    H.quick = !!scene?.quick;
     const c = mkEnt(taker.id, 'a', bx, by + 0.6); H.ents.push(c); H.ball.owner = c; H.ball.x = bx; H.ball.y = by;
     const dx = 34 - bx, dy = -by, n = Math.hypot(dx, dy), ux = dx / n, uy = dy / n;
-    const wc = { x: bx + ux * 9.15 + (bx < 34 ? -0.4 : 0.4), y: by + uy * 9.15 }, nw = by < 23 ? 4 : 3;
+    const wc = { x: bx + ux * 9.15 + (bx < 34 ? -0.4 : 0.4), y: by + uy * 9.15 }, nw = H.quick ? 0 : Math.min(oo.length,by < 23 ? 4 : 3);
     const defs = byPos(oo, { DF: 0, MF: 1, FW: 2 });
     for (let i = 0; i < nw; i++) { const off = (i - (nw - 1) / 2) * 0.62; const e = mkEnt(defs[i].id, 'd', wc.x - uy * off, wc.y + ux * off); e.wall = true; H.ents.push(e); }
     const mates = byPos(out.filter(x => x !== taker), { FW: 0, DF: 1, MF: 2 }).slice(0, 3);
@@ -90,9 +91,24 @@ function startHL(A, D, kind, scene) {
     say(`${pname(c.p)} tager straffesparket.`, 'key');
   }
   if (gk) H.ents.push(mkEnt(gk, 'd', kind === 'fk' ? 34 + (H.ball.x < 34 ? 1.2 : -1.2) : 34, kind === 'pen' ? 0.2 : 1, true));
+  if(scene?.k==='cut' && gk){
+    const keeper=H.ents.find(e=>e.gk);
+    keeper.x=keeper.tx=34+Math.sign(H.ball.x-34)*3.1;
+    keeper.y=keeper.ty=.65;
+  }
   addBackground();
   SFX.crowdStart(); if (kind !== 'open') SFX.whistle(1);
   H.carrier = H.ball.owner; H.taker = H.ball.owner; H.passes = 0; H.goalCh = pickChallenge(kind, H.ball.y);
+  if (H.quick) {
+    const receiver=H.ents.find(e=>e.side==='a' && e!==H.carrier);
+    if(receiver){
+      receiver.x=receiver.tx=H.carrier.x+(H.carrier.x<34?7:-7);
+      receiver.y=receiver.ty=H.carrier.y-2;
+      H.goalCh={k:'first',t:'Spil kort og afslut direkte'};
+    }
+  }
+  if(scene?.k==='one') H.goalCh={k:'score',t:'Vind duellen med målmanden'};
+  if(scene?.k==='air') H.goalCh={k:'header',t:'Scor på hovedstød'};
   if (H.wait) { H.ball.z = 0; }
   camFollow(1);
   renderMUI(); hlLoop();
@@ -655,7 +671,9 @@ function shoot(c, aim, finesse, curl, opt = {}) {
   const power = (opt.header ? 12 + p.a.phy * 0.25 : finesse ? 18 + sho * 0.3 : 25 + sho * 0.4) * (ct ? 1 - Math.abs(ct.x) * 0.12 - Math.max(0, -ct.y) * 0.14 : 1);
   const e = (0.012 + (20 - sho) * 0.0045 + pressureOn(c) * 0.02 + (finesse ? 0 : 0.006)) * (opt.first ? 1.3 : 1) * (opt.header ? 1.5 : 1) * (ct ? 1 + Math.hypot(ct.x, ct.y) * 0.3 : 1) * d * dv('aim');
   H.shotDist = Math.hypot(34 - b.x, b.y);
-  const gx = aim.x + gauss() * e, gz = clamp(aim.z + gauss() * e * 0.55, 0.05, 6);
+  // The same angular error spreads shots farther along the goal line from acute angles.
+  const spread = clamp(d / Math.max(1,b.y),1,5);
+  const gx = aim.x + gauss() * e * spread, gz = clamp(aim.z + gauss() * e * 0.55, 0.05, 6);
   const dd = Math.hypot(gx - b.x, b.y) || 1, t = dd / power;
   b.vx = (gx - b.x) / dd * power; b.vy = -b.y / dd * power; b.vz = (gz - b.z + 0.5 * G * t * t) / t; b.z = Math.max(b.z, 0.02);
   bend(b, curl * (finesse ? 11 : 3) + (ct ? -ct.x * (finesse ? 12 : 9) : 0), dd);
@@ -1651,7 +1669,7 @@ function gradeMoment(kind) {
   if (H.grade === 'perfect' && H.shooter) {
     rate(H.shooter.id, 0.4);
     const ks = ['sho', 'pas', 'dri', 'pac'], k = H.shotInfo && H.shotInfo.header ? 'phy' : pick(ks);
-    if (typeof giveCard === 'function') { giveCard('attr', k, 1, 'Udfordring i nøglesituation'); H.cardWon = k; }
+    if (!M.challengeCard && typeof giveCard === 'function') { M.challengeCard=true; giveCard('attr', k, 1, 'Udfordring i nøglesituation'); H.cardWon = k; }
   }
 }
 const GRADE_N = { perfect: ['PERFEKT', '#ffd23f'], good: ['GODT', '#46e07a'], close: ['TÆT PÅ', '#ffffff'], missed: ['FORBI', '#ff8a73'] };
