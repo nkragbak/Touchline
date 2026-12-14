@@ -106,7 +106,7 @@ function vHome() {
   const unread = S.inbox.filter(m => !m.read).length;
   return `<div class="home"><div class="hmapw"><div class="hmapbox">${mapSVG(c, pendingBids().length, myCards().length)}${pins}${typeof THREE !== 'undefined' ? `<button class="h3tog" data-act="h3tog" title="Skift mellem 3D-anlægget og det flade kort">${typeof HM !== 'undefined' && HM.off ? '3D' : 'Kort'}</button>` : ''}</div>
     ${tick.length ? `<div class="hticker" aria-label="Nyheder"><b>NYHEDER</b> ${tick.map(esc).join(' · ')}</div>` : ''}</div>
-    <aside class="haside">${detail}<div class="row"><button class="btn sm" data-act="duties">Delegér</button></div>${nl}${match}<button class="btn hmsg" data-act="nav" data-v="inbox">Beskeder${unread ? ` <em>${unread}</em>` : ''}</button></aside></div>`;
+    <aside class="haside">${detail}<div class="row"><button class="btn sm" data-act="duties">Delegér</button><button class="btn sm" data-act="manager">Manager</button></div>${nl}${match}<button class="btn hmsg" data-act="nav" data-v="inbox">Beskeder${unread ? ` <em>${unread}</em>` : ''}</button></aside></div>`;
 }
 Object.assign(ACT, {
   hsel: d => { HSEL = HSEL === d.v ? null : d.v; renderView(); const el = document.querySelector('.hdet'); if (el && innerWidth < 900) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },

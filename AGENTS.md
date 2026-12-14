@@ -96,6 +96,9 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i de danske divisioner
 
 ## Seneste ændringer
 
+### 2026-12-14 · Codex · Manager og klubskifte
+- index.html og js/{career,match,game,ui,home}.js. Manager på forsiden, valg af klub ved opstart eller fyring. Fyring bevarer gemmepladsen. startCareer med switching bevarer liga og pokal. Historik fra første registrerede kamp (gamle sæsoner rekonstrueres ikke). Klubskift udskifter stab og nulstiller klubopgaver.
+
 ### 2026-12-14 · Codex · Ugeoverblik, delegation og analyse
 - index.html og js/{assistant,game,home,match,people,report,ui}.js. Delegér på forsiden, alle valg er frivillige. Planer rangeres med usikkerhed, trætte spillere kan skiftes fra pausen. Seneste fem rapporter bruges fremover. Chromium uden konsolfejl i begge formater.
 

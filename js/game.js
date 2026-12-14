@@ -91,7 +91,7 @@ function splitLeague() {
 }
 const groupName = (d, top) => d === 1 ? (top ? 'Mesterskabsspillet' : 'Nedrykningsspillet') : (top ? 'Oprykningsspillet' : 'Nederste gruppe');
 
-function startCareer(clubId, name) {
+function startCareer(clubId, name, switching=false) {
   const u = {
     club: clubId, name: name || 'Manageren', conf: 62, sacked: false,
     tac: { formation: '4-4-2', mentality: 0, press: 1, style: 1, width: 1, cap: null, pen: null, fk: null, ck: null }, fam: 70, trust: 60, promises: [], results: [],
@@ -109,8 +109,10 @@ function startCareer(clubId, name) {
   u.objective = objectiveFor(c);
   clubPlayers(clubId).forEach(p => (u.known[p.id] = 100));
   mail('Velkommen til ' + c.name, `Bestyrelsen har ansat dig som manager. Målet for sæsonen er at <b>${objectiveText(u.objective)}</b>.<br><br>Trup, stab og økonomi finder du i menuen. Brug <b>Fortsæt</b> til at komme videre gennem ugen. I kampene tager du selv over i nøglesituationerne: du vælger afleveringer, driblinger og afslutninger.`, 'board');
-  makeCup();
-  u.academy = 1; genIntake();
+  if(!switching) makeCup();
+  u.academy=c.academy||1;
+  if(switching && S.week){logBalance();return;}
+  genIntake();
   mail('Ungdomsoptag', `Akademiet har ${u.intake.ps.length} talenter, du kan se nærmere på. Du kan tilbyde ungdomskontrakt til ${u.intake.places} af dem, inden sæsonen går i gang: se Akademiet på klubkortet eller siden Klub.`, 'staff');
   mail('Opstart', 'Det er en uge i opstarten, så der er ingen kamp. Det er et godt tidspunkt at gå truppen igennem, lægge træningen og lede efter huller på transfermarkedet.', 'staff');
   logBalance();
@@ -220,6 +222,7 @@ function applyMatchToPlayers(lineup, goalsFor, goalsAgainst, ev, sideKey, rating
   for (const { p, pos } of lineup) {
     const g = ev.filter(e => e.side === sideKey && e.p === p.id).length;
     const as = ev.filter(e => e.side === sideKey && e.ast === p.id).length;
+    appearance(p,g,as);
     if (cup) p.cgls = (p.cgls || 0) + g;
     else { p.apps++; p.gls += g; p.ast += as; }
     let r = ratingsMap && ratingsMap[p.id] != null ? ratingsMap[p.id] : clamp(6.3 + res * 0.4 + g * 1 + as * 0.5 - ((pos === 'DF' || pos === 'GK') ? goalsAgainst * 0.3 : 0) + rf(-0.6, 0.7), 4, 10);
@@ -423,6 +426,7 @@ function closeIntake() {
   const u = U(), I = u.intake; if (!I) return;
   const left = I.ps.filter(p => !I.signed.includes(p.id));
   for (const p of left) if (rnd() < 0.45) { p.club = null; p.contract = 0; S.players[p.id] = p; }
+  manager().kids+=I.signed.length;
   if (I.signed.length) mail('Ungdomsoptag: kontrakter underskrevet', `${I.signed.map(id => P(id) ? esc(fullname(P(id))) + ' (' + POS_N[P(id).pos] + ')' : '').filter(Boolean).join(', ')} kommer i truppen på ungdomskontrakt.`, 'staff');
   if (left.length) mail('Ungdomsoptag: ikke tilbudt kontrakt', `${left.length} ${left.length > 1 ? 'talenter' : 'talent'} fra akademiet fik ikke tilbudt kontrakt og har forladt klubben.`, 'staff');
   u.intake = null;
@@ -503,6 +507,7 @@ function willJoin(p) {
 }
 function transfer(p, toClub, fee) {
   const from = p.club;
+  if(from===U().club || toClub===U().club) manager().fees=Math.max(manager().fees,fee||0);
   settleSale(p,from,toClub,fee);
   if (from != null && from !== S.u.club) clubById(from).balance += fee;
   if (toClub != null && toClub !== S.u.club) clubById(toClub).balance -= fee;
@@ -921,7 +926,7 @@ function endSeason() {
   u.conf = clamp(u.conf + (u.objective.pos - pos) * 6 + (met ? 10 : -12), 0, 100);
   if (relegated.includes(c.id) && u.objective.kind !== 'survive') u.conf -= 20;
   if (u.conf < 12) u.sacked = true;
-  payPromotions(promoted);
+  careerSeason(summary); payPromotions(promoted);
   relegated.forEach(id => { const x = clubById(id); x.div = 2; x.rep = Math.max(30, x.rep - 6); });
   promoted.forEach(id => { const x = clubById(id); x.div = 1; x.rep += 6; x.balance += 600000; });
   if (champs.includes(c.id)) c.rep += 3;

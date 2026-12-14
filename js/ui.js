@@ -77,6 +77,7 @@ function renderStart() {
 function renderHub() {
   if (!S || !S.u) return renderStart();
   const c = myClub(), u = U();
+  if(u.sacked)return gameOver();
   ensureCup();
   const fx = S.week > 0 ? nextFix() : null;
   const opp = fx ? clubById(fx.h === c.id ? fx.a : fx.h) : null;
@@ -298,7 +299,7 @@ function showPlayer(id, card) {
       <dt>Sæson</dt><dd>${p.apps} kampe, ${p.gls} mål, ${p.ast} assists</dd><dt>Snitkarakter</dt><dd>${p.apps ? dec(p.rsum / p.apps, 2) : '–'}</dd>
       ${ours ? '' : `<dt>Spejdet</dt><dd>${bar(f.k, 100)} ${Math.round(f.k)} %</dd>`}
     </dl></div>
-    <p class="muted">${specialties(p).map(k=>SIGNATURES[k]).join('<br>')}</p><div class="row acts">${acts}</div></div>`);
+    ${historyPanel(p)}<p class="muted">${specialties(p).map(k=>SIGNATURES[k]).join('<br>')}</p><div class="row acts">${acts}</div></div>`);
 }
 
 /* ---------- loans ---------- */
@@ -1023,11 +1024,8 @@ function seasonModal(s) {
     <div class="row end">${s.intake ? '<button class="btn" data-act="intake">Mød ungdomsoptaget</button>' : ''}<button class="btn go" data-act="close">Videre til opstarten</button></div>`);
 }
 function gameOver() {
-  const c = myClub();
-  deleteSlot(SLOT);
-  modal(`<h2>Du er blevet fyret</h2><p>Bestyrelsen i ${esc(c.name)} har mistet tilliden og fritaget dig for dine pligter efter ${S.u.seasons.length} hel${S.u.seasons.length === 1 ? '' : 'e'} sæson${S.u.seasons.length === 1 ? '' : 'er'}.</p><div class="row end"><button class="btn go" data-act="newcareer">Start en ny karriere</button></div>`, true);
+  save(); managerPanel();
 }
-
 
 /* ---------- save slots, backup and import ---------- */
 let EXP = null;

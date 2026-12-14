@@ -343,6 +343,7 @@ function soEnd() {
 
 /* finishing: write results into the world */
 function finishMatch() {
+  trackGame();
   const f = M.fix, u = U();
   let REP = null; try { REP = M.rep || matchReport(); keepReport(REP); } catch (e) { console.error(e); }
   const tagRep = () => { if (REP && S.inbox[0]) S.inbox[0].data = { ...(S.inbox[0].data || {}), rep: REP.id }; };
