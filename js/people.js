@@ -76,10 +76,18 @@ function planValue(k, o) {
   const U2 = { ...Uu, tac: { ...Uu.tac, ...(PLAN_TAC[k] || {}) } };
   return (m.u.att / m.o.def + m.u.mid / m.o.mid + m.u.def / m.o.att) - 3 + muNet(matchups(U2, muOpp(U2, O))) + (k === 'mark' ? 0.01 : 0);
 }
+function staffStyle(s) {
+  return [
+    {name:'Forsigtig',plan:'mark',text:'Foretrækker mandsopdækning, når planerne står lige.'},
+    {name:'Energisk',plan:'press',text:'Foretrækker højt pres ved små forskelle.'},
+    {name:'Direkte',plan:'counter',text:'Går efter kontraen ved små forskelle.'},
+    {name:'Offensiv',plan:'wide',text:'Søger helst plads på kanterne ved små forskelle.'}
+  ][s.id%4];
+}
 function planAdvice(o) {
   const r = U().staff.assistant.r;
   // The estimate stays stable for the week. Small margins matter more than clear advantages.
-  const estimate=(k,i)=>planValue(k,o)+(20-r)*.003*Math.sin(o.id*31+S.week*17+S.season+i*9);
+  const estimate=(k,i)=>planValue(k,o)+(staffStyle(U().staff.assistant).plan === k ? 0.006 : 0)+(20-r)*.003*Math.sin(o.id*31+S.week*17+S.season+i*9);
   return Object.keys(PLANS).filter(k=>k!=='none').map((k,i)=>[k,estimate(k,i)]).sort((a,b)=>b[1]-a[1])[0][0];
 }
 function curPlan(fx) { const u = U(), p = u.plan; return p && p.s === S.season && p.wk === S.week && p.fx === fixKey(fx) ? p : null; }

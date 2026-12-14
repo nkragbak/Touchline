@@ -57,7 +57,9 @@ function payPromotions(promoted) {
 }
 function youthPanel(kids) {
   const u=U();
-  return `<details><summary>Talenthold og næste års rekruttering</summary><p>Vælg inden sæsonafslutningen. Beløbet trækkes ved optaget.</p>
+  return `<details><summary>Talenthold og næste års rekruttering</summary><h4>Talenthold · ${(myClub().prospects||[]).length}/3</h4>${talentGroup()||'<p>Vælg talenter ved næste ungdomsoptag.</p>'}
+  <p>Talenter forlader gruppen, når de fylder 20 år. Giv dem kontrakt inden sommeren.</p>
+  <h4>Rekruttering</h4><p>Vælg inden sæsonafslutningen. Beløbet trækkes ved optaget.</p>
   <div class="row">${['Lokalt · gratis','Nationalt · 2 ekstra · '+money(40000),'Internationalt · større udsving i potentiale · '+money(90000)].map((s,i)=>`<button class="btn ${(u.region||0)===i?'go':''}" data-act="region" data-i="${i}">${s}</button>`).join('')}</div>
   <p>Ét talent ad gangen får 50 % større chance for udvikling med førsteholdet.</p>
   ${kids.map(p=>`<p>${playerLink(p)} · ${youthVerdict(p)} · ${u.devLog.filter(x=>x.pid===p.id&&x.s===S.season&&x.up).map(x=>ATTR_N[x.k]+' '+x.v).join(', ')||'Ingen fremgang endnu'} <button class="btn sm" data-act="mentor" data-id="${p.id}">${u.mentor===p.id?'Stop ekstra træning':'Træn med førsteholdet'}</button></p>`).join('')}</details>`;
@@ -71,4 +73,47 @@ Object.assign(ACT,{
   },
   region:d=>{U().region=+d.i;save();renderView();$('#academy details').open=true;},
   mentor:d=>{U().mentor=U().mentor===+d.id?null:+d.id;save();renderView();$('#academy details').open=true;}
+});
+
+function budgetForecast() {
+  const c=myClub(), u=U(), n=seasonWeeks()-S.week+(S.week?1:0);
+  const fixed=sponsorWeekly(c)-wageBill()-staffBill()-academyUpkeep(academyLv());
+  const home=(S.fixtures[c.div]||[]).flat().filter(f=>f.h===c.id && f.hg==null).length;
+  const gate=Math.round(attendance(c,u.ticket)*(u.ticket*.45+3.5));
+  const owing=(S.bonuses||[]).filter(b=>b.buyer===u.club).reduce((a,b)=>a+b.sum,0);
+  return `<details class="panel"><summary>Forventet saldo · ${money(c.balance+n*fixed+home*gate)}</summary>
+  <p>${n} uger med ${money(fixed)} pr. uge fra sponsorer, løn og akademi. ${home} planlagte hjemmekampe med cirka ${money(gate)} pr. kamp.</p>
+  <p>Skøn ved dagens tilskuertal. Ekskl. nye kampe efter opdeling, præmier, transfers og bonusser.</p><p>Ved oprykning skylder vi ${money(owing)} i bonusser.</p></details>`;
+}
+function talentGroup() {
+  const c=myClub();
+  return (c.prospects||[]).map(p=>`<p><b>${esc(fullname(p))}</b> · ${roleOf(p)} · ${p.age} år · niveau ${ovr(p)} (+${ovr(p)-p.initial}) · ${youthVerdict(p)}
+  <button class="btn sm" data-act="promoteKid" data-id="${p.id}">Tre år · ${money(p.wage)}/uge</button></p>`).join('');
+}
+function academyWeek() {
+  for(const p of myClub().prospects||[]){
+    if(ovr(p)>=p.pot || rnd()>.16*wkScale())continue;
+    const k=pick(KEY[p.pos]);p.a[k]=Math.min(20,p.a[k]+1);
+  }
+}
+function academySummer() {
+  for(const c of S.clubs) c.prospects=(c.prospects||[]).filter(p=>++p.age<=19);
+}
+Object.assign(ACT,{
+  reserveKid:d=>{
+    const c=myClub(),I=U().intake,p=I?.ps.find(p=>p.id===+d.id);
+    if(!p||I.signed.includes(p.id))return;
+    c.prospects||=[];
+    if(c.prospects.length>=3)return toast('Talentholdet har kun tre pladser.');
+    p.initial=ovr(p);c.prospects.push(p);I.ps=I.ps.filter(x=>x!==p);
+    I.places=Math.min(I.places,I.ps.length);
+    save();renderView();intakeModal();
+  },
+  promoteKid:d=>{
+    const c=myClub(),p=c.prospects?.find(p=>p.id===+d.id);
+    if(!p || !S.week)return toast('Du kan hente talentet fra første spilleuge.');
+    c.prospects=c.prospects.filter(x=>x!==p);p.club=c.id;p.contract=3;
+    S.players[p.id]=p;U().known[p.id]=100;manager().kids++;
+    save();renderView();showPlayer(p.id);
+  }
 });

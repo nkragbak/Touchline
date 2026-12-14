@@ -96,6 +96,9 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i de danske divisioner
 
 ## Seneste ændringer
 
+### 2026-12-14 · Codex · Talenthold, assistentens stil og budget
+- js/{game,people,recruitment,ui}.js. Op til tre separate talenter i club.prospects træner til og med 19 år. Kontrakt fra første uge. Internationale talenter får nu udenlandske navne. Assistentens præference påvirker tætte valg. Kontoret viser skøn og betingede bonusser.
+
 ### 2026-12-14 · Codex · Afslutninger, hurtige frispark og spilleregler
 - js/{hl,game,match,ui,rules}.js og index.html. Flyttet hjælpen til rules.js. Mål og udfordringer giver tilsammen højst ét kort pr. kamp, også mål i automatisk spil tæller. Ved baglinjen dækker keeperen nærmeste stolpe, og vinkelfejl skaleres. Fast direkte skud fra baglinjen gav 34/50 mål før og 8/78 efter i en syntetisk prøve. Test med rigtige spillere mangler.
 

@@ -390,12 +390,17 @@ function genIntake() {
   const u = U(), c = myClub(), ys = u.staff.youth.r, lv = academyLv(), n = 3 + lv + (ys >= 14 ? 1 : 0), ps = [];
   let area=u.region||0;
   if(c.balance<[0,40000,90000][area]) area=0;
+  if(!area&&u.region)mail('Lokalt ungdomsoptag','Saldoen rakte kun til lokal rekruttering.','staff');
   if(area)book('exp','Talentjagt',-[0,40000,90000][area]);
   for (let k = 0; k < n+(area===1?2:0); k++) {
     const p = genPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'MF', 'FW', 'FW']), 23 + c.rep * 0.22 + ys * 0.5 + lv * 2 + rf(-5, 4), ri(15, 17));
     let pot = ovr(p) + ri(8, 18) + Math.round(ys * 0.8 + lv * 2.2 + rf(-5, 6));
     if (rnd() < 0.03 + lv * 0.025) { pot += ri(8, 14); p.golden = true; }
-    if(area===2) pot+=ri(-9,16);
+    if(area===2) {
+      pot+=ri(-9,16);
+      const n=pick(Object.values(NATIONS).filter(x=>x!==NAT()));
+      p.fn=pick(n.first);p.ln=pick(n.last);
+    }
     p.pot = clamp(pot, ovr(p) + 4, 95); p.club = null; p.wage = 100 + lv * 40; p.contract = 3;
     ps.push(p);
   }
@@ -890,7 +895,7 @@ function boardWeek(result) {
 }
 function processWeek(userResult) {
   const homeGame = userResult ? userResult.home : false;
-  staffWeek(); trainWeek();
+  staffWeek(); trainWeek(); academyWeek();
   weekFinances(homeGame);
   scoutWeek();
   loanWeek();
@@ -926,7 +931,7 @@ function endSeason() {
   u.conf = clamp(u.conf + (u.objective.pos - pos) * 6 + (met ? 10 : -12), 0, 100);
   if (relegated.includes(c.id) && u.objective.kind !== 'survive') u.conf -= 20;
   if (u.conf < 12) u.sacked = true;
-  internationalSeason(t1); careerSeason(summary); payPromotions(promoted);
+  academySummer(); internationalSeason(t1); careerSeason(summary); payPromotions(promoted);
   relegated.forEach(id => { const x = clubById(id); x.div = 2; x.rep = Math.max(30, x.rep - 6); });
   promoted.forEach(id => { const x = clubById(id); x.div = 1; x.rep += 6; x.balance += 600000; });
   if (champs.includes(c.id)) c.rep += 3;

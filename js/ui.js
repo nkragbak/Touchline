@@ -542,6 +542,7 @@ function vStaff() {
     return `<tr><td>${STAFF_ROLES[s.role][0]}</td><td class="nm"><span class="fc">${faceSVG(s, 34, '#8a94a6', '#ffffff')}</span>${esc(s.fn + ' ' + s.ln)}<small>${s.age} år</small></td><td class="nw">${bar(s.r)} <b>${s.r}</b> <span class="${cmp > 0 ? 'pos-d' : 'neg-d'}">${cmp > 0 ? '+' : ''}${cmp}</span></td><td class="num nw">${money(s.wage)}</td><td><button class="btn sm ${cmp > 0 ? 'go' : ''}" data-act="hire" data-id="${s.id}">Ansæt</button></td></tr>`;
   }).join('');
   return `<div class="vhead"><h2>Stab <small>${money(staffBill())}/uge</small></h2></div>
+  <section class="panel"><h3>Assistentens stil · ${staffStyle(u.staff.assistant).name}</h3><p>${staffStyle(u.staff.assistant).text}</p><button class="btn sm" data-act="duties">Delegér opgaver</button></section>
   <div class="scroll"><table class="tbl stack"><thead><tr><th>Rolle</th><th>Navn</th><th>Evne</th><th>Løn</th></tr></thead><tbody>${cur}</tbody></table></div>
   <h3>Ledige</h3><p class="muted small">At erstatte nogen koster seks ugers løn i kompensation. Listen fornyes hver sommer.</p>
   <div class="scroll"><table class="tbl stack"><thead><tr><th>Rolle</th><th>Navn</th><th>Evne</th><th>Løn</th><th></th></tr></thead><tbody>${mk}</tbody></table></div>`;
@@ -601,7 +602,7 @@ function vClub() {
     <section class="panel"><h3>Bestyrelsen</h3><div class="conf"><div class="meter"><i style="left:${u.conf}%"></i></div><b>${confLabel(u.conf)}</b></div>
       <p>Målsætning: at <b>${esc(objectiveText(u.objective))}</b>. ${S.week ? 'Lige nu nr. ' + posOf(c.id) + '.' : ''}</p>
       <p class="muted small">Tilliden følger resultaterne i forhold til forventningerne, placeringen og saldoen. Slipper den op, er du færdig.</p></section>
-    <section class="panel"><h3>Saldo over tid</h3><div class="fig spark"><svg id="balsvg"></svg></div></section>
+    ${budgetForecast()}<section class="panel"><h3>Saldo over tid</h3><div class="fig spark"><svg id="balsvg"></svg></div></section>
     <section class="panel"><h3>Sidste uge${last ? ` <small>S${last.s} ${last.w ? 'uge ' + last.w : 'opstart'}</small>` : ''}</h3><ul class="kv money">${items}</ul></section>
   </div><div>
     <section class="panel"><h3>Ugentlige udgifter og indtægter</h3><ul class="kv money"><li><span>Spillerløn</span><b>${money(wageBill())}</b></li><li><span>Stabsløn</span><b>${money(staffBill())}</b></li><li><span>Sponsorater</span><b class="posv">${money(sponsorWeekly(c))}</b></li></ul></section>
@@ -632,11 +633,12 @@ function intakeModal() {
   const card = p => { const on = I.signed.includes(p.id), est = youthEst(p), st = clamp(Math.round((est - 40) / 10), 1, 5);
     return `<li class="ycard ${on ? 'on' : ''}"><span class="fc lgf sm">${face(p, 60)}</span><div><b>${esc(fullname(p))}</b><small>${p.age} · ${roleOf(p)} · ${p.trait ? esc(TRAIT_N[p.trait]) : 'Stabil'}</small>
       <span class="yst"><em>${stars(st)}</em> NIV ${ovr(p)}${p.golden && yc.r >= 12 ? ' <i class="gold">Guldtalent</i>' : ''}</span><q>${esc(youthVerdict(p))}</q></div>
+      ${!on && (myClub().prospects||[]).length<3?`<button class="btn sm" data-act="reserveKid" data-id="${p.id}">Talenthold</button>`:''}
       ${on ? `<button class="btn sm" data-act="youthun" data-id="${p.id}">Træk tilbage</button>` : `<button class="btn sm go" data-act="youthsign" data-id="${p.id}" ${left ? '' : 'disabled'}>Skriv kontrakt</button>`}</li>`; };
   modal(`<h2>Ungdomsoptag <small>Sæson ${I.s}</small></h2>
     <p class="lead">Ungdomstræner ${esc(yc.fn + ' ' + yc.ln)} har ${I.ps.length} talenter til dig. Du kan tilbyde <b>${I.places}</b> af dem en treårig ungdomskontrakt (${money(I.ps[0] ? I.ps[0].wage : 0)} om ugen); <b>${left}</b> plads${left === 1 ? '' : 'er'} tilbage. Resten forlader klubben, når sæsonen starter.</p>
     <p class="muted small">Stjernerne er hans bud på hver spillers potentiale: jo bedre ungdomstræner (${yc.r}/20), jo tættere på sandheden.</p>
-    <ul class="yintake">${I.ps.map(card).join('')}</ul>
+    <p>Du kan også beholde op til tre på talentholdet til og med 19 år. De træner selv og kan få kontrakt efter opstarten.</p><ul class="yintake">${I.ps.map(card).join('')}</ul>
     <div class="row end"><button class="btn go" data-act="close">Færdig</button></div>`);
 }
 /* the kit editor: your shirt, its pattern, shorts and socks. Seen on the pitch in both match views. */
@@ -687,7 +689,7 @@ function vPrematch() {
     <div class="pmhead"><div class="pmt">${crest(home ? c : o, 54)}<b>${esc((home ? c : o).name)}</b></div><div class="vs">mod<small>${fx.cup ? `${esc(cupName())} · ${esc(cupRoundName(fx.rd))}${fx.neutral ? ' · neutral bane' : ''}` : `${c.div}. division · uge ${S.week}`}</small><small class="wx">${(w => `${w.icon} ${w.name}`)(WEATHER[weatherFor(fx)])}</small></div><div class="pmt">${crest(home ? o : c, 54)}<b>${esc((home ? o : c).name)}</b></div></div>
     <div class="cols pm"><section class="panel"><h3>Assistentens rapport <small>${esc(u.staff.assistant.fn + ' ' + u.staff.assistant.ln)}</small></h3>
       <div class="cmps">${cmp.map(x => row(...x)).join('')}</div>
-      <p>“${tip}”</p><p>${PLANS[planAdvice(o)].d}</p><div class="row"><button class="btn go" data-act="plan" data-k="${planAdvice(o)}">Brug ${PLANS[planAdvice(o)].n.toLowerCase()}</button><button class="btn" data-act="nav" data-v="tactics">Se taktik</button></div>
+      <p>“${tip}”</p><p>${PLANS[planAdvice(o)].d}</p><div class="row"><button class="btn go" data-act="plan" data-k="${planAdvice(o)}">Brug anbefalingen</button><button class="btn" data-act="nav" data-v="tactics">Se taktik</button></div>
       <button class="btn" data-act="defend">Defensive valg · ${u.defend ? "Til" : "Fra"}</button><p class="muted">Højst to situationer pr. kamp. Din taktik former også angrebene.</p>
       <p class="muted small">${esc(o.name)}: ${tr && tr.p ? 'nr. ' + (ot.indexOf(tr) + 1) + ', ' + tr.pts + ' point' : 'ingen kampe endnu'} · formentlig ${esc(o.formation)} · form ${tr && tr.form.length ? formTxt(tr.form.slice(-5)) : 'ukendt'}</p></section>
     <section class="panel"><h3>Dit hold <small>${u.tac.formation} · ${['Bussen', 'Forsigtig', 'Balance', 'Offensiv', 'Alt frem'][u.tac.mentality + 2]}</small></h3>
