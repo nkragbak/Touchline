@@ -385,10 +385,14 @@ const ACADEMY_COST = [0, 350000, 750000, 1300000, 2100000]; // to go from level 
 const academyUpkeep = lv => 900 + lv * 900;
 function genIntake() {
   const u = U(), c = myClub(), ys = u.staff.youth.r, lv = academyLv(), n = 3 + lv + (ys >= 14 ? 1 : 0), ps = [];
-  for (let k = 0; k < n; k++) {
+  let area=u.region||0;
+  if(c.balance<[0,40000,90000][area]) area=0;
+  if(area)book('exp','Talentjagt',-[0,40000,90000][area]);
+  for (let k = 0; k < n+(area===1?2:0); k++) {
     const p = genPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'MF', 'FW', 'FW']), 23 + c.rep * 0.22 + ys * 0.5 + lv * 2 + rf(-5, 4), ri(15, 17));
     let pot = ovr(p) + ri(8, 18) + Math.round(ys * 0.8 + lv * 2.2 + rf(-5, 6));
     if (rnd() < 0.03 + lv * 0.025) { pot += ri(8, 14); p.golden = true; }
+    if(area===2) pot+=ri(-9,16);
     p.pot = clamp(pot, ovr(p) + 4, 95); p.club = null; p.wage = 100 + lv * 40; p.contract = 3;
     ps.push(p);
   }
@@ -499,6 +503,7 @@ function willJoin(p) {
 }
 function transfer(p, toClub, fee) {
   const from = p.club;
+  settleSale(p,from,toClub,fee);
   if (from != null && from !== S.u.club) clubById(from).balance += fee;
   if (toClub != null && toClub !== S.u.club) clubById(toClub).balance -= fee;
   p.club = toClub; p.listed = false; p.morale = clamp(p.morale + 8, 0, 100); p.form = [];
@@ -630,11 +635,19 @@ function aiOffers() {
     const b = pick(buyers);
     const fee = Math.round(value(p) * rf(p.listed ? 0.75 : 0.9, p.listed ? 1.1 : 1.35) / 5000) * 5000;
     if (S.inbox.some(m => m.type === 'offer' && m.data && m.data.pid === p.id && !m.data.done)) continue;
+    if(p.buyout && fee>=p.buyout && b.balance>=p.buyout) {
+      const price=p.buyout; book('inc','Frikøb · '+pname(p),price); transfer(p,b.id,price);
+      mail('Frikøb · '+fullname(p),esc(b.name)+' har betalt klausulen på '+money(price)+'.','contract'); continue;
+    }
     mail(`Bud på ${fullname(p)}`, `${esc(b.name)} har budt <b>${money(fee)}</b> for ${esc(fullname(p))} (${POS_N[p.pos]}, ${p.age} år). Vi vurderer ham til omkring ${money(value(p))}.`, 'offer', { pid: p.id, club: b.id, fee, done: false, wk: S.week, s: S.season });
   }
 }
 /* AI clubs shuffle squads a little */
 function aiTransfers() {
+  const r=S.rival; S.rival=null;
+  if(r && P(r.id)?.club===r.from && !P(r.id).loan) {
+    const p=P(r.id); transfer(p,r.buyer,r.fee); p.wage=wageFor(p); p.contract=3;
+  }
   if (rnd() > 0.35) return;
   const buyer = pick(S.clubs.filter(c => c.id !== S.u.club));
   const pos = pick(['DF', 'MF', 'FW', 'MF', 'GK']);
@@ -644,6 +657,10 @@ function aiTransfers() {
     .sort(() => rnd() - 0.5)[0];
   if (!target) return;
   const fee = askingPrice(target), from = target.club;
+  if(U().watch?.[target.id]) {
+    mail('Bud på '+fullname(target),esc(buyer.name)+' byder '+money(fee)+'. Du har denne uge til at byde.','staff');
+    S.rival={id:target.id,buyer:buyer.id,from,fee}; return;
+  }
   transfer(target, buyer.id, fee); target.wage = wageFor(target); target.contract = ri(2, 4);
   if (worst && clubPlayers(buyer.id).length > 23) { transfer(worst, null, 0); worst.contract = 0; }
   if (from != null) {
@@ -777,7 +794,7 @@ function trainWeek() {
     if (u.train.focus === 'rest') continue;
     const o = ovr(p);
     if (p.age <= 29 && o < p.pot) {
-      let ch = 0.055 * wkScale() * intM * (p.age <= 21 ? 1.4 : p.age <= 24 ? 1.1 : 0.7) * clamp((p.pot - o) / 8, 0.3, 1.4);
+      let ch = (u.mentor===p.id && p.age<=19 ? 1.5 : 1) * 0.055 * wkScale() * intM * (p.age <= 21 ? 1.4 : p.age <= 24 ? 1.1 : 0.7) * clamp((p.pot - o) / 8, 0.3, 1.4);
       if (p.trait === 'Professional') ch *= 1.3; if (p.trait === 'Lazy') ch *= 0.6;
       if (p.age <= 19) ch *= 1 + (academyLv() - 1) * 0.15;
       if (rnd() < ch) {
@@ -874,7 +891,7 @@ function processWeek(userResult) {
   loanWeek();
   playerTalks();
   aiOffers();
-  aiTransfers();
+  aiTransfers(); recruitWeek();
   boardWeek(userResult);
   for (const p of clubPlayers(S.u.club)) {
     const inXI = S.u.xi.includes(p.id);
@@ -904,6 +921,7 @@ function endSeason() {
   u.conf = clamp(u.conf + (u.objective.pos - pos) * 6 + (met ? 10 : -12), 0, 100);
   if (relegated.includes(c.id) && u.objective.kind !== 'survive') u.conf -= 20;
   if (u.conf < 12) u.sacked = true;
+  payPromotions(promoted);
   relegated.forEach(id => { const x = clubById(id); x.div = 2; x.rep = Math.max(30, x.rep - 6); });
   promoted.forEach(id => { const x = clubById(id); x.div = 1; x.rep += 6; x.balance += 600000; });
   if (champs.includes(c.id)) c.rep += 3;

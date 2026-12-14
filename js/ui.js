@@ -280,7 +280,10 @@ function showPlayer(id, card) {
     acts = `${f.k < 100 ? `<button class="btn" data-act="scout" data-id="${p.id}" ${q ? 'disabled' : ''}>${q ? 'Spejdes' : 'Send spejder'}</button>` : ''}
       <button class="btn go" data-act="bid" data-id="${p.id}">${p.club == null ? 'Tilbyd kontrakt' : 'Afgiv bud'}</button>${p.club != null && !lo ? `<button class="btn" data-act="loanin" data-id="${p.id}">Spørg om leje</button>` : ''}`;
   }
+  if (!ours) acts += `<button class="btn" data-act="follow" data-id="${id}">${U().watch?.[id]?'Fjern fra ønskeliste':'Følg spiller'}</button>`;
   if (card) acts = card;
+  if(p.buyout) acts+=`<small>Frikøb · ${money(p.buyout)}</small>`;
+  if(p.sellTo!=null) acts+=`<small>20 % af salget til ${esc(clubById(p.sellTo).name)}</small>`;
   modal(`<div class="pcard">
     <div class="phead"><span class="fc lgf">${face(p, 104)}<span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></span><div><h2>${esc(fullname(p))}</h2><p>${roleLong(p)} · ${p.age} år · ${c ? esc(c.name) : 'Klubløs'}${lo ? (ourLoan ? ' (lejet fra os)' : ` (lejet fra ${esc(clubById(lo.from).name)})`) : ''}${p.trait ? ` · <span title="${esc(TRAITS[p.trait])}">${TRAIT_N[p.trait]}</span>` : ''}</p></div><div class="big ov ${ovrCls(ovr(p))}">${rating}</div></div>
     ${p.trait ? `<p class="muted small">${esc(TRAIT_N[p.trait])}: ${esc(TRAITS[p.trait])}</p>` : ''}
@@ -351,14 +354,14 @@ function bidDialog(id, msg = '', stage = 'fee', fee = null) {
     modal(`${bidHead(p)}<h2>Bud på ${esc(fullname(p))}</h2><p class="muted">${esc(clubById(p.club).name)} · vores spejder tror, de vil have ${hint}. Saldo: ${money(c.balance)}.</p>
       ${msg ? `<p class="note">${msg}</p>` : ''}
       <label class="fld"><span>Transfersum (${NAT().cur === 'dkk' ? 'kr.' : '£'})</span><input id="fee" type="number" min="0" step="${toCur(5000)}" value="${toCur(fee)}"></label>
-      <div class="row"><button class="btn go" data-act="submitbid" data-id="${id}">Afgiv bud</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
+      ${dealOptions(p,false)}<div class="row"><button class="btn go" data-act="submitbid" data-id="${id}">Afgiv bud</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
   } else {
     const dem = wageDemand(p);
     modal(`${bidHead(p)}<h2>Kontrakt til ${esc(fullname(p))}</h2><p class="muted">${free ? 'Klubløs.' : 'Aftalt transfersum: ' + money(fee) + '.'} Hans agent ønsker omkring <b>${money(dem)}/uge</b>. Nuværende lønudgift ${money(wageBill())}/uge.</p>
       ${msg ? `<p class="note">${msg}</p>` : ''}
       <div class="row2"><label class="fld"><span>Ugeløn (${NAT().cur === 'dkk' ? 'kr.' : '£'})</span><input id="wage" type="number" min="0" step="${toCur(25)}" value="${toCur(Math.round(dem * 0.9 / 25) * 25)}"></label>
       <label class="fld"><span>Varighed</span><select id="yrs">${[1, 2, 3, 4].map(y => `<option value="${y}" ${y === 3 ? 'selected' : ''}>${y} sæson${y > 1 ? 'er' : ''}</option>`).join('')}</select></label></div>
-      <div class="row"><button class="btn go" data-act="submitwage" data-id="${id}" data-fee="${fee || 0}">Tilbyd kontrakt</button><button class="btn ghost" data-act="close">Gå fra forhandlingerne</button></div>`);
+      ${dealOptions(p,true)}<div class="row"><button class="btn go" data-act="submitwage" data-id="${id}" data-fee="${fee || 0}">Tilbyd kontrakt</button><button class="btn ghost" data-act="close">Gå fra forhandlingerne</button></div>`);
   }
 }
 const talks = {};
@@ -366,8 +369,10 @@ function submitBid(id) {
   const p = P(id), fee = Math.max(0, Math.round(fromCur(+$('#fee').value || 0))), c = myClub();
   if (fee > c.balance) return bidDialog(id, `Det har vi ikke råd til: saldoen er ${money(c.balance)}.`, 'fee', fee);
   if (!willJoin(p)) return bidDialog(id, `${esc(pname(p))}s agent siger, at han ikke er interesseret i en klub af vores kaliber.`, 'fee', fee);
-  const ask = askingPrice(p);
+  const extra=$('#extra').value;
+  const ask = Math.ceil(askingPrice(p)*(extra ? .9 : 1));
   talks[id] = talks[id] || { tries: 0 };
+  talks[id].extra=extra;
   if (fee >= ask) return bidDialog(id, `${esc(clubById(p.club).name)} accepterer buddet. Nu skal de personlige vilkår på plads.`, 'wage', fee);
   talks[id].tries++;
   if (talks[id].tries > 3) return bidDialog(id, `${esc(clubById(p.club).name)} er trætte af tovtrækkeriet og afbryder forhandlingerne indtil videre.`, 'fee', fee);
@@ -375,7 +380,7 @@ function submitBid(id) {
   bidDialog(id, `Blankt afvist. De vurderer ham langt højere.`, 'fee', fee);
 }
 function submitWage(id, fee) {
-  const p = P(id), w = Math.round(fromCur(+$('#wage').value || 0)), y = +$('#yrs').value, dem = wageDemand(p);
+  const p = P(id), w = Math.round(fromCur(+$('#wage').value || 0)), y = +$('#yrs').value, terms=$('#terms').value, dem = wageDemand(p)*(terms ? .92 : 1);
   talks['w' + id] = (talks['w' + id] || 0) + 1;
   const ok = w >= dem * 0.97 || (w >= dem * 0.88 && rnd() < 0.5);
   if (!ok) {
@@ -385,7 +390,14 @@ function submitWage(id, fee) {
   if (fee > myClub().balance) return bidDialog(id, 'Vi har ikke længere råd til denne transfersum.', 'wage', fee);
   if (fee) book('exp', 'Transfersum: ' + pname(p), -fee);
   const from = p.club;
-  transfer(p, S.u.club, fee); p.wage = w; p.contract = y; p.morale = 75;
+  const extra=from!=null && talks[id]?.extra, base=askingPrice(p);
+  transfer(p, S.u.club, fee);
+  if(extra==='sell') p.sellTo=from;
+  if(extra==='up') (S.bonuses||=[]).push({buyer:U().club,seller:from,sum:Math.round(base*.25)});
+  if(terms==='starts') U().promises.push({pid:id,kind:'games',need:3,left:5,got:0,s:S.season});
+  if(terms==='buy') p.buyout=Math.max(5000,2*value(p));
+  delete talks[id];
+  p.wage = w; p.contract = y; p.morale = 75;
   mail(`Underskrevet: ${fullname(p)}`, `${esc(fullname(p))} (${roleOf(p)}, ${p.age}) kommer ${from != null ? 'fra ' + esc(clubById(from).name) + ' for ' + money(fee) : 'på en fri transfer'} til ${money(w)}/uge i ${y} sæson${y > 1 ? 'er' : ''}.`, 'news');
   S.news.unshift(`${fullname(p)} skriver under med ${myClub().name}.`);
   fixLineup(); save(); closeModal(); toast(`${pname(p)} har skrevet under!`); renderHub();
@@ -615,7 +627,7 @@ function vTransfers() {
   const q = u.scoutQ.map(id => { const p = P(id); return p ? `<li><span>${esc(pname(p))}</span>${bar(knowledge(p), 100)}<button class="btn sm ghost" data-act="unscout" data-id="${id}">Stop</button></li>` : ''; }).join('');
   const listed = clubPlayers(u.club).filter(p => p.listed).map(p => `<li><span>${esc(pname(p))}</span><b>${money(value(p))}</b><button class="btn sm ghost" data-act="list" data-id="${p.id}">Fjern</button></li>`).join('');
   return `<div class="vhead"><h2>Transfers <small>Saldo ${money(myClub().balance)}</small></h2></div>
-  <div class="filters">
+  ${searchPanel()}<div class="filters">
     <select id="tf-pos" data-act="tf" data-k="pos"><option value="">Alle positioner</option>${POS.map(p => `<option value="${p}" ${TF.pos === p ? 'selected' : ''}>${POS_LONG[p]}</option>`).join('')}</select>
     <select id="tf-max" data-act="tf" data-k="max"><option value="0">Alle priser</option>${[50e3, 100e3, 250e3, 500e3, 1e6, 2e6].map(v => `<option value="${v}" ${TF.max === v ? 'selected' : ''}>Op til ${money(v)}</option>`).join('')}</select>
     <select id="tf-age" data-act="tf" data-k="age"><option value="0">Alle aldre</option>${[21, 24, 28, 32].map(v => `<option value="${v}" ${TF.age === v ? 'selected' : ''}>${v} år eller yngre</option>`).join('')}</select>
@@ -715,7 +727,7 @@ function academyPanel() {
   const u = U(), lv = academyLv(), yc = u.staff.youth, I = u.intake, cost = ACADEMY_COST[lv];
   const kids = clubPlayers(u.club).filter(p => p.age <= 19).sort((a, b) => youthEst(b) - youthEst(a));
   return `<section class="panel acad" id="academy"><h3>Ungdomsakademi <small>niveau ${lv} af 5</small></h3>
-    <p><span class="lvl">${'■'.repeat(lv)}<i>${'■'.repeat(5 - lv)}</i></span> Ungdomstræner ${esc(yc.fn + ' ' + yc.ln)} (${yc.r}) · drift ${money(academyUpkeep(lv))} om ugen</p>
+    ${youthPanel(kids)}<p><span class="lvl">${'■'.repeat(lv)}<i>${'■'.repeat(5 - lv)}</i></span> Ungdomstræner ${esc(yc.fn + ' ' + yc.ln)} (${yc.r}) · drift ${money(academyUpkeep(lv))} om ugen</p>
     ${I ? `<p><b>${I.ps.length} talenter</b> venter: ${I.signed.length} af ${I.places} pladser brugt. <button class="btn sm go" data-act="intake">Mød årgangen</button></p>` : `<p class="muted small">Næste ungdomsoptag kommer ved starten af næste sæson.</p>`}
     ${kids.length ? `<ul class="kv">${kids.slice(0, 6).map(p => `<li><span><button class="lnk" data-act="player" data-id="${p.id}">${esc(pname(p))}</button> <small>${p.age} · ${roleOf(p)}</small></span><b title="Ungdomstrænerens bud på hans potentiale">${stars(clamp(Math.round((youthEst(p) - 40) / 10), 1, 5))}</b></li>`).join('')}</ul>` : '<p class="muted small">Ingen teenagere i truppen.</p>'}
     ${lv < 5 ? `<button class="btn" data-act="acadup">Udbyg til niveau ${lv + 1} (${money(cost)})</button><p class="muted small">Hvert niveau giver flere og bedre talenter, flere kontraktpladser om året og hurtigere udvikling for spillere på 19 år og derunder. Driften stiger også.</p>` : '<p class="muted small">Et akademi i topklasse.</p>'}</section>`;
@@ -966,7 +978,10 @@ function soPanel() {
 function hidePanel() { const e = document.getElementById('mpanel'); if (e) e.hidden = true; MS.out = null; }
 
 /* ---------- week flow ---------- */
-function continueWeek() {
+function continueWeek(confirmed=false) {
+  const I=U().intake;
+  if (!confirmed && !S.week && I && I.signed.length<I.places && !U().sacked)
+    return modal(`<h2>Afslut ungdomsoptaget?</h2><p>Du har ${I.places-I.signed.length} ledige pladser. Resten af årgangen forlader akademiet.</p><div class="row"><button class="btn go" data-act="intake">Mød årgangen</button><button class="btn" data-act="skipKids">Gå videre</button></div>`);
   if (S.u.sacked) return gameOver();
   ensureCup();
   if (S.week === 0) { closeIntake(); processWeek(null); S.week = 1; save(); VIEW = 'home'; HSEL = null; PICK = null; renderHub(); return revealCards(); }
@@ -1125,6 +1140,7 @@ const ACT = {
   quit: () => { save(); S = null; pickClub = null; renderStart(); },
   rules: () => modal(`<h2>Styring i kampen</h2>${rulesControls()}<p class="muted small">Den fulde vejledning, også om hvordan hver egenskab bruges, finder du under Sådan spiller du i hovedmenuen.</p>`),
   nav: d => { VIEW = d.v; SEL = null; PICK = null; closeModal(); renderHub(); },
+  skipKids:()=>{closeModal();continueWeek(true);},
   continue: () => continueWeek(),
   openmail: d => { PICK = +d.id; renderHub(); },
   openchat: d => { VIEW = 'inbox'; PICK = +d.id; renderHub(); },
