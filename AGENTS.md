@@ -109,6 +109,14 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-14 · Claude · Codex' ændringer udgivet som artefakt
+- Hentet Codex' ti commits (fast-forward) og udgivet index.html og alle ændrede og nye scripts til Claude-artefaktet.
+- Test:
+  - `node --check` på alle scripts.
+  - `tools/check_career.py` består i begge formater. Mål pr. kamp: dk 2,47, en 2,50, se 2,46, no 2,89.
+  - Claudes egne Playwright-test af tryk og træk på taktikskærmen og i pausepanelet består.
+- Bemærk: `check_career.py` finder Chromium med `which("chromium")`. Hvor den ikke ligger på PATH, kan man lægge et symlink til Playwrights Chromium på PATH.
+
 ### 2026-12-14 · Codex · Test og overdragelse til Claude
 - AGENTS.md, README.md, tools/check_career.py. Node-syntaks og Playwright ved 1400×900 og 844×390 inklusive touch, 80 chancer pr. format, alle fire landes sæsonskifte, klubskifte, talenthold og videresalg. 4.000 quickMatch-kampe gav i sidste kørsel 2,73 mål pr. kamp på tværs af lande. Separat kontrol af én 3D- og 2D-situation pr. format og en gemt dansk karriere fra 7f11c1c, som nåede sæson 2 og blev genindlæst. Se overdragelsen ovenfor.
 
