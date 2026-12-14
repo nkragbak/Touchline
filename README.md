@@ -1,6 +1,6 @@
 # Touchline
 
-Et fodboldmanagerspil i browseren, på dansk. Du styrer en klub i de danske divisioner: trup, taktik, transfers, stab og økonomi, og du spiller nøglesituationerne i kampene selv i 2D eller 3D.
+Et fodboldmanagerspil i browseren, på dansk. Du styrer en klub i Danmark, England, Sverige eller Norge: trup, taktik, transfers, stab og økonomi, og du spiller nøglesituationerne i kampene selv i 2D eller 3D.
 
 Spillet er ren JavaScript uden byggetrin. Åbn `index.html` i en browser, eller server mappen med en simpel webserver:
 
@@ -25,6 +25,13 @@ python3 -m http.server 8000
 | `js/cloud.js` | Synkronisering af gemte karrierer, når spillet kører som Claude-artefakt |
 | `js/face.js`, `js/sfx.js` | Ansigter og lyd |
 | `tools/build_player.py` | Blender-script, der bygger 3D-spilleren |
+| `js/situations.js` | Taktiske situationer, forsvarsvalg og specialer |
+| `js/assistant.js` | Delegation og råd før og under kampen |
+| `js/career.js` | Managerprofil, klubskifte og spillerhistorik |
+| `js/recruitment.js` | Spejderopgaver, ungdom, budget og kontraktvilkår |
+| `js/international.js` | Sverige, Norge, udenlandske tabeller og Europacuppen |
+| `js/rules.js` | Sådan spiller du |
+| `tools/check_career.py` | Valgfri browsertest med Playwright og Chromium |
 
 ## Tredjepart
 

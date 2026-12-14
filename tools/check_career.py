@@ -1,0 +1,144 @@
+"""Optional regression test. Run python tools/check_career.py with Playwright and Chromium."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from shutil import which
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+
+
+class SilentHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def check(browser, url, width, height):
+    page = browser.new_page(viewport={"width": width, "height": height},
+                            has_touch=width < 900)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.add_init_script("""let seed=123456;
+        Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);""")
+    page.goto(url)
+
+    def click(action):
+        page.locator(f'[data-act="{action}"]:visible').first.click()
+
+    def nav(view):
+        page.locator(f'[data-act=nav][data-v="{view}"]').click()
+
+    def run(script):
+        return page.evaluate("()=>{" + script + "}")
+
+    run("HM.off=true; G3.off=true")
+    click("begin")
+    click("duties")
+    click("duty")
+    click("close")
+    nav("transfers")
+    page.locator("summary", has_text="Spejderopgave").click()
+    click("findPlayers")
+    run("recruitWeek(); recruitWeek(); showPlayer(clubPlayers(1)[1].id)")
+    click("follow")
+    click("close")
+    nav("club")
+    page.locator("summary", has_text="Talenthold").click()
+    click("region")
+    click("intake")
+    click("reserveKid")
+    click("close")
+    click("continue")
+    click("skipKids")
+    run("closeModal()")
+    nav("club")
+    page.locator("summary", has_text="Talenthold").click()
+    click("promoteKid")
+    click("close")
+    nav("staff")
+    nav("rules")
+    click("continue")
+    click("defend")
+    run("""
+      U().auto=true; U().defend=false; startMatch(nextFix()); clearTimeout(MT);
+      for(let i=0;i<80;i++){
+        M.tac.u.style=i%3; M.tac.u.width=(i>>2)%3; M.tac.u.press=(i>>4)%3;
+        const sc=attackScene();
+        startHL(R('u'),R('o'),'open',sc);
+        if(H.ball.owner.id!==sc.id)throw Error('wrong carrier');
+        hlUpdate(1/120);
+        cancelAnimationFrame(HRAF); H=null; MO=null;
+      }
+      startHL(R('u'),R('o'),'fk',{quick:true});
+      if(!H.quick || H.ents.some(e=>e.wall)) throw Error('quick kick');
+      cancelAnimationFrame(HRAF); H=null; MO=null;
+      M.phase='run'; defensiveChoice(R('o'),R('u'));
+    """)
+    click("cover")
+    run("""
+      clearTimeout(MT);
+      M.phase='run'; U().duties={train:true,subs:true,renew:true,scout:true,cards:true,xi:true,plan:true};
+      M.fit[M.on.u[3].id]=40; staffSub();
+      if(!M.subs.u)throw Error('no substitution');
+      M.min=90; M.g.u=1; M.g.o=0; finishMatch(); closeModal();
+      if(manager().games!==1||!save())throw Error('career');
+      S=loadSave(); renderHub();
+    """)
+    click("manager")
+    click("close")
+    run("U().sacked=true;gameOver()")
+    click("job")
+    click("acceptJob")
+    results = run("""
+      if(!loadSave()||U().sacked||manager().clubs.length!==2)throw Error('job');
+      const checks={};
+      for(const k in NATIONS){
+        genWorld(k); startCareer(1,'Test'); closeIntake(); S.week=1;
+        let scores=0;
+        for(let i=0;i<500;i++){
+          const h=ri(0,11), a=(h+ri(1,11))%12, q=quickMatch(h,a);
+          scores+=q.hg+q.ag;
+        }
+        checks[k]=scores/500;
+        for(;S.week<=seasonWeeks();S.week++){
+          playRound(false); playCupRound(S.week);
+          if(isSplit()&&S.week===firstPhase())splitLeague();
+        }
+        endSeason();
+        if(!save()||!loadSave().europe||S.europe.scores.length!==7)throw Error('season');
+      }
+      U().sacked=false; VIEW='home'; renderHub(); return checks;
+    """)
+    nav("league")
+    page.locator("summary", has_text="Europacuppen").first.click()
+    run("""myClub().balance=1e8;
+      const target=clubPlayers(6).find(x=>willJoin(x));
+      window.testPid=target.id; bidDialog(target.id);""")
+    page.locator("#fee").fill(str(run("return toCur(askingPrice(P(testPid)))")))
+    page.select_option("#extra", "sell")
+    click("submitbid")
+    page.locator("#wage").fill(str(run("return toCur(wageDemand(P(testPid)))")))
+    page.select_option("#terms", "starts")
+    click("submitwage")
+    run("""
+      const p=P(window.testPid);
+      if(!isMine(p)||p.sellTo!==6||!U().promises.length)throw Error('clause');
+      const bal=clubById(6).balance; transfer(p,7,50000);
+      if(clubById(6).balance-bal!==10000)throw Error('sell-on payment');
+    """)
+    page.close()
+    assert not errors, errors
+    print(width, height, "quickMatch goals per game", results)
+
+
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parents[1]
+    handler = partial(SilentHandler, directory=str(root))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
+        Thread(target=server.serve_forever, daemon=True).start()
+        browser = pw.chromium.launch(executable_path=which("chromium"), args=["--enable-unsafe-swiftshader"])
+        for size in [(1400, 900), (844, 390)]:
+            check(browser, f"http://127.0.0.1:{server.server_port}/", *size)
+        browser.close()
+        server.shutdown()

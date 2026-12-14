@@ -4,7 +4,7 @@ Vejledning til AI-agenter (Claude, ChatGPT/Codex og andre) og mennesker, der arb
 
 ## Hvad Touchline er
 
-Et fodboldmanagerspil i browseren. Spillet styrer en klub i de danske divisioner: trup, taktik, transfers, stab og økonomi. Nøglesituationerne i kampene spilles selv i 2D eller 3D. Hele brugerfladen er på dansk. Navnet "Touchline" står på engelsk.
+Et fodboldmanagerspil i browseren. Spillet styrer en klub i Danmark, England, Sverige eller Norge: trup, taktik, transfers, stab og økonomi. Nøglesituationerne i kampene spilles selv i 2D eller 3D. Hele brugerfladen er på dansk. Navnet "Touchline" står på engelsk.
 
 ## Principper
 
@@ -12,7 +12,7 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i de danske divisioner
    - Ingen bundler, intet npm og ingen frameworks.
    - Scripts indlæses med almindelige `<script>`-tags i `index.html`.
    - Alt deler globalt scope.
-   - Rækkefølgen af `<script>`-tags betyder noget: core, face, sfx, game, people, matchups, match, three.min, hl, player, hl3d, ui, report, home, home3d, cloud.
+   - Rækkefølgen af `<script>`-tags betyder noget: core, international, face, sfx, game, people, matchups, situations, match, three.min, hl, player, hl3d, rules, ui, recruitment, assistant, career, report, home, home3d, cloud.
 2. **Korrekt, naturligt dansk i al tekst, spilleren ser.** Kode, kommentarer og commit-beskeder må være på engelsk.
    - Skriv kort og konkret.
    - Brug danske talformater: `6,8` og `81 %`.
@@ -82,6 +82,19 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i de danske divisioner
 **Analyse:**
 - `matchReport()` og `analysisHTML(R)` ligger i report.js.
 
+## Overdragelse til Claude og andre agenter
+
+Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hold den hurtige vej gennem en uge åben. Stabens opgaver er frivillige.
+
+- `js/situations.js` vælger scenarie og boldholder i `attackScene`. `headsUp` sender samme objekt til `startHL`. Begge grafiktilstande bruger `placeScene`. Specialer beregnes ud fra spiller-id og position. Forsvar er valgfrit med op til to tekstvalg. Straffesparkskonkurrencen har fortsat sit eget system.
+- `js/assistant.js` håndterer `u.duties`, `u.auto`, anbefalinger og udskiftninger. `u.defend` er uafhængig. `js/rules.js` indeholder nu “Sådan spiller du”.
+- `js/recruitment.js` håndterer `u.watch`, `u.assignment`, `club.prospects`, `p.buyout` og `p.sellTo`. `S.bonuses` skal overleve managerens klubskifte. Talentholdet ligger adskilt fra `S.players` indtil kontrakt.
+- `js/career.js` gemmer manageren i `S.manager`, spillerrækker i `p.history` og rekorder i `club.records`. Ved jobskifte beholdes kalender og pokal via `startCareer(id,name,true)`. Ved fyring må pladsen ikke slettes. Ældre karrierer får historik fra første registrerede kamp. Nye felter er valgfrie i gemmeformat 2.
+- `js/international.js` registrerer de to ekstra lande før verdensoprettelse. `internationalSeason` skal køre inden op- og nedrykning. Udenlandske tabeller og Europacuppen er sæsonsimuleringer i `S.europe`. Jobskifte foregår i den valgte liga og dens anden division.
+- Kør `python tools/check_career.py` med Playwright og Chromium. Testen bruger en midlertidig lokal server og separate browserkontekster. Den klikker i begge formater og bruger også spilmotoren direkte. Kontrollér 3D særskilt.
+- Ved udgivelse som Claude-artefakt skal alle nye scripts med i rækkefølgen fra `index.html`. Synkronisering via `window.claude` er ikke testet her.
+- Følg især mål pr. spillet chance, effekten af kort over flere sæsoner, hvor længe en uge tager på telefon, og gemmestørrelse efter mange sæsoner. Et fast testskud er ikke et estimat af en menneskelig spillers niveau.
+
 ## Arbejdsgang
 
 - Commit direkte til `main`, med én commit pr. sammenhængende ændring.
@@ -95,6 +108,9 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i de danske divisioner
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+
+### 2026-12-14 · Codex · Test og overdragelse til Claude
+- AGENTS.md, README.md, tools/check_career.py. Node-syntaks og Playwright ved 1400×900 og 844×390 inklusive touch, 80 chancer pr. format, alle fire landes sæsonskifte, klubskifte, talenthold og videresalg. 4.000 quickMatch-kampe gav i sidste kørsel 2,73 mål pr. kamp på tværs af lande. Separat kontrol af én 3D- og 2D-situation pr. format og en gemt dansk karriere fra 7f11c1c, som nåede sæson 2 og blev genindlæst. Se overdragelsen ovenfor.
 
 ### 2026-12-14 · Codex · Sammenhæng i anbefalinger og aftaler
 - js/{assistant,game,match,situations,ui}.js. Taktiske årsager i optakt og kamptekst, den relevante kant prioriteres, automatisk kortbrug også efter pokalkampe. Kontraktbeskeden opsummerer aftalerne. Bud på ønskelisten genkontrolleres efter klubskifte.
