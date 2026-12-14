@@ -52,8 +52,8 @@ function subSuggestion() {
   if(M.subs.u>=5||!M.bench.u.length)return;
   const tired=M.on.u.filter(x=>M.forceSub?x.id===M.forceSub:x.pos!=='GK'&&M.fit[x.id]<72).sort((a,b)=>M.fit[a.id]-M.fit[b.id]);
   for(const x of tired){
-    const choices=M.bench.filter(id=>P(id).pos===x.pos && M.fit[id]>M.fit[x.id]+5);
-    const id=(choices.length?choices:M.forceSub?M.bench.slice():[]).sort((a,b)=>M.fit[b]-M.fit[a])[0];
+    const choices=M.bench.u.filter(id=>P(id).pos===x.pos && M.fit[id]>M.fit[x.id]+5);
+    const id=(choices.length?choices:M.forceSub?M.bench.u.slice():[]).sort((a,b)=>M.fit[b]-M.fit[a])[0];
     if(id!=null)return {out:x.id,id};
   }
 }

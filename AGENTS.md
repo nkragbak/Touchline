@@ -96,6 +96,9 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i de danske divisioner
 
 ## Seneste ændringer
 
+### 2026-12-14 · Codex · Bænk i assistentens forslag
+- js/assistant.js. Retter opslag til M.bench.u ved forslag og automatisk udskiftning. Testet efter tvungen lav kondition.
+
 ### 2026-12-14 · Codex · Udenlandske ligaer og Europacup
 - index.html og js/{core,game,international,ui}.js. Sverige og Norge med to divisioner, egne navne og faste spilkurser. Europacuppen afvikles automatisk ved sæsonafslutningen. De andre landes øverste ligaer simuleres i kompakt form, ikke som separate spillertrupper. Klubber kan kun skiftes inden for landet. Se Liga.
 
