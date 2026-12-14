@@ -794,7 +794,7 @@ function vPrematch() {
     <div class="pmhead"><div class="pmt">${crest(home ? c : o, 54)}<b>${esc((home ? c : o).name)}</b></div><div class="vs">mod<small>${fx.cup ? `${esc(cupName())} · ${esc(cupRoundName(fx.rd))}${fx.neutral ? ' · neutral bane' : ''}` : `${c.div}. division · uge ${S.week}`}</small><small class="wx">${(w => `${w.icon} ${w.name}`)(WEATHER[weatherFor(fx)])}</small></div><div class="pmt">${crest(home ? o : c, 54)}<b>${esc((home ? o : c).name)}</b></div></div>
     <div class="cols pm"><section class="panel"><h3>Assistentens rapport <small>${esc(u.staff.assistant.fn + ' ' + u.staff.assistant.ln)}</small></h3>
       <div class="cmps">${cmp.map(x => row(...x)).join('')}</div>
-      <p>“${tip}”</p>
+      <p>“${tip}”</p><p>${PLANS[planAdvice(o)].d}</p><div class="row"><button class="btn go" data-act="plan" data-k="${planAdvice(o)}">Brug ${PLANS[planAdvice(o)].n.toLowerCase()}</button><button class="btn" data-act="nav" data-v="tactics">Se taktik</button></div>
       <button class="btn" data-act="defend">Defensive valg · ${u.defend ? "Til" : "Fra"}</button><p class="muted">Højst to situationer pr. kamp. Din taktik former også angrebene.</p>
       <p class="muted small">${esc(o.name)}: ${tr && tr.p ? 'nr. ' + (ot.indexOf(tr) + 1) + ', ' + tr.pts + ' point' : 'ingen kampe endnu'} · formentlig ${esc(o.formation)} · form ${tr && tr.form.length ? formTxt(tr.form.slice(-5)) : 'ukendt'}</p></section>
     <section class="panel"><h3>Dit hold <small>${u.tac.formation} · ${['Bussen', 'Forsigtig', 'Balance', 'Offensiv', 'Alt frem'][u.tac.mentality + 2]}</small></h3>
@@ -934,7 +934,7 @@ function renderPanel() {
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${M.tac.u[k] === v ? 'on' : ''}" data-act="mtac" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const talk = M.phase === 'ht' && !M.talk ? `<div class="talk"><h3>Peptalk <small>Assistenten foreslår: ${{ praise: 'ros', encourage: 'opmuntring', demand: 'kræv mere', hairdryer: 'hårtørreren' }[M.adv || (M.adv = talkAdvice())]}</small></h3><div class="opts four">${[['praise', 'Ros dem'], ['encourage', 'Opmuntr'], ['demand', 'Kræv mere'], ['hairdryer', 'Hårtørreren']].map(([k, l]) => `<button class="opt" data-act="talk" data-k="${k}"><b>${l}</b></button>`).join('')}</div></div>` : '';
   e.innerHTML = `<div class="pbox"><h2>${M.phase === 'ht' ? 'Pause' : M.phase === 'et' ? 'Forlænget spilletid' : M.forceSub ? 'Skade: foretag en udskiftning' : 'Hold og taktik'} <small>${esc(scoreText())} · udskiftninger brugt ${M.subs.u}/5</small></h2>${talk}
-    <div class="cols subs"><div><h3>På banen</h3><div class="reslist">${onp}</div></div><div><h3>Bænk <small>${subOK ? (matchMedia('(pointer:coarse)').matches ? 'hold fingeren på en spiller, og træk ham over på den, der skal ud' : 'træk en spiller over på den, der skal ud') : 'ingen udskiftninger tilbage'}</small></h3><div class="reslist">${bn || '<p class="muted">Ingen udskiftere tilbage.</p>'}</div></div></div>
+    ${subPanel()}<div class="cols subs"><div><h3>På banen</h3><div class="reslist">${onp}</div></div><div><h3>Bænk <small>${subOK ? (matchMedia('(pointer:coarse)').matches ? 'hold fingeren på en spiller, og træk ham over på den, der skal ud' : 'træk en spiller over på den, der skal ud') : 'ingen udskiftninger tilbage'}</small></h3><div class="reslist">${bn || '<p class="muted">Ingen udskiftere tilbage.</p>'}</div></div></div>
     <h4>Mentalitet</h4>${seg('mentality', [[-2, 'Bussen'], [-1, 'Forsigtig'], [0, 'Balance'], [1, 'Offensiv'], [2, 'Alt frem']])}
     <h4>Pres</h4>${seg('press', [[0, 'Lavt'], [1, 'Mellem'], [2, 'Højt pres']])}
     <h4>Afleveringer</h4>${seg('style', [[0, 'Korte'], [1, 'Blandede'], [2, 'Direkte']])}
@@ -986,7 +986,7 @@ function continueWeek(confirmed=false) {
   ensureCup();
   if (S.week === 0) { closeIntake(); processWeek(null); S.week = 1; save(); VIEW = 'home'; HSEL = null; PICK = null; renderHub(); return revealCards(); }
   const fx = nextFix();
-  if (fx && fx.hg == null) { VIEW = 'prematch'; return renderHub(); }
+  if (fx && fx.hg == null) { prepareTeam(fx); VIEW = 'prematch'; return renderHub(); }
   completeWeek(null);
 }
 function completeWeek(res) {

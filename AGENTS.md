@@ -96,6 +96,9 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i de danske divisioner
 
 ## Seneste ændringer
 
+### 2026-12-14 · Codex · Ugeoverblik, delegation og analyse
+- index.html og js/{assistant,game,home,match,people,report,ui}.js. Delegér på forsiden, alle valg er frivillige. Planer rangeres med usikkerhed, trætte spillere kan skiftes fra pausen. Seneste fem rapporter bruges fremover. Chromium uden konsolfejl i begge formater.
+
 ### 2026-12-14 · Codex · Rekruttering og ungdom
 - index.html, js/{game,ui,recruitment}.js. Ønskeliste og to ugers spejderopgave under Transfers. Videresalg på spilleren, oprykningsgæld i S.bonuses, frikøb ved AI-bud og spilletid via promises. Kontor → Akademi styrer næste optag og ét træningsfokus. Internationale talenter bruger nuværende navnepulje. Testet i Chromium ved begge størrelser med stadionvisningen slået fra.
 

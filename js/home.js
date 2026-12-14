@@ -79,7 +79,7 @@ function homeBuildings() {
 }
 function needsYou(B) {
   const u = U(), n = [];
-  for (const m of pendingBids().slice(0, 2)) n.push({ b: 'phone', t: `${clubById(m.data.club).name} byder ${money(m.data.fee)} for ${pname(P(m.data.pid))}`, s: (w => `Svar inden for ${w} ${w > 1 ? 'uger' : 'uge'}`)(Math.max(1, 2 - (S.week - m.data.wk))) });
+  for (const m of pendingBids().sort((a,b)=>a.data.wk-b.data.wk)) n.push({ b: 'phone', t: `${clubById(m.data.club).name} byder ${money(m.data.fee)} for ${pname(P(m.data.pid))}`, s: (w => `Svar inden for ${w} ${w > 1 ? 'uger' : 'uge'}`)(Math.max(1, 2 - (S.week - m.data.wk))) });
   const out = u.xi.map(P).filter(p => p && !available(p));
   if (out.length) n.push({ b: 'dressing', t: `${out.map(pname).slice(0, 2).join(' og ')}${out.length > 2 ? ` og ${out.length - 2} mere` : ''} kan ikke spille`, s: 'De står i din startellever: vælg et nyt hold' });
   for (const m of S.inbox.filter(m => m.type === 'chat' && m.data && !m.data.done).slice(0, 1)) n.push({ b: 'dressing', t: m.title, s: 'Svar ham fra hans besked i omklædningsrummet' });
@@ -87,7 +87,9 @@ function needsYou(B) {
   if (myCards().length) n.push({ b: 'training', t: `${myCards().length} kort at spille`, s: 'Brug dem på spillere, der ikke har nået deres potentiale' });
   const bm = S.inbox.filter(m => !m.read && (m.type === 'board' || m.type === 'contract'));
   if (bm.length) n.push({ b: 'office', t: bm[0].title, s: bm.length > 1 ? `og ${bm.length - 1} mere på kontoret` : 'Venter på kontoret' });
-  return n.slice(0, 4);
+  if(u.found?.length && S.inbox.some(m=>!m.read&&m.title==='Spejderens rapport')) n.push({b:'phone',t:'Spejderen har fundet '+u.found.length+' spillere',s:'Se vurderinger under Transfers'});
+  const rank=x=>x.b==='academy'?0:x.b==='training'?4:x.b==='office'?2:1;
+  return n.sort((a,b)=>rank(a)-rank(b));
 }
 function vHome() {
   const c = myClub(), u = U(), B = homeBuildings(), cur = B.find(b => b.id === HSEL);
@@ -96,15 +98,15 @@ function vHome() {
   const detail = cur ? `<section class="panel hdet" aria-live="polite"><div class="hdh"><div><h2>${esc(cur.title)}</h2><p>${esc(cur.sub)}</p></div><button class="btn sm ghost hx" data-act="hsel" data-v="${cur.id}" aria-label="Luk">✕</button></div>
     <ul>${cur.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul><div class="row">${cur.acts.map(([l, a, v], i) => `<button class="btn ${i ? '' : 'go'}" data-act="${a}" data-v="${v}" data-id="${v}">${esc(l)}</button>`).join('')}</div></section>` : '';
   const needs = needsYou(B);
-  const nl = needs.length ? `<section class="hneeds"><h3>Kræver din opmærksomhed</h3>${needs.map(n => `<button class="hneed" data-act="hsel" data-v="${n.b}"><i></i><span><b>${esc(n.t)}</b><small>${esc(n.s)}</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</section>`
-    : `<section class="hneeds"><h3>Kræver din opmærksomhed</h3><p class="muted">Intet haster. Tryk på en bygning for at kigge dig omkring.</p></section>`;
+  const nl = needs.length ? `<section class="hneeds"><h3>Ugeoversigt · ${needs.length} opgaver</h3>${needs.map(n => `<button class="hneed" data-act="hsel" data-v="${n.b}"><i></i><span><b>${esc(n.t)}</b><small>${esc(n.s)}</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</section>`
+    : `<section class="hneeds"><h3>Kræver din opmærksomhed</h3><p class="muted">Holdet er klar. Tryk på en bygning for at kigge dig omkring.</p></section>`;
   const fx = S.week > 0 ? nextFix() : null, opp = fx ? clubById(fx.h === c.id ? fx.a : fx.h) : null;
   const match = `<section class="hmatch"><div><span class="tagk">${opp ? fx.cup ? `${esc(cupName()).toUpperCase()} · ${esc(cupRoundName(fx.rd)).toUpperCase()}` : (fx.h === c.id ? 'HJEMME' : 'UDE') + ` · UGE ${S.week}` : S.week === 0 ? 'OPSTART' : 'INGEN KAMP'}</span><p>${opp ? `${esc(fx.h === c.id ? c.name : opp.name)} <span>v</span> ${esc(fx.h === c.id ? opp.name : c.name)}` : 'Træn, scout og planlæg'}</p></div><button class="btn go big" data-act="continue">${opp ? 'Kampdag' : 'Fortsæt'}</button></section>`;
   const tick = S.news.slice(0, 3).concat(lastResults(c.div, 3));
   const unread = S.inbox.filter(m => !m.read).length;
   return `<div class="home"><div class="hmapw"><div class="hmapbox">${mapSVG(c, pendingBids().length, myCards().length)}${pins}${typeof THREE !== 'undefined' ? `<button class="h3tog" data-act="h3tog" title="Skift mellem 3D-anlægget og det flade kort">${typeof HM !== 'undefined' && HM.off ? '3D' : 'Kort'}</button>` : ''}</div>
     ${tick.length ? `<div class="hticker" aria-label="Nyheder"><b>NYHEDER</b> ${tick.map(esc).join(' · ')}</div>` : ''}</div>
-    <aside class="haside">${detail}${nl}${match}<button class="btn hmsg" data-act="nav" data-v="inbox">Beskeder${unread ? ` <em>${unread}</em>` : ''}</button></aside></div>`;
+    <aside class="haside">${detail}<div class="row"><button class="btn sm" data-act="duties">Delegér</button></div>${nl}${match}<button class="btn hmsg" data-act="nav" data-v="inbox">Beskeder${unread ? ` <em>${unread}</em>` : ''}</button></aside></div>`;
 }
 Object.assign(ACT, {
   hsel: d => { HSEL = HSEL === d.v ? null : d.v; renderView(); const el = document.querySelector('.hdet'); if (el && innerWidth < 900) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },

@@ -78,10 +78,9 @@ function planValue(k, o) {
 }
 function planAdvice(o) {
   const r = U().staff.assistant.r;
-  const ranked = Object.keys(PLANS).filter(k => k !== 'none').map(k => [k, planValue(k, o)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-  // a weaker assistant sometimes reads them wrong (the same way all week)
-  const wrong = ((o.id * 31 + S.week * 17 + S.season) % 20) >= r + 4;
-  return wrong ? ranked[ranked.length - 1] : ranked[0];
+  // The estimate stays stable for the week. Small margins matter more than clear advantages.
+  const estimate=(k,i)=>planValue(k,o)+(20-r)*.003*Math.sin(o.id*31+S.week*17+S.season+i*9);
+  return Object.keys(PLANS).filter(k=>k!=='none').map((k,i)=>[k,estimate(k,i)]).sort((a,b)=>b[1]-a[1])[0][0];
 }
 function curPlan(fx) { const u = U(), p = u.plan; return p && p.s === S.season && p.wk === S.week && p.fx === fixKey(fx) ? p : null; }
 const fixKey = fx => (fx ? `${fx.h}-${fx.a}-${fx.cup ? 'c' + fx.rd : 'l'}` : '');

@@ -69,7 +69,7 @@ function tick() {
   const ch = 0.1 * Math.pow(A.att / D.def, 1.8) * (1 + 0.06 * (M.tac[side].mentality || 0));
   if (rnd() < ch) chance(side, A, D);
   else incidents();
-  aiManager();
+  aiManager(); liveAdvice();
   if (M.phase === 'run' && M.min >= 45 && !M.htDone) { M.htDone = true; return halfTime(); }
   if (M.phase === 'run' && M.min >= (M.et ? M.etEnd : 90 + M.stop)) return fullTime();
   renderClock();
@@ -206,7 +206,7 @@ function injure(s, id) {
   M.inj[id] = wk;
   say(`${pname(p)} ligger skadet og kan ikke fortsætte.`, 'inj');
   if (s === 'o') { aiSub(id); return; }
-  if (M.subs.u < 5 && M.bench.u.length) { M.phase = 'pause'; M.forceSub = id; clearTimeout(MT); renderPanel(); }
+  if (M.subs.u < 5 && M.bench.u.length) { M.forceSub = id; if(U().duties?.subs) return staffSub(); M.phase = 'pause'; clearTimeout(MT); renderPanel(); }
   else { M.on.u = M.on.u.filter(x => x.id !== id); }
 }
 function aiSub(outId) {

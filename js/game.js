@@ -885,14 +885,14 @@ function boardWeek(result) {
 }
 function processWeek(userResult) {
   const homeGame = userResult ? userResult.home : false;
-  trainWeek();
+  staffWeek(); trainWeek();
   weekFinances(homeGame);
   scoutWeek();
   loanWeek();
   playerTalks();
   aiOffers();
   aiTransfers(); recruitWeek();
-  boardWeek(userResult);
+  boardWeek(userResult); staffCards();
   for (const p of clubPlayers(S.u.club)) {
     const inXI = S.u.xi.includes(p.id);
     if (!inXI && ovr(p) > avg(clubPlayers(S.u.club).map(ovr)) + 3) p.morale = clamp(p.morale - 2, 0, 100);

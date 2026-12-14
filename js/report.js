@@ -46,6 +46,11 @@ function matchReport() {
     mu: Object.entries(M.muMin || {}).map(([k, m]) => ({ s: k[0], n: M.muInfo[k].n, e: M.muInfo[k].e, m })).sort((a, b) => b.m - a.m)
   };
   R.tips = matchTips(R);
+  const recent=(U().reps||[]).filter(x=>x.id!==R.id).slice(-4).concat(R);
+  if(recent.length>1){
+    const total=k=>recent.reduce((a,x)=>a+x.g[k],0), expected=k=>recent.reduce((a,x)=>a+x.st.xg[k],0);
+    R.tips.unshift({tone:'n',t:`Seneste ${recent.length} kampe · ${total('u')}–${total('o')} i mål, ${dec(expected('u'))}–${dec(expected('o'))} i xG. ${expected('u')<expected('o')?'Se efter en taktisk fordel før næste kamp.':'Vi skaber mindst lige så meget som modstanderne.'}`});
+  }
   return R;
 }
 /* the assistant's read of the match: what decided it and what to change */
@@ -61,7 +66,7 @@ function matchTips(R) {
   // finishing
   const fin = g.u - xg.u;
   if (fin >= 0.9) add(1.5 + fin, 'g', `Kynisk: ${g.u} mål på ${dec(xg.u)} xG.`);
-  else if (fin <= -0.9) { const big = sh('u').filter(x => x.xg >= 0.3 && x.out !== 'goal').length; add(1.5 - fin, 'b', `Ødsle foran mål: ${g.u} på ${dec(xg.u)} xG${big ? `, og ${big} ${big > 1 ? 'store chancer' : 'stor chance'} brændt` : ''}. Afslutningstræning eller en skarpere angriber ville betale sig.`); }
+  else if (fin <= -0.9) { const big = sh('u').filter(x => x.xg >= 0.3 && x.out !== 'goal').length; add(1.5 - fin, 'b', `Ødsle foran mål: ${g.u} på ${dec(xg.u)} xG${big ? `, og ${big} ${big > 1 ? 'store chancer' : 'stor chance'} brændt` : ''}. Overvej afslutningstræning, hvis det gentager sig.`); }
   // their finishing / our keeper
   const kp = g.o - xg.o, gk = R.pl.u.find(p => p.pos === 'GK');
   if (kp <= -0.9 && gk) add(1.4 - kp, 'g', `${gk.n} holdt os inde i kampen: ${g.o} mål imod på ${dec(xg.o)} xG imod.`);
@@ -189,5 +194,5 @@ function showAnalysis(R) {
 /* the last few reports are kept with the save so they can be opened again from the inbox */
 function keepReport(R) {
   const u = U(); u.reps = (u.reps || []).filter(x => x.id !== R.id); u.reps.push(R);
-  while (u.reps.length > 3) u.reps.shift();
+  while (u.reps.length > 5) u.reps.shift();
 }
