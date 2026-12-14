@@ -96,6 +96,9 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i de danske divisioner
 
 ## Seneste ændringer
 
+### 2026-12-14 · Codex · Sammenhæng i anbefalinger og aftaler
+- js/{assistant,game,match,situations,ui}.js. Taktiske årsager i optakt og kamptekst, den relevante kant prioriteres, automatisk kortbrug også efter pokalkampe. Kontraktbeskeden opsummerer aftalerne. Bud på ønskelisten genkontrolleres efter klubskifte.
+
 ### 2026-12-14 · Codex · Talenthold, assistentens stil og budget
 - js/{game,people,recruitment,ui}.js. Op til tre separate talenter i club.prospects træner til og med 19 år. Kontrakt fra første uge. Internationale talenter får nu udenlandske navne. Assistentens præference påvirker tætte valg. Kontoret viser skøn og betingede bonusser.
 

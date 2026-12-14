@@ -28,10 +28,11 @@ function attackScene() {
   for (const a of adv) add(a.k);
   const k = pick(pool), side = adv.find(a => a.flank)?.flank || pick(['L','R']);
   const wide = ['air','flank','cut'].includes(k);
-  const car = wpick(out,x => wide ? (x.side === side ? 18 : 1) :
+  const flank=wide ? out.filter(x=>x.side===side) : [];
+  const car = wpick(flank.length?flank:out,x => wide ? (x.pos==='DF'?1:4) :
     ['pace','one','counter'].includes(k) ? (x.pos === 'FW' ? 4 : 1) * P(x.id).a.pac ** 2 :
     x.pos === 'MF' ? 5 : x.pos === 'FW' ? 3 : 1);
-  const n = pname(P(car.id)), left = (car.side === 'C' || !car.side ? side : car.side) === 'L';
+  const n = pname(P(car.id)), left = side==='L';
   const [label,y,a,d] = {
     shot:['har plads til et langskud',26,3,5], pair:['går frem i en to mod én',29,1,1],
     loose:['er først på returen efter en redning',15,2,3], one:['er alene med målmanden',21,0,0],
@@ -42,7 +43,8 @@ function attackScene() {
     counter:['fører kontraen, tre mod to',36,2,2], mid:['bryder igennem centralt',25,3,3],
     press:['erobrer bolden efter højt pres',24,2,3]
   }[k];
-  return { k, id:car.id, text:n+' '+label+'!', x:wide ? left?7:61 : rf(27,41), y:y+rf(-2,2), a,d };
+  const cause=adv.find(a=>a.k===k);
+  return { k, id:car.id, text:(cause?cause.n+' · ':'')+n+' '+label+'!', x:wide ? left?7:61 : rf(27,41), y:y+rf(-2,2), a,d };
 }
 function placeScene(s,c) {
   const mates = H.ents.filter(e=>e.side==='a' && e!==c);

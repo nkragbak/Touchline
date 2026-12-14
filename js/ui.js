@@ -239,6 +239,7 @@ function bidHead(p) {
 function bidDialog(id, msg = '', stage = 'fee', fee = null) {
   const p = P(id), c = myClub(), free = p.club == null;
   if (free) stage = 'wage';
+  if (p.loan) return toast('Spilleren er udlejet. Vent til lejeaftalen udløber.');
   const ask = askingPrice(p);
   if (stage === 'fee') {
     const f = fuzz(p);
@@ -287,11 +288,18 @@ function submitWage(id, fee) {
   transfer(p, S.u.club, fee);
   if(extra==='sell') p.sellTo=from;
   if(extra==='up') (S.bonuses||=[]).push({buyer:U().club,seller:from,sum:Math.round(base*.25)});
-  if(terms==='starts') U().promises.push({pid:id,kind:'games',need:3,left:5,got:0,s:S.season});
+  if(terms==='starts') (U().promises||=[]).push({pid:id,kind:'games',need:3,left:5,got:0,s:S.season});
   if(terms==='buy') p.buyout=Math.max(5000,2*value(p));
-  delete talks[id];
+  delete talks[id]; delete talks["w"+id];
   p.wage = w; p.contract = y; p.morale = 75;
-  mail(`Underskrevet: ${fullname(p)}`, `${esc(fullname(p))} (${roleOf(p)}, ${p.age}) kommer ${from != null ? 'fra ' + esc(clubById(from).name) + ' for ' + money(fee) : 'på en fri transfer'} til ${money(w)}/uge i ${y} sæson${y > 1 ? 'er' : ''}.`, 'news');
+  if (U().watch) delete U().watch[id];
+  const conditions = [
+    extra==='sell' && '20 % af næste salg går til den tidligere klub.',
+    extra==='up' && money(Math.round(base*.25))+' betales ved oprykning.',
+    terms==='starts' && 'Vi har lovet tre starter i de næste fem kampe.',
+    terms==='buy' && 'Frikøb for '+money(p.buyout)+'.'
+  ].filter(Boolean).join(' ');
+  mail(`Underskrevet: ${fullname(p)}`, `${esc(fullname(p))} (${roleOf(p)}, ${p.age}) kommer ${from != null ? 'fra ' + esc(clubById(from).name) + ' for ' + money(fee) : 'på en fri transfer'} til ${money(w)}/uge i ${y} sæson${y > 1 ? 'er' : ''}. ${conditions}`, 'news');
   S.news.unshift(`${fullname(p)} skriver under med ${myClub().name}.`);
   fixLineup(); save(); closeModal(); toast(`${pname(p)} har skrevet under!`); renderHub();
 }
@@ -689,7 +697,7 @@ function vPrematch() {
     <div class="pmhead"><div class="pmt">${crest(home ? c : o, 54)}<b>${esc((home ? c : o).name)}</b></div><div class="vs">mod<small>${fx.cup ? `${esc(cupName())} · ${esc(cupRoundName(fx.rd))}${fx.neutral ? ' · neutral bane' : ''}` : `${c.div}. division · uge ${S.week}`}</small><small class="wx">${(w => `${w.icon} ${w.name}`)(WEATHER[weatherFor(fx)])}</small></div><div class="pmt">${crest(home ? o : c, 54)}<b>${esc((home ? o : c).name)}</b></div></div>
     <div class="cols pm"><section class="panel"><h3>Assistentens rapport <small>${esc(u.staff.assistant.fn + ' ' + u.staff.assistant.ln)}</small></h3>
       <div class="cmps">${cmp.map(x => row(...x)).join('')}</div>
-      <p>“${tip}”</p><p>${PLANS[planAdvice(o)].d}</p><div class="row"><button class="btn go" data-act="plan" data-k="${planAdvice(o)}">Brug anbefalingen</button><button class="btn" data-act="nav" data-v="tactics">Se taktik</button></div>
+      <p>“${tip}”</p>${advicePanel(o,Lu,Lo)}
       <button class="btn" data-act="defend">Defensive valg · ${u.defend ? "Til" : "Fra"}</button><p class="muted">Højst to situationer pr. kamp. Din taktik former også angrebene.</p>
       <p class="muted small">${esc(o.name)}: ${tr && tr.p ? 'nr. ' + (ot.indexOf(tr) + 1) + ', ' + tr.pts + ' point' : 'ingen kampe endnu'} · formentlig ${esc(o.formation)} · form ${tr && tr.form.length ? formTxt(tr.form.slice(-5)) : 'ukendt'}</p></section>
     <section class="panel"><h3>Dit hold <small>${u.tac.formation} · ${['Bussen', 'Forsigtig', 'Balance', 'Offensiv', 'Alt frem'][u.tac.mentality + 2]}</small></h3>
@@ -898,7 +906,7 @@ function completeWeek(res) {
   save();
   VIEW = 'home'; HSEL = null; PICK = null;
   renderHub();
-  if (S.u.sacked) return gameOver();
+  if (S.u.sacked) return;
   revealCards(summary ? () => seasonModal(summary) : null);
 }
 function seasonModal(s) {
@@ -1154,7 +1162,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'formation') setFormation(t.value);
+  if (t.id === 'automom') { U().auto=t.checked; save(); }
+  else if (t.id === 'formation') setFormation(t.value);
   else if (t.name === 'sdiff' && DIFF[t.value]) { START_DIFF = t.value; const r = t.closest('.diffrow'); r.querySelectorAll('.dopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); r.querySelector('small').textContent = DIFF[t.value].d; }
   else if (t.name === 'pdiff' && DIFF[t.value]) { U().diff = t.value; save(); document.querySelectorAll('.diffpick .dopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); toast(`Sværhedsgrad: ${DIFF[t.value].n}. ${DIFF[t.value].d}`); }
   else if (t.id === 'nation') { startNation = t.value; S = null; pickClub = null; renderStart(); }

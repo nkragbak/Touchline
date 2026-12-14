@@ -79,3 +79,13 @@ Object.assign(ACT,{
   duty:d=>{const u=U();u.duties||={};if(d.k==='auto')u.auto=!u.auto;else u.duties[d.k]=!u.duties[d.k];save();dutiesPanel();},
   staffSub:()=>{staffSub();renderPanel();}
 });
+
+function advicePanel(o, lineup, opponents) {
+  const key=planAdvice(o), plan=PLANS[key];
+  const next={...lineup,tac:{...lineup.tac,...PLAN_TAC[key]}};
+  const edge=matchups(next,muOpp(next,opponents)).find(x=>x.s==='u');
+  const star=key==='mark' && dangerMan(o.id);
+  const reason=star ? 'Hold øje med '+fullname(star)+'.' : edge ? 'Vi har '+edge.why+'.' : '';
+  return `<p><b>${esc(plan.n)}</b> · ${esc(reason)} ${esc(plan.d)}</p>
+    <div class="row"><button class="btn go" data-act="plan" data-k="${key}">Brug anbefalingen</button><button class="btn" data-act="nav" data-v="tactics">Se taktik</button></div>`;
+}

@@ -373,6 +373,7 @@ function finishMatch() {
   const motm = Object.entries(rr).sort((a, b) => b[1] - a[1])[0];
   const res = { opp: M.opp, home: M.home, gf: M.g.u, ga: M.g.o };
   matchCards(res, motm && !!M.played.u[motm[0]], M.challengeCard);
+  if(f.cup)staffCards();
   const oc = oppClub();
   if (f.cup) {
     const won = cupWinner(f) === u.club, rn = cupRoundName(f.rd), pens = M.pens ? ` (${M.pens.u}–${M.pens.o} efter straffespark)` : M.et ? ' efter forlænget spilletid' : '';

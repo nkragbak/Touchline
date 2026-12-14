@@ -655,7 +655,7 @@ function aiOffers() {
 /* AI clubs shuffle squads a little */
 function aiTransfers() {
   const r=S.rival; S.rival=null;
-  if(r && P(r.id)?.club===r.from && !P(r.id).loan) {
+  if(r && r.buyer!==U().club && r.from!==U().club && P(r.id)?.club===r.from && !P(r.id).loan && clubById(r.buyer).balance>=r.fee) {
     const p=P(r.id); transfer(p,r.buyer,r.fee); p.wage=wageFor(p); p.contract=3;
   }
   if (rnd() > 0.35) return;
@@ -667,7 +667,7 @@ function aiTransfers() {
     .sort(() => rnd() - 0.5)[0];
   if (!target) return;
   const fee = askingPrice(target), from = target.club;
-  if(U().watch?.[target.id]) {
+  if(S.week<seasonWeeks() && U().watch?.[target.id]) {
     mail('Bud på '+fullname(target),esc(buyer.name)+' byder '+money(fee)+'. Du har denne uge til at byde.','staff');
     S.rival={id:target.id,buyer:buyer.id,from,fee}; return;
   }
@@ -945,7 +945,7 @@ function endSeason() {
   const loans = { back: [], gone: [] };
   for (const p of Object.values(S.players)) if (p.loan) {
     if (p.loan.from === u.club) loans.back.push(`${fullname(p)} (${p.loan.apps} kampe hos ${clubById(p.club).name})`);
-    else if (p.club === u.club) loans.gone.push(`${fullname(p)} to ${clubById(p.loan.from).name}`);
+    else if (p.club === u.club) loans.gone.push(`${fullname(p)} til ${clubById(p.loan.from).name}`);
     endLoan(p);
   }
   summary.loans = loans;
