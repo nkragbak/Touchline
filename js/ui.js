@@ -295,7 +295,7 @@ function showPlayer(id, card) {
       <dt>Sæson</dt><dd>${p.apps} kampe, ${p.gls} mål, ${p.ast} assists</dd><dt>Snitkarakter</dt><dd>${p.apps ? dec(p.rsum / p.apps, 2) : '–'}</dd>
       ${ours ? '' : `<dt>Spejdet</dt><dd>${bar(f.k, 100)} ${Math.round(f.k)} %</dd>`}
     </dl></div>
-    <div class="row acts">${acts}</div></div>`);
+    <p class="muted">${specialties(p).map(k=>SIGNATURES[k]).join('<br>')}</p><div class="row acts">${acts}</div></div>`);
 }
 
 /* ---------- loans ---------- */
@@ -783,6 +783,7 @@ function vPrematch() {
     <div class="cols pm"><section class="panel"><h3>Assistentens rapport <small>${esc(u.staff.assistant.fn + ' ' + u.staff.assistant.ln)}</small></h3>
       <div class="cmps">${cmp.map(x => row(...x)).join('')}</div>
       <p>“${tip}”</p>
+      <button class="btn" data-act="defend">Defensive valg · ${u.defend ? "Til" : "Fra"}</button><p class="muted">Højst to situationer pr. kamp. Din taktik former også angrebene.</p>
       <p class="muted small">${esc(o.name)}: ${tr && tr.p ? 'nr. ' + (ot.indexOf(tr) + 1) + ', ' + tr.pts + ' point' : 'ingen kampe endnu'} · formentlig ${esc(o.formation)} · form ${tr && tr.form.length ? formTxt(tr.form.slice(-5)) : 'ukendt'}</p></section>
     <section class="panel"><h3>Dit hold <small>${u.tac.formation} · ${['Bussen', 'Forsigtig', 'Balance', 'Offensiv', 'Alt frem'][u.tac.mentality + 2]}</small></h3>
       <ul class="xi">${u.xi.map((id, i) => { const p = P(id); return p ? `<li><span class="pos ${slots[i][0]}">${POS_N[slots[i][0]]}</span><span>${esc(pname(p))}</span>${bar(p.fit, 100, p.fit < 70 ? 'warn' : '')}</li>` : ''; }).join('')}</ul>
@@ -1087,6 +1088,14 @@ function toast(t) { const e = document.getElementById('toast'); e.textContent = 
 
 /* ---------- actions ---------- */
 const ACT = {
+  cover: d => {
+    if (M?.phase !== 'cover') return;
+    const {best,A,D}=M.cover, ok=best===+d.i;
+    closeModal(); M.phase='run'; say(ok?'Godt læst! −25 % målchance.':'Vi giver plads. +12,5 % målchance.');
+    autoChance('o',A,D,ok?0.75:1.125);
+    if(M.phase==='run') MT=setTimeout(loop,SPEEDS[M.speed]);
+  },
+  defend:()=>{ U().defend=!U().defend; save(); renderView(); },
   pickclub: d => { pickClub = +d.id; renderStart(); },
   reroll: () => { S = null; pickClub = null; renderStart(); },
   begin: d => {

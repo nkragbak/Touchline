@@ -22,7 +22,7 @@ function mkEnt(id, side, x, y, gk = false) {
 }
 
 /* ---------- set-up ---------- */
-function startHL(A, D, kind) {
+function startHL(A, D, kind, scene) {
   clearTimeout(MT); M.phase = 'moment';
   const out = M.on.u.filter(x => x.pos !== 'GK'), oo = M.on.o.filter(x => x.pos !== 'GK');
   if (out.length < 3 || oo.length < 3) { M.phase = 'run'; return autoChance('u', A, D); }
@@ -35,21 +35,29 @@ function startHL(A, D, kind) {
   const gk = gkOf('o');
   const byPos = (list, w) => shuffle(list.slice()).sort((a, b) => w[a.pos] - w[b.pos] + rf(-1.1, 1.1));
   if (kind === 'open') {
-    const car = wpick(out, x => ({ FW: 3, MF: 2.6, DF: 0.5 }[x.pos]));
+    const car = out.find(x=>x.id===scene?.id) || wpick(out, x => ({ FW: 3, MF: 2.6, DF: 0.5 }[x.pos]));
     const mates = byPos(out.filter(x => x !== car), { FW: 0, MF: 1, DF: 2 }).slice(0, 3 + (M.tac.u.mentality > 0 ? 1 : 0));
     const defs = byPos(oo, { DF: 0, MF: 1, FW: 2 }).slice(0, 4 + (M.tac.o.mentality < 0 ? 1 : 0));
-    const cy = clamp(36 - (q - 1) * 30 + rf(-6, 6), 22, 46), cxp = rf(14, 54);
+    if (scene) {
+      if (scene.k==='air') {
+        const target = out.filter(x=>x!==car).sort((a,b)=>P(b.id).a.phy-P(a.id).a.phy)[0];
+        if (!mates.includes(target)) mates[0]=target;
+      }
+      mates.splice(scene.a); defs.splice(scene.d);
+    }
+    const cy = scene ? clamp(scene.y-(q-1)*6,5,40) : clamp(36 - (q - 1) * 30 + rf(-6, 6), 22, 46), cxp = scene?.x ?? rf(14, 54);
     const line = clamp(cy - rf(9, 14), 9, 30);
     const c = mkEnt(car.id, 'a', cxp, cy); H.ents.push(c); H.ball.owner = c; H.ball.x = cxp; H.ball.y = cy - 0.6;
     const lanes = shuffle([8 + rf(0, 6), 58 + rf(0, 6), 30 + rf(0, 8), cxp < 34 ? 46 : 22]);
     mates.forEach((m, i) => { const e = mkEnt(m.id, 'a', sideLane(m, clamp(lanes[i % 4] + rf(-3, 3), 4, 64)), i === 3 ? cy + rf(-2, 3) : line + rf(-1, 3)); e.lane = { x: e.x, dy: e.y - line }; H.ents.push(e); });
     // an overlapping full-back bombs on down his own flank
     const fb = out.find(x => x.pos === 'DF' && /[LR]/.test(x.side || '') && !H.ents.some(e => e.id === x.id));
-    if (fb && rnd() < 0.5 + 0.12 * (M.tac.u.mentality || 0)) {
+    if ((!scene || scene.k==="flank") && fb && rnd() < 0.5 + 0.12 * (M.tac.u.mentality || 0)) {
       const fx = fb.side.includes('L') && (!fb.side.includes('R') || cxp > 34) ? rf(4, 8) : rf(60, 64);
       const e = mkEnt(fb.id, 'a', fx, cy + rf(5, 9)); e.lane = { x: fx, dy: 0 }; e.runPath = [{ x: fx, y: line + 2 }, { x: fx + (fx < 34 ? 3 : -3), y: Math.max(6, line - 8) }]; e.overlap = true; H.ents.push(e);
     }
     defs.forEach((d, i) => { const e = mkEnt(d.id, 'd', i === 0 ? cxp + rf(-4, 4) : 12 + (i - 1) * (44 / Math.max(1, defs.length - 2)) + rf(-3, 3), i === 0 ? cy - rf(7, 9) : line + rf(-1.5, 1.5)); H.ents.push(e); });
+    if (scene) placeScene(scene,c);
     H.tackleCD = 1.6 * dv('cd');
     say(`Nøglesituation: ${pname(c.p)} har bolden${cy < 30 ? ' i et farligt område' : ''}.`, 'key');
   } else if (kind === 'fk') {
@@ -453,7 +461,7 @@ function moveEnt(e, dt) {
     if (d < R) { const k = (R - d) * (o.side === e.side ? 1.4 : 2.5); wx += sx / d * k; wy += sy / d * k; }
   }
   // accelerate like a footballer: hard from standing, gently near top speed; brake hard; turn wider at pace
-  const sp = Math.hypot(e.vx, e.vy), boost = own ? (drib && H.t - (e.dribT0 ?? -9) < 0.8 ? 1.9 : 1.45) : 1, pace = 0.85 + e.p.a.pac * 0.012;
+  const sp = Math.hypot(e.vx, e.vy), boost = own ? (drib && H.t - (e.dribT0 ?? -9) < 0.8 ? 1.9 : 1.45) : 1, pace = (0.85 + e.p.a.pac * 0.012) * (H.t < 1 && hasSkill(e.p,'burst') ? 1.08 : 1);
   if (sp < 0.9) {
     const A = 8 * boost * pace * dt, ddx = wx - e.vx, ddy = wy - e.vy, n = Math.hypot(ddx, ddy);
     if (n > A) { e.vx += ddx / n * A; e.vy += ddy / n * A; } else { e.vx = wx; e.vy = wy; }
@@ -625,7 +633,7 @@ function nearestMate(x, y, r, not) { let best = null, bd = r; for (const a of H.
 function pass(c, T, lofted, curl, mate, o = {}) {
   if (mate && mate.bg) activate(mate);
   const b = H.ball, p = c.p; b.owner = null; H.carrier = null;
-  const err = (0.014 + (20 - p.a.pas - bigGame(p)) * 0.0055 + pressureOn(c) * 0.03) * (lofted ? 1.25 : 1) * (H.firstTime ? 1.35 : 1) * (1 + (o.off || 0) * 0.25) * dv('pass');
+  const err = (0.014 + (20 - p.a.pas - bigGame(p) - (T.y < c.y-8 && hasSkill(p,'pass') ? 2 : 0)) * 0.0055 + pressureOn(c) * 0.03) * (lofted ? 1.25 : 1) * (H.firstTime ? 1.35 : 1) * (1 + (o.off || 0) * 0.25) * dv('pass');
   const land = launch(c, T, lofted, curl * 7, mate ? 1.1 : 0.2, err, o);
   const to = mate || nearestMate(land.x, land.y, 7, c);
   if (to && to.bg) activate(to);
@@ -641,7 +649,7 @@ function pass(c, T, lofted, curl, mate, o = {}) {
 function xgFor(d, off, header) { const ang = Math.atan2(7.32 * Math.max(1, d - off * 0.3), d * d) ; return clamp((0.9 * Math.exp(-d / 8) + ang * 0.4) * (header ? 0.55 : 1), 0.02, 0.8); }
 function shoot(c, aim, finesse, curl, opt = {}) {
   const b = H.ball, p = c.p; b.owner = null; H.carrier = null;
-  const sho = opt.header ? (p.a.phy + p.a.sho) / 2 : p.a.sho + bigGame(p);
+  const sho = opt.header ? (p.a.phy + p.a.sho) / 2 + (hasSkill(p,'air') ? 2 : 0) : p.a.sho + bigGame(p) + (pressureOn(c)<0.1 && hasSkill(p,'finish') ? 2 : 0);
   const d = Math.hypot(aim.x - b.x, b.y);
   const ct = opt.header ? null : opt.ct || null;
   const power = (opt.header ? 12 + p.a.phy * 0.25 : finesse ? 18 + sho * 0.3 : 25 + sho * 0.4) * (ct ? 1 - Math.abs(ct.x) * 0.12 - Math.max(0, -ct.y) * 0.14 : 1);
@@ -749,7 +757,7 @@ function contacts() {
     if (H.queued) return firstTime(e);
     if (b.z > 1.2 && b.y < 15 && Math.abs(b.x - 34) < 14) { const aim = { x: 34 + rf(-3, 3), z: rf(0.3, 2.1) }; b.owner = e; return shoot(e, aim, false, 0, { header: true }); }
     const sp = Math.hypot(b.vx, b.vy);
-    const p = clamp(0.82 + e.p.a.dri * 0.01 - Math.max(0, sp - 17) * 0.025 - (b.z > 0.6 ? 0.12 : 0), 0.35, 0.97);
+    const p = clamp(0.82 + (e.p.a.dri + (hasSkill(e.p,'touch')?2:0)) * 0.01 - Math.max(0, sp - 17) * 0.025 - (b.z > 0.6 ? 0.12 : 0), 0.35, 0.97);
     if (rnd() < p) {
       b.owner = e; H.carrier = e; e.runPath = null; H.kick = null; H.tried.clear(); H.dribT = null; H.tackleCD = 0.6 * dv('cd');
       rate(e.id, 0.05); if (H.lastPasser && H.lastPasser !== e.id) rate(H.lastPasser, 0.08);
@@ -775,7 +783,7 @@ function tackles(dt) {
   // a tackle comes when he commits to it; a jockeying defender only gets one in if the dribbler runs into him
   if (!d || d2(d, c) > (d.lunge ? 1.15 : 0.75)) return;
   H.tackleCD = 0.7 * dv('cd');
-  const p = clamp((0.24 + (d.p.a.tac - (c.p.a.dri * 0.7 + c.p.a.phy * 0.3)) * 0.03) * dv('tackle'), 0.04, 0.75);
+  const p = clamp((0.24 + ((d.p.a.tac + (hasSkill(d.p,'wall')?2:0)) - ((c.p.a.dri + (hasSkill(c.p,'touch')?2:0)) * 0.7 + c.p.a.phy * 0.3)) * 0.03) * dv('tackle'), 0.04, 0.75);
   if (rnd() >= p) { rate(c.id, 0.05); return; }
   if (rnd() < 0.2) {
     if (rnd() < 0.15) card('o', d.id, false);

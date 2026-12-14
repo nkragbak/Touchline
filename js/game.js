@@ -216,6 +216,7 @@ function quickMatch(h, a) {
 /* cup: the season's league numbers (apps, goals, average rating) are left alone; cup goals are counted on their own */
 function applyMatchToPlayers(lineup, goalsFor, goalsAgainst, ev, sideKey, ratingsMap, cup) {
   const res = goalsFor > goalsAgainst ? 1 : goalsFor === goalsAgainst ? 0 : -1;
+  const lift = res < 0 && lineup.some(x=>hasSkill(x.p,'lead')) ? 1 : 0;
   for (const { p, pos } of lineup) {
     const g = ev.filter(e => e.side === sideKey && e.p === p.id).length;
     const as = ev.filter(e => e.side === sideKey && e.ast === p.id).length;
@@ -226,7 +227,7 @@ function applyMatchToPlayers(lineup, goalsFor, goalsAgainst, ev, sideKey, rating
     if (!cup) p.rsum += r;
     if (p.loan && !cup) { p.loan.apps++; p.loan.gls += g; p.loan.rsum += r; }
     p.form.push(r); if (p.form.length > 5) p.form.shift();
-    p.morale = clamp(p.morale + res * 4 + (r - 6.5) * 2, 5, 100);
+    p.morale = clamp(p.morale + lift + res * 4 + (r - 6.5) * 2, 5, 100);
     if (!ratingsMap) p.fit = clamp(p.fit - ri(14, 24) + p.a.phy * 0.3, 30, 100);
   }
 }
@@ -704,12 +705,12 @@ function trainingCards() {
   u.tAcc = (u.tAcc || 0) + n * wkScale();
   for (; u.tAcc >= 1; u.tAcc--) {
     if (u.train.focus === 'tactical') giveCard('wild', null, 1, 'Taktiske øvelser');
-    else giveCard('attr', pick(f[2]), rollTier(coach / 400), `${f[0]} training`);
+    else giveCard('attr', pick(f[2]), rollTier(coach / 400), `Træning · ${f[0]}`);
   }
   if (rnd() < (0.03 + coach / 1000) * wkScale()) giveCard('pot', null, rollTier(), 'Gennembrud i træningen');
 }
 function matchCards(res, motmMine, hlGoals) {
-  if (res.gf > res.ga && rnd() < wkScale()) giveCard('attr', pick(['pac', 'sho', 'pas', 'dri', 'tac', 'phy']), rollTier(0.03), 'Win');
+  if (res.gf > res.ga && rnd() < wkScale()) giveCard('attr', pick(['pac', 'sho', 'pas', 'dri', 'tac', 'phy']), rollTier(0.03), 'Sejr');
   if (res.ga === 0 && rnd() < 0.6 * wkScale()) giveCard('attr', pick(['tac', 'gk']), 1, 'Rent bur');
   for (let i = 0; i < Math.min(2, hlGoals || 0); i++) giveCard('attr', 'sho', 1, 'Mål i en nøglesituation');
   if (motmMine && rnd() < 0.35) giveCard('wild', null, rollTier(), 'Kampens spiller');
@@ -722,7 +723,7 @@ function cardBlock(c, p, k) {
     k = k || c.k;
     if (k === 'gk' && p.pos !== 'GK') return 'Kun for målmænd';
     if (k && p.pos === 'GK' && !['gk', 'phy', 'pas', 'pac'].includes(k)) return 'Ikke for målmænd';
-    if (k && p.a[k] >= 20) return 'Already 20';
+    if (k && p.a[k] >= 20) return 'Allerede 20';
     if (ovr(p) >= p.pot) return 'Har nået sit potentiale: kræver et Potentiale-kort';
   }
   if (c.t === 'fit' && p.fit >= 100) return 'Allerede helt frisk';

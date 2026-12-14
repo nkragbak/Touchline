@@ -106,20 +106,19 @@ function chance(side, A, D) {
     if (!u.auto) { M.mom.att++; return headsUp(A, D); }
     return autoChance('u', A, D);
   }
+  if (u.defend && (M.defCount || 0) < (M.min > 45 ? 2 : 1)) return defensiveChoice(A,D);
   autoChance('o', A, D);
 }
 /* a beat of warning before play cuts to a key moment: what is happening, then the highlight */
 const PRE_MS = 2600;
 function headsUp(A, D) {
   const kind = rnd() < 0.1 ? 'fk' : rnd() < 0.13 ? 'corner' : 'open';
-  const us = myClub().name, opp = oppClub().name, fw = P(shooterOf('u').id), mf = P(passerOf('u') ?? shooterOf('u').id);
-  const t = kind === 'fk' ? pick([`${pname(fw)} bliver lagt ned 20 meter fra mål. Frispark til ${us}!`, `En kynisk forseelse mod ${pname(mf)}. ${us} har et frispark på skudafstand.`])
-    : kind === 'corner' ? pick([`${pname(mf)}s indlæg bliver styret over baglinjen. Hjørnespark til ${us}!`, `${opp} får i sidste øjeblik bolden ud til hjørnespark.`])
-    : pick([`${pname(mf)} vinder bolden tilbage på midtbanen. ${us} kontrer!`, `${pname(fw)} finder et hul mellem kæderne…`, `${us} spiller sig frem. ${opp} er strakt ud.`, `${pname(mf)} løfter blikket. Der er et løb på vej…`, `Boldtab! ${opp} er fanget højt på banen.`]);
+  const scene = kind === 'open' ? attackScene() : null;
+  const t = scene?.text || (kind === 'corner' ? 'Hjørnespark til os!' : 'Frispark på skudafstand!');
   M.phase = 'pre'; clearTimeout(MT); say(t, 'key');
   showPre(kind, t, PRE_MS, () => {
     if (!M || M.phase !== 'pre') return;
-    startHL(A, D, kind);
+    startHL(A, D, kind, scene);
     if (M && M.phase === 'run') loop();
   });
 }
@@ -136,13 +135,13 @@ function shotSpot(xg) { const d = clamp(-9.5 * Math.log(xg / 0.9) + rf(-3, 3), 6
 function shooterOf(s) { const mk = s === 'o' && M.plan && M.plan.k === 'mark' ? M.plan.mark : null; return wpick(M.on[s], x => (x.pos === 'FW' ? 3 : x.pos === 'MF' ? 1.3 : x.pos === 'DF' ? 0.25 : 0) * P(x.id).a.sho * (x.id === mk ? 0.35 : 1)); }
 function passerOf(s, not) { const c = M.on[s].filter(x => x.id !== not && x.pos !== 'GK'); return c.length ? wpick(c, x => P(x.id).a.pas * (x.pos === 'MF' ? 1.5 : 1)).id : null; }
 function gkOf(s) { const g = M.on[s].find(x => x.pos === 'GK') || M.on[s][M.on[s].length - 1]; return g ? g.id : null; }
-function autoChance(s, A, D) {
+function autoChance(s, A, D, factor = 1) {
   const o = s === 'u' ? 'o' : 'u';
   if (!M.on[s].length) return;
   const sh = shooterOf(s), p = P(sh.id), gk = gkOf(o), g = gk ? P(gk) : null;
-  if (rnd() < 0.03) return penaltyAuto(s, s === 'u' ? (spOn('pen') ?? sh.id) : sh.id, gk);
+  if (factor === 1 && rnd() < 0.03) return penaltyAuto(s, s === 'u' ? (spOn('pen') ?? sh.id) : sh.id, gk);
   const q = rf(0.07, 0.3) * Math.pow(A.att / D.def, 1.1) * (s === 'u' ? 0.92 + U().staff.assistant.r / 100 : 1);
-  const pg = clamp(q * (0.85 + (p.a.sho - 10) * 0.035) * (1.2 - (g ? g.a.gk : 8) / 40), 0.03, 0.55);
+  const pg = factor * clamp(q * (0.85 + (p.a.sho - 10) * 0.035) * (1.2 - (g ? g.a.gk : 8) / 40), 0.03, 0.55);
   M.st.shots[s]++; M.st.xg[s] += pg; shotMo(s);
   const nm = pname(p), sp = shotSpot(pg);
   if (rnd() < pg) {
@@ -411,7 +410,7 @@ function segDist(a, b, p) {
   const t = clamp(((px - ax) * dx + (py - ay) * dy) / L, 0, 1);
   return { d: Math.hypot(px - ax - t * dx, py - ay - t * dy), t };
 }
-function bigGame(p) { return p.trait === 'Big-game player' ? 1 : 0; }
+function bigGame(p) { return (M?.fix?.cup && hasSkill(p,'big')) || p.trait === 'Big-game player' ? 1 : 0; }
 
 /* ---- resolve actions ---- */
 function animate(moves, dur, done) {

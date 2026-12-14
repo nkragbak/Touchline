@@ -96,6 +96,9 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i de danske divisioner
 
 ## Seneste ændringer
 
+### 2026-12-14 · Codex · Taktik og situationer
+- index.html, js/{game,ui,hl,match,situations}.js. attackScene vægter kampfordele og taktik og deler boldholder med optakten. Otte specialer afledes af id og position. Valgfrit forsvar i optakten er beslutninger, ikke fri styring. Afprøv især sværhedsgrad og returer (starter på andenbolden).
+
 ### 2026-12-14 · Claude · Repo og AGENTS.md
 - Projektet er lagt i git (`main`). Tilføjet README.md, .gitignore og denne fil.
 
