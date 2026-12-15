@@ -452,6 +452,11 @@ function g3FanAtlas() {
       line(i%2?skin:'#00d300',7,elbow,ey,hand,hy);
       oval(hand,hy,4.2,5,skin);
     }
+    if (cheer && (i === 0 || i === 6)) {
+      line(shirt, 8, -23, 10, 23, 10);
+      for (const x of [-18, -12, 12, 18]) line('#fff5df', 3, x, 7, x, 13);
+      for (const x of [-24, 24]) line(shirt, 5, x, 10, x, 21);
+    }
     const shade=c.createLinearGradient(-17,58,14,92);
     shade.addColorStop(0,'#00ff00'); shade.addColorStop(.58,shirt); shade.addColorStop(1,'#009b00');
     c.fillStyle=shade; c.beginPath(); c.moveTo(-14,97); c.lineTo(-16,65);
@@ -485,16 +490,22 @@ function g3FanAtlas() {
 function g3CrowdMat() {
   const m=new THREE.MeshLambertMaterial({map:g3FanAtlas(),alphaTest:0.42,side:THREE.DoubleSide});
   m.onBeforeCompile=sh=>{
-    sh.uniforms.uT=G3.crowdU.t; sh.uniforms.uJ=G3.crowdU.j;
-    sh.vertexShader='uniform float uT;\nuniform float uJ;\n'+sh.vertexShader.replace('#include <project_vertex>',`
-      vec3 seat = instanceMatrix[3].xyz;
-      float ph = fract(sin(dot(seat.xz,vec2(12.9898,78.233)))*43758.5453);
-      float groupPhase = dot(floor(seat.xz / 4.0), vec2(.8,.6));
-      float jump = sin(uT * 9.0 + groupPhase + ph * 2.0);
-      float cheer = step(.15 + ph * .5, uJ);
+    sh.uniforms.uT = G3.crowdU.t; sh.uniforms.uGoal = G3.crowdU.goal;
+    sh.vertexShader = 'uniform float uT;\nuniform vec2 uGoal;\nattribute vec3 fan;\n' + sh.vertexShader.replace('#include <project_vertex>',`
+      float ph = fan.x;
+      float age = uGoal.x - fan.y * .48;
+      float reaction = smoothstep(0., .14, age) * (1. - smoothstep(2.4, 4.2, age));
+      float winning = 1. - abs(fan.z - uGoal.y);
+      float joy = reaction * winning;
+      float jump = max(0., sin(age * (9.5 + ph * 2.) + ph * 1.8));
+      float cheer = step(.12 + .48 * ph, joy);
       vMapUv = (vMapUv + vec2(floor(ph*8.0),1.0-cheer)) / vec2(8.0,2.0);
-      vec4 mvPosition = instanceMatrix * vec4(transformed,1.0);
-      mvPosition.y += uJ * max(0.0,jump)*.32 + .02*sin(uT*1.6+ph*40.0);
+      float sway = sin(uT * (1.45 + ph) + ph * 40.);
+      vec3 pose = transformed;
+      pose.x += pose.y * (.022 * sway + joy * .044 * (jump - .5));
+      pose.y *= 1. + .009 * sway - .065 * reaction * (1. - winning);
+      vec4 mvPosition = instanceMatrix * vec4(pose,1.);
+      mvPosition.y += joy * jump * (.14 + ph * .22);
       mvPosition = modelViewMatrix * mvPosition;
       gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`
@@ -504,7 +515,7 @@ function g3CrowdMat() {
   return m;
 }
 function g3Crowd() {
-  G3.crowdU = { t: { value: 0 }, j: { value: 0 } };
+  G3.crowdU = { t: { value: 0 }, goal: { value: new THREE.Vector2(-1, 0) } };
   const spots = [];
   for (const st of G3.stands) {
     st.g.updateMatrixWorld(true);
@@ -522,12 +533,19 @@ function g3Crowd() {
   const pos = geo.attributes.position;
   pos.setZ(1,0.12); pos.setZ(4,0.12); geo.translate(0,1.075,0); geo.computeVertexNormals();
   const body = new THREE.InstancedMesh(geo, g3CrowdMat(), spots.length);
+  // Three normalized bytes per supporter, assigned once. Neighbouring rows react together.
+  const fans = new Uint8Array(spots.length * 3);
   const o = new THREE.Object3D();
   spots.forEach((p,i)=>{
     o.position.set(p.x,p.y,p.z); o.rotation.set(0, Math.PI+p.rot,0);
     o.scale.set(0.91+p.sk*.16,p.s,1); o.updateMatrix();
     body.setMatrixAt(i,o.matrix.premultiply(p.m));
+    fans[i * 3] = Math.floor(p.sk * 255);
+    fans[i * 3 + 1] = Math.floor(255 * (0.55 * Math.min(1, p.y / 13) + 0.25 * p.o + 0.1 * (1 + Math.sin(p.x * 0.55))));
+    fans[i * 3 + 2] = p.away ? 255 : 0;
   });
+  // The bundled THREE exposes InstancedBufferAttribute through instanceMatrix.
+  geo.setAttribute('fan', new body.instanceMatrix.constructor(fans, 3, true));
   body.frustumCulled=false; body.receiveShadow=true; G3.scene.add(body);
   G3.crowd={ body, spots };
 }
@@ -539,12 +557,18 @@ function g3CrowdDress(home, away) {
   C.spots.forEach((p, i) => C.body.setColorAt(i, p.k < 0.4 ? (p.away ? A1 : H1) : p.k < 0.52 ? (p.away ? A2 : H2) : other[(p.o * other.length) | 0]));
   C.body.instanceColor.needsUpdate = true;
 }
-/* sway all the time, jump while we celebrate a goal */
-function g3StepCrowd(dt) {
-  if (!G3.crowdU) return;
-  G3.crowdU.t.value += dt;
-  const j = G3.crowdU.j, want = H && H.cel && !H.replay ? 1 : 0;
-  j.value += (want - j.value) * Math.min(1, dt * (want ? 4 : 1.5));
+// Replay scenes carry the scoring frame, including goals by the opponent.
+function g3StepCrowd(dt, snap) {
+  const u = G3.crowdU;
+  if (!u || !G3.crowd) return;
+  u.t.value += dt;
+  const goal = u.goal.value;
+  const scored = H.replay ? H.replay.i >= H.replay.arrive : H.res?.kind === 'goal';
+  if (snap || !scored) goal.x = -1;
+  if (scored) {
+    goal.x = Math.min(5, Math.max(0, goal.x) + dt);
+    goal.y = M.home !== !!H.opp ? 0 : 1;
+  }
 }
 /* keep a camera out of the stands: never further back than the middle of the seats, and always above them */
 function g3StandClamp(pos, look) {
@@ -1383,7 +1407,7 @@ function g3Frame() {
 function g3Replay() {
   if (!H || !H.cel || !H.rec || H.goalFrame == null) return;
   const gf = H.goalFrame;
-  H.replay = { i: Math.max(0, gf - 140), end: Math.min(H.rec.length - 1, gf + 40), slow: [strikeFrame(H.rec, gf) - 3, gf + 6] };
+  H.replay = { arrive: gf, i: Math.max(0, gf - 140), end: Math.min(H.rec.length - 1, gf + 40), slow: [strikeFrame(H.rec, gf) - 3, gf + 6] };
   H.cel.t = 0;
   const el = document.getElementById('hlcel'); if (el) el.classList.add('rp');
 }
@@ -1464,7 +1488,7 @@ function g3RenderHL() {
   } else g3SyncBall(bx, by, bz, dt);
   const c = b.owner, showRange = !f && !H.over && !H.wait && c && c.side === 'a';
   G3.range.visible = !!showRange; if (showRange) G3.range.position.set(c.x - 34, 0.03, c.y);
-  g3StepConfetti(dt); g3StepNet(dt, snap, !!f, !!f || H.res?.kind === 'goal', bx, by, bz); g3StepCrowd(dt); g3StepWeather(f ? dt : dt * (H.sc == null ? 1 : H.sc));
+  g3StepConfetti(dt); g3StepNet(dt, snap, !!f, !!f || H.res?.kind === 'goal', bx, by, bz); g3StepCrowd(dt, snap); g3StepWeather(f ? dt : dt * (H.sc == null ? 1 : H.sc));
   G3.r.render(G3.scene, G3.cam);
   // ---- overlay ----
   cx.clearRect(0, 0, CW, CH); g3ArrowsReset();

@@ -1629,7 +1629,7 @@ function makeReel(s, scorer, ast, pen) {
 function playReel(R, done, html) {
   clearTimeout(MT);
   H = { kind: R.kind, opp: R.opp, t: 0, ents: R.all, all: R.all, bg: [], ball: { x: 34, y: 11, z: 0, vx: 0, vy: 0, vz: 0, owner: null }, ptr: null, hover: null, queued: null, kick: null,
-    over: true, wait: false, shooter: { x: R.rec[Math.max(0, R.FS)].b[0] }, rec: R.rec, replay: { i: 0, end: Infinity }, cam: { x: 34, y: 30, h: 8 }, reelDone: done };
+    over: true, wait: false, shooter: { x: R.rec[Math.max(0, R.FS)].b[0] }, rec: R.rec, replay: { i: 0, end: Infinity, arrive: R.arrive }, cam: { x: 34, y: 30, h: 8 }, reelDone: done };
   MO = { type: 'rep' }; SFX.crowdStart(); SFX.crowdTo(0.3);
   { const pw = document.getElementById('pw'); if (pw) pw.classList.remove('live'); }
   const w = cv.parentElement;

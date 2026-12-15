@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Hjemme- og udeafsnit reagerer på mål
+- js/hl3d.js, js/hl.js og docs/jubel/. g3StepCrowd bruger M.home og H.opp samt replay.arrive i begge typer genudsendelser. Tre ekstra byte pr. tilskuer til variation og afsnit. node --check og tools/check_career.py bestået. Testet i Chromium ved 1400×900 og 844×390 og med alle fire kombinationer af hjemmehold og målscorer. Samme antal tegnekald og trekanter i tribunetesten. FPS og samlet RAM ikke målt. Afvent vurdering før vejreffekterne.
+
 ### 2026-12-15 · Codex · Bænke, tekniske områder og hjørneflag
 - js/hl3d.js og docs/sidelinje/. g3Dugout tegner hver bænk med ét InstancedMesh. Begge er flyttet til den frie sidelinje. g3View skjuler dem fra lave vinkler bag bænkene. g3TechnicalAreas og g3CornerFlags tegner opmærkning og foldede flag. node --check og tools/check_career.py bestået. Kameravinkler og holdfarver testet ved 1400×900 og 844×390 i Chromium. Tre ekstra tegnekald i billedet ved bænkene. FPS og RAM ikke målt. Afvent vurdering.
 
