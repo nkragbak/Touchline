@@ -109,6 +109,21 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Claude · Artefaktet opdateret til main (5702ea6)
+- Udgivet index.html og alle scripts, der er ændret siden 56a748d, til Claude-artefaktet. js/practice.js er ny. Artefaktversion 1797340840-c7de.
+- Test:
+  - `node --check` på alle scripts.
+  - `tools/check_career.py` bestået i begge formater. Mål pr. kamp: dk 2,89, en 3,09, se 2,66, no 2,35.
+  - En karriere gemt med 56a748d, spillet til uge 5, indlæses og kan spilles videre i den nye version.
+  - Træning viser de fem øvelser.
+  - Guiden kan startes fra Sådan spiller du.
+  - I artefaktets viser starter siden, og en ny karriere åbner klubforsiden med guidetilbuddet. Eneste konsolfejl er, at WebGL mangler i testviseren.
+- Ikke testet:
+  - Synkronisering via `window.claude`, fordi testviseren ikke giver artefaktets database. Den bør prøves med en rigtig karriere på to enheder.
+  - 3D-scenerne i artefaktet, fordi WebGL er slået fra i testviseren.
+- Bemærk: Mål pr. kamp er steget til 2,9–3,1 i Danmark og England, mod cirka 2,3 før Codex' ændringer. Det bør vurderes, når udviklingen genoptages.
+- Udviklingen er sat på pause efter brugerens ønske.
+
 ### 2026-12-15 · Codex · Pause og overdragelse til Claude
 - Brugeren har sat udviklingen på pause. Næste opgave er alene at opdatere Claude-artefaktet fra main. Seneste spilkode er 5702ea6. Visuel taktik er kun et forslag. Afvent brugerens besked før videre udvikling.
 - Brug hele den aktuelle index.html og alle scripts i den angivne rækkefølge. Siden c385734 er js/practice.js tilføjet mellem js/rules.js og js/ui.js. Også js/game.js, js/hl.js, js/hl3d.js, js/home.js, js/match.js, js/rules.js og js/ui.js er ændret. Hvis artefaktet er ældre, skal tidligere ændringer også med.
