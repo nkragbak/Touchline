@@ -759,12 +759,48 @@ const KIT_GLSL = {
   sash: '1.0 - smoothstep(0.048, 0.056, abs((p.y - 1.22) + 1.3 * p.x) / 1.64)'
 };
 /* col: '#rrggbb', or 'shirt|second|pattern' for a patterned shirt */
+// One shared face printed on the front of the head in rest-pose coordinates.
+// The animated skin carries the features through every clip.
+function g3FaceInk() {
+  return cvTex(128, 128, g => {
+    const ink = '#35201c';
+    function oval(x, y, rx, ry, color) {
+      g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI); g.fill();
+    }
+    function arc(x, y, w, bend, width, color) {
+      g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x, y + bend, x + w, y); g.stroke();
+    }
+    for (const x of [40, 88]) {
+      arc(x, 32, 10, -5, 4, '#412920');
+      oval(x, 47, 11, 8, '#fff9ef');
+      oval(x, 47, 6, 6.7, '#291c19');
+      oval(x - 2, 44, 1.8, 1.8, '#ffffff');
+      oval(x + (x < 64 ? -4 : 4), 64, 8, 3.5, 'rgba(207,89,69,.22)');
+    }
+    arc(64, 68, 4, 2, 2.5, 'rgba(80,35,20,.48)');
+    arc(64, 84, 13, 8, 4, ink);
+  });
+}
 function g3KitMat(col, ghost) {
   const k = col + (ghost ? 'g' : ''), M_ = G3.km || (G3.km = {});
   if (M_[k]) return M_[k];
   const [c1, c2, pat] = col.split('|');
   const m = new THREE.MeshLambertMaterial(ghost ? { color: c1, transparent: true, opacity: 0.3, depthWrite: false } : { color: c1 });
-  if (KIT_GLSL[pat]) {
+  if (pat === 'face') {
+    const map = G3.faceInk || (G3.faceInk = g3FaceInk());
+    m.onBeforeCompile = sh => {
+      sh.uniforms.faceInk = { value: map };
+      sh.vertexShader = 'varying vec3 facePos;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n facePos = position;');
+      sh.fragmentShader = 'varying vec3 facePos;\nuniform sampler2D faceInk;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        if (facePos.y > 1.56 && facePos.z < -0.055) {
+          vec2 uvFace = vec2(0.5) + (facePos.xy - vec2(0.0, 1.65)) / 0.18;
+          vec4 ink = texture2D(faceInk, uvFace);
+          diffuseColor.rgb = mix(diffuseColor.rgb, ink.rgb, ink.a);
+        }`);
+    };
+    m.customProgramCacheKey = () => 'face';
+  } else if (KIT_GLSL[pat]) {
     const u2 = { value: new THREE.Color(c2) };
     m.onBeforeCompile = sh => {
       sh.uniforms.kc2 = u2;
@@ -780,7 +816,7 @@ function g3KitMat(col, ghost) {
 function g3OutlineMat() {
   if (G3.olm) return G3.olm;
   const m = G3.olm = new THREE.MeshBasicMaterial({ color: '#0b1710', side: THREE.BackSide });
-  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(normal) * ' + (G3.olw || 0.012).toFixed(4) + ';'); };
+  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(normal) * ' + (G3.olw || 0.012).toFixed(4) + ' * (1.0 - 0.96 * smoothstep(1.55, 1.61, position.y) * (1.0 - smoothstep(-0.09, -0.05, position.z)));'); };
   return m;
 }
 // Fixed per player, independent of club, age and saved game. No match RNG.
@@ -795,11 +831,11 @@ const G3_BUILDS = [
   [ 0.123, -0.05, 0.635, 0.472]
 ];
 const g3BuildCache = new WeakMap();
-function g3BuildGeometry(src, type) {
+function g3BuildGeometry(src, type, skin) {
   let variants = g3BuildCache.get(src);
   if (!variants) g3BuildCache.set(src, variants = []);
   if (variants[type]) return variants[type];
-  // Share indices, skin weights and normals. Only positions vary, once per build.
+  // Share indices and weights. Only the reshaped skin needs new normals.
   const geo = new THREE.BufferGeometry(), pos = src.attributes.position.clone();
   geo.setIndex(src.index);
   for (const [name, attr] of Object.entries(src.attributes)) geo.setAttribute(name, attr);
@@ -808,6 +844,14 @@ function g3BuildGeometry(src, type) {
   const fade = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), w = Math.abs(x);
+    if (skin && y > 1.56) {
+      // Round the cheeks and soften the old eye sockets under the painted face.
+      const cheek = fade(y, 1.56, 1.61) * (1 - fade(y, 1.65, 1.73));
+      const front = fade(-z, 0.054, 0.085) * fade(y, 1.57, 1.62) * (1 - fade(y, 1.71, 1.76));
+      const surface = -0.111 + 5.3 * x * x + 3 * (y - 1.67) ** 2;
+      pos.setXYZ(i, x * (1 + 0.13 * cheek), y, z + front * (surface - z));
+      continue;
+    }
     if (y < 0.12 || y > 1.56) continue;
     // Legs taper into boots and knees. Blend into the pelvis across the shorts.
     const hip = fade(y, 0.72, 0.88);
@@ -825,6 +869,10 @@ function g3BuildGeometry(src, type) {
     const lateral = (w - 0.094) * leg * fade(w, 0, 0.065) + 0.012 * quad * fade(w, 0, 0.09);
     pos.setXYZ(i, x + Math.sign(x) * lateral + x * trunk,
       y + (y - 1.435) * reach, z + (z - axis) * leg - 0.016 * front + z * trunk + (z - 0.068) * reach);
+  }
+  if (skin) {
+    geo.setAttribute('normal', src.attributes.normal.clone());
+    geo.computeVertexNormals();
   }
   return variants[type] = geo;
 }
@@ -873,11 +921,12 @@ function g3Model(look, type) {
   const meshes = [], outl = [];
   body.traverse(m => {
     if (!m.isMesh || m.userData.outline) return;
+    if (m.material.name === 'Eyes') { m.visible = false; return; }
     if (m.isSkinnedMesh && m.material.name === 'Hair') m.geometry = g3HairGeometry(m.geometry, look.style);
-    else if (m.isSkinnedMesh && type != null && !['Eyes', 'Boots'].includes(m.material.name)) m.geometry = g3BuildGeometry(m.geometry, type);
+    else if (m.isSkinnedMesh && type != null && !['Eyes', 'Boots'].includes(m.material.name)) m.geometry = g3BuildGeometry(m.geometry, type, m.material.name === 'Skin');
     m.frustumCulled = false; m.castShadow = true;
     const names = Array.isArray(m.material) ? m.material.map(x => x.name) : [m.material.name];
-    m.userData.cols = names.map(n => look[n] || '#ff00ff');
+    m.userData.cols = names.map(n => n === 'Skin' ? look.Skin + '||face' : look[n] || '#ff00ff');
     m.material = Array.isArray(m.material) ? m.userData.cols.map(c => g3KitMat(c)) : g3KitMat(m.userData.cols[0]);
     meshes.push(m);
   });

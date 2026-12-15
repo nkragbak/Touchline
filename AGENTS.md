@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Blødere ansigter i 3D
+- js/hl3d.js og docs/ansigter/. g3FaceInk bruger én fælles 128×128-tekstur med ansigtstræk på huden i hvilepositur. Eyes skjules, kinderne rundes, og ansigtskonturen dæmpes. Samme smil på alle modeller. 2D uændret. node --check og tools/check_career.py bestået. Chromium med 22 spillere ved 1400×900 og 844×390 gav 545 tegnekald mod tidligere 611. FPS og RAM ikke målt. Afvent vurdering.
+
 ### 2026-12-15 · Codex · Fem frisurer på den animerede 3D-model
 - js/hl3d.js og js/home3d.js. g3HairGeometry deler varianter af håret i samme rækkefølge som HAIRS i face.js. Kampen bruger faceOf, træningsanlægget bruger figurindeks. Simpel reservemodel har kun hårfarve. Ansigtsformer og skæg er fortsat kun varieret på portrætterne. Se docs/frisurer/. node --check og tools/check_career.py bestået. Chromium med 22 spillere på mobil og desktop gav uændrede tegnekald og trekanter. FPS og RAM ikke målt. Afvent vurdering.
 
