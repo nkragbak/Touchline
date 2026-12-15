@@ -216,15 +216,16 @@ function texGlow() { return cvTex(64, 64, g => { const r = g.createRadialGradien
 function texFlake() { return cvTex(32, 32, g => { const r = g.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }); }
 /* light, sky, turf and the falling weather for this match */
 const WX3 = {
-  sun: { fog: ['#cfdde6', 150, 520], hemi: ['#dcebff', '#41603a', 0.42], sun: ['#ffe4bd', 1.45], exp: 1.0 },
+  sun: { fog: ['#cfdde6', 150, 520], hemi: ['#d6e8ff', '#849574', 0.58], sun: ['#ffe1b9', 1.54], direction: [36, 30, 17], exp: 1.0 },
   cloud: { fog: ['#b9c3ca', 110, 460], hemi: ['#e3e9ee', '#4a5f48', 0.95], sun: ['#e9edf2', 0.55], exp: 1.05 },
   rain: { fog: ['#8d98a1', 60, 300], hemi: ['#c6d0d8', '#3a4b39', 0.78], sun: ['#dfe6ee', 0.38], exp: 0.97, wet: 0.7, glow: true },
   storm: { fog: ['#727d86', 40, 220], hemi: ['#b9c3cb', '#33433a', 0.72], sun: ['#dfe6ee', 0.28], exp: 0.95, wet: 1, glow: true },
   snow: { fog: ['#d3d9de', 60, 300], hemi: ['#f0f4f8', '#8f9a94', 0.95], sun: ['#eef2f6', 0.5], exp: 1.0, snow: 1, glow: true },
-  night: { fog: ['#101a30', 150, 520], hemi: ['#6f86b4', '#18241a', 0.26], sun: ['#eef3ff', 1.05], exp: 1.0, glow: true, lamps: true }
+  night: { fog: ['#101a30', 150, 520], hemi: ['#b0c7ef', '#586779', 0.57], sun: ['#f5f8ff', 0.79], direction: [14, 40, 10], exp: 1.0, glow: true, lamps: true }
 };
 function g3Weather(k) {
   const w = WX3[k] || WX3.sun, S = G3.scene; G3.wx = k;
+  G3.lightOffset = new THREE.Vector3(...(w.direction || [26, 32, 14]));
   S.fog.color.set(w.fog[0]); S.fog.near = w.fog[1]; S.fog.far = w.fog[2]; S.background.set(w.fog[0]);
   G3.hemi.color.set(w.hemi[0]); G3.hemi.groundColor.set(w.hemi[1]); G3.hemi.intensity = w.hemi[2] * Math.PI;
   G3.sun.color.set(w.sun[0]); G3.sun.intensity = w.sun[1] * Math.PI; G3.r.toneMappingExposure = w.exp;
@@ -301,7 +302,7 @@ function g3BallMat(snow) {
   const t = texBall(snow);
   return (C[k] = new THREE.MeshPhongMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 1.2, shininess: 55, specular: '#5a5a5a' }));
 }
-function texBlob() { return cvTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,.55)'); r.addColorStop(0.6, 'rgba(0,0,0,.3)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }); }
+function texBlob() { return cvTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(12,18,26,.66)'); r.addColorStop(0.36, 'rgba(12,18,26,.38)'); r.addColorStop(0.72, 'rgba(12,18,26,.09)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }); }
 function texSign(text, bg) {
   return cvTex(1024, 64, (g, W, Hh) => {
     g.fillStyle = bg; g.fillRect(0, 0, W, Hh);
@@ -967,7 +968,7 @@ function g3View(dt, snap) {
   if (Math.abs(G3.cam.fov - fov) > 0.01) { G3.cam.fov = fov; G3.cam.updateProjectionMatrix(); }
   if (fx.shake > 0) { const a = fx.shake * fx.shake * 0.35, t = performance.now() / 1000; pos.x += Math.sin(t * 53) * a; pos.y += Math.sin(t * 61 + 1) * a * 0.7; look.x += Math.sin(t * 47 + 2) * a * 0.5; }
   G3.cam.position.copy(pos); G3.cam.lookAt(look); G3.cam.updateMatrixWorld();
-  if (G3.sun) { G3.sun.target.position.copy(look); G3.sun.position.set(look.x + 26, 32, look.z + 14); G3.sun.target.updateMatrixWorld(); }
+  if (G3.sun) { G3.sun.target.position.copy(look); G3.sun.position.copy(look).add(G3.lightOffset); G3.sun.target.updateMatrixWorld(); }
 }
 function g3proj(x, y, z) {
   const v = G3.v.set(x - 34, z, y).applyMatrix4(G3.cam.matrixWorldInverse);

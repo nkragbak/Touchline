@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Grafik 3 – lys og skygger
+- js/hl3d.js og docs/lys/. Lavere sol, højere stadionlys, mere lys i skyggesiden og blød overgang ved fødder og bold. Samme lyskilder og skyggeopløsning. Sammenlignet i Chromium med 22 spillere ved 1400×900 og 844×390. Uændrede tegnekald og trekanter i testscenen. FPS og RAM ikke målt. node --check og tools/check_career.py bestået. Afvent brugerens vurdering.
+
 ### 2026-12-15 · Codex · Kamera med én finger
 - js/hl.js, hl3d.js, ui.js og rules.js. Ved åbent spil i 3D drejer et stryg fra tom plads uden for 16-metercirklen kameraet efter 8 CSS-pixel. Medspillere har forrang. Chromium med touch ved 844×390 testet for rotation, løberute og sigte. Dødbolde beholder styringen.
 
