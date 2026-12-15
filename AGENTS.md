@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Grafik 1 – publikum i 3D
+- js/hl3d.js og docs/tribune/. g3FanAtlas tegner otte typer i to positurer på én tekstur (512×320). Det grønne område får trøjefarve i shaderen. Ét fælles mesh med fire trekanter pr. tilskuer afløser to med i alt 30. Runde hoveder, hår, arme, ben, halstørklæder og gruppevis jubel. Figurerne har begrænset dybde set fra siden. Ingen nye grafikvalg. Testet i Chromium ved 1400×900 og 844×390 inklusive check_career.py. Sammenligningsbillederne bruges kun i dokumentationen. Brugeren vurderer dette trin inden yderligere grafikarbejde.
+
 ### 2026-12-15 · Codex · Stabil startellever og relevante råd
 - js/game.js, js/ui.js, js/people.js, js/assistant.js, js/rules.js og tools/check_career.py. bestXI fordeler spillerne samlet med den ungarske algoritme og fast id-rækkefølge. Gælder også modstanderen. Ingen tilfældig variation i kampplanen. Tjekket gentagne tryk, alle formationer, omvendt rækkefølge, skade og tilbagekomst i Chromium ved 1400×900 og 844×390. 4.000 quickMatch-kampe gav i snit 2,70 mål.
 

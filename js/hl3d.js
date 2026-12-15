@@ -358,38 +358,90 @@ function g3Stand(o) {
   top.push(fascia);
   return { g, rakes, fascia, top, face: o.face, at: o.at, depth: back, roofY };
 }
-/* ---------- the crowd ----------
-   Every spectator is a standing figure on the terraces: legs and body in one instanced mesh (tinted per person),
-   heads in another. Two draw calls for the whole ground. A small vertex-shader tweak makes them sway, and jump
-   when we score, without touching a single matrix on the CPU. */
+/* One small atlas, drawn once. Green is a dye mask for the club shirt.
+   Eight silhouettes share the same two rows of poses: watching and cheering. */
 const CROWD_FILL = 0.72;
-function g3CrowdGeo() {
-  // a box without its bottom face, as plain arrays (x0..x1, y0..y1, z0..z1), coloured with a grey level
-  const pos = [], nor = [], col = [], idx = [];
-  const boxp = (x0, x1, y0, y1, z0, z1, c) => {
-    const F = [ // [normal, 4 corners]
-      [[0, 0, 1], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]],
-      [[0, 0, -1], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]]],
-      [[1, 0, 0], [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]]],
-      [[-1, 0, 0], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]]],
-      [[0, 1, 0], [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]]]];
-    for (const [n, q] of F) { const b = pos.length / 3; for (const v of q) { pos.push(...v); nor.push(...n); col.push(c, c, c); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
-  };
-  return { boxp, done: () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g; } };
+function g3FanAtlas() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 320;
+  const c = canvas.getContext('2d');
+  function oval(x,y,w,h,color) {
+    c.fillStyle=color; c.beginPath(); c.ellipse(x,y,w,h,0,0,Math.PI*2); c.fill();
+  }
+  function line(color,w,...pts) {
+    c.strokeStyle=color; c.lineWidth=w; c.lineCap=c.lineJoin='round';
+    c.beginPath(); for(let j=0;j<pts.length;j+=2)c.lineTo(pts[j],pts[j+1]); c.stroke();
+  }
+  const skins=['#edb084','#ae6e49','#ffd1a0','#714331','#dc9062','#f4bd94','#99593c','#ffd1ab'];
+  const hair=['#352624','#241b19','#b97939','#17151a','#47261d','#694939','#211b1e','#58382a'];
+  for(let i=0;i<8;i++) for(let cheer=0;cheer<2;cheer++){
+    c.save(); c.translate(i*64,cheer*160);
+    const skin=skins[i], cap=hair[i], dark='#232636', shirt='#00ed00';
+    const wide=[1,.94,1.08,.9,1.04,.98,1.1,.96][i];
+    c.translate(32,0); c.scale(wide,1);
+    // Shoes, trousers, neck and the hair behind the ears.
+    for(const s of [-1,1]){
+      line(dark,11,6*s,93,8*s,149);
+      line('#151829',7,8*s,152,12*s,152);
+    }
+    if(i===2 || i===5) oval(0,49,12,17,cap);
+    line(skin,10,0,49,0,61);
+    for(const s of [-1,1]){
+      const up=cheer || (i===3 && s===1);
+      const elbow=up?22*s:18*s, hand=up?(i%2?14:23)*s:(i%3?16:6)*s;
+      const ey=up?37:80, hy=up?12:(i%3?98:73);
+      line('#00b700',9,12*s,63,elbow,ey);
+      line(i%2?skin:'#00d300',7,elbow,ey,hand,hy);
+      oval(hand,hy,4.2,5,skin);
+    }
+    const shade=c.createLinearGradient(-17,58,14,92);
+    shade.addColorStop(0,'#00ff00'); shade.addColorStop(.58,shirt); shade.addColorStop(1,'#009b00');
+    c.fillStyle=shade; c.beginPath(); c.moveTo(-14,97); c.lineTo(-16,65);
+    c.quadraticCurveTo(-16,58,-5,56); c.quadraticCurveTo(0,64,5,56);
+    c.quadraticCurveTo(16,58,16,65); c.lineTo(14,97); c.fill();
+    if(i===1||i===6) for(const x of [-9,0,9])line('#00ad00',4,x,63,x,94);
+    if(i===0||i===4||i===7){
+      line('#f4f0e2',6,-10,57,1,61,11,57);
+      line('#00cc00',5,7,60,8,80);
+      for(const y of [65,73])line('#faf6ec',2,5,y,10,y);
+    }
+    c.translate(i%3-1,0);
+    oval(0,43,9.5,12,skin);
+    oval(-9,44,2,3,skin); oval(9,44,2,3,skin);
+    if(i!==6){
+      oval(0,36,10,6,cap); line(cap,3,-8,43,-8,37,8,37,8,42);
+      if(i===3||i===5)for(let k=-2;k<=2;k++)oval(k*4,34+k*k,4,5,cap);
+      if(i===2)oval(-3,30,6,6,cap);
+    }
+    if(i===1||i===7){oval(0,35,10,7,shirt);line('#00b600',3,-9,38,12,38);}
+    if(i===0||i===4)line(cap,4,-7,47,-4,52,3,52,7,47);
+    for(const x of [-4,4])oval(x,43,1.1,1.4,dark);
+    if(cheer)oval(0,48,2,2.4,'#532123');
+    else line('#8d4936',1,-2,49,2,49);
+    c.restore();
+  }
+  const tex=new THREE.CanvasTexture(canvas);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
 }
-function g3CrowdMat(vc) {
-  const m = new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: vc });
-  m.onBeforeCompile = sh => {
-    sh.uniforms.uT = G3.crowdU.t; sh.uniforms.uJ = G3.crowdU.j;
-    sh.vertexShader = 'uniform float uT;\nuniform float uJ;\n' + sh.vertexShader.replace('#include <project_vertex>', `
-      vec4 mvPosition = vec4( transformed, 1.0 );
-      #ifdef USE_INSTANCING
-        mvPosition = instanceMatrix * mvPosition;
-        float ph = fract( sin( dot( instanceMatrix[3].xz, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
-        mvPosition.y += uJ * max( 0.0, sin( uT * ( 9.0 + ph * 4.0 ) + ph * 6.283 ) ) * 0.4 + 0.03 * sin( uT * ( 1.1 + ph ) + ph * 40.0 );
-      #endif
+function g3CrowdMat() {
+  const m=new THREE.MeshLambertMaterial({map:g3FanAtlas(),alphaTest:0.42,side:THREE.DoubleSide});
+  m.onBeforeCompile=sh=>{
+    sh.uniforms.uT=G3.crowdU.t; sh.uniforms.uJ=G3.crowdU.j;
+    sh.vertexShader='uniform float uT;\nuniform float uJ;\n'+sh.vertexShader.replace('#include <project_vertex>',`
+      vec3 seat = instanceMatrix[3].xyz;
+      float ph = fract(sin(dot(seat.xz,vec2(12.9898,78.233)))*43758.5453);
+      float groupPhase = dot(floor(seat.xz / 4.0), vec2(.8,.6));
+      float jump = sin(uT * 9.0 + groupPhase + ph * 2.0);
+      float cheer = step(.15 + ph * .5, uJ);
+      vMapUv = (vMapUv + vec2(floor(ph*8.0),1.0-cheer)) / vec2(8.0,2.0);
+      vec4 mvPosition = instanceMatrix * vec4(transformed,1.0);
+      mvPosition.y += uJ * max(0.0,jump)*.32 + .02*sin(uT*1.6+ph*40.0);
       mvPosition = modelViewMatrix * mvPosition;
       gl_Position = projectionMatrix * mvPosition;`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`
+      float dye = max(0.0, diffuseColor.g - max(diffuseColor.r,diffuseColor.b));
+      diffuseColor.rgb += dye * (vColor.rgb - vec3(0.,1.,0.));`);
   };
   return m;
 }
@@ -407,19 +459,19 @@ function g3Crowd() {
       }
     }
   }
-  const B = g3CrowdGeo();
-  B.boxp(-0.16, 0.16, 0, 0.78, -0.1, 0.1, 0.32); // legs (one block: they read as two from the stand's distance), dark
-  B.boxp(-0.22, 0.22, 0.76, 1.38, -0.13, 0.13, 1); // body, the shirt colour
-  const H_ = g3CrowdGeo(); H_.boxp(-0.12, 0.12, 1.4, 1.66, -0.12, 0.12, 1);
-  const body = new THREE.InstancedMesh(B.done(), g3CrowdMat(true), spots.length), head = new THREE.InstancedMesh(H_.done(), g3CrowdMat(true), spots.length);
-  const o = new THREE.Object3D(), skins = ['#f1c9a5', '#e0ac85', '#c68863', '#8d5a3b', '#f3d2b5'].map(c => new THREE.Color(c));
-  spots.forEach((p, i) => {
-    o.position.set(p.x, p.y, p.z); o.rotation.set(0, Math.PI + p.rot, 0); o.scale.setScalar(p.s); o.updateMatrix();
-    o.matrix.premultiply(p.m); body.setMatrixAt(i, o.matrix); head.setMatrixAt(i, o.matrix);
-    head.setColorAt(i, skins[(p.sk * skins.length) | 0]); body.setColorAt(i, skins[0]);
+  // Shallow curve keeps the silhouette readable from an oblique camera.
+  const geo = new THREE.PlaneGeometry(0.86, 2.15, 2, 1);
+  const pos = geo.attributes.position;
+  pos.setZ(1,0.12); pos.setZ(4,0.12); geo.translate(0,1.075,0); geo.computeVertexNormals();
+  const body = new THREE.InstancedMesh(geo, g3CrowdMat(), spots.length);
+  const o = new THREE.Object3D();
+  spots.forEach((p,i)=>{
+    o.position.set(p.x,p.y,p.z); o.rotation.set(0, Math.PI+p.rot,0);
+    o.scale.set(0.91+p.sk*.16,p.s,1); o.updateMatrix();
+    body.setMatrixAt(i,o.matrix.premultiply(p.m));
   });
-  for (const m of [body, head]) { m.frustumCulled = false; m.receiveShadow = true; G3.scene.add(m); }
-  G3.crowd = { body, head, spots };
+  body.frustumCulled=false; body.receiveShadow=true; G3.scene.add(body);
+  G3.crowd={ body, spots };
 }
 /* the crowd wears the clubs' colours: a third in the home shirt, some in the trim, the rest in everyday clothes */
 function g3CrowdDress(home, away) {
