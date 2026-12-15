@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Løb og driblinger i 3D
+- js/hl3d.js og docs/loeb/. g3Animate blander løb og sprint efter tilbagelagt afstand med fælles skridtfase. Mindre hældning. g3Carry tilføjer kun visuel boldbevægelse i åbent spil. Genudsendelser bruger registreret boldposition. Ingen ændring i hl.js. Testet ved 30/60/120 simulerede billeder/s, pause, spark og banegrænse. node --check og tools/check_career.py bestået. Chromium med 22 spillere på desktop og mobil gav fortsat 545 tegnekald. Afvent vurdering.
+
 ### 2026-12-15 · Codex · Blødere ansigter i 3D
 - js/hl3d.js og docs/ansigter/. g3FaceInk bruger én fælles 128×128-tekstur med ansigtstræk på huden i hvilepositur. Eyes skjules, kinderne rundes, og ansigtskonturen dæmpes. Samme smil på alle modeller. 2D uændret. node --check og tools/check_career.py bestået. Chromium med 22 spillere ved 1400×900 og 844×390 gav 545 tegnekald mod tidligere 611. FPS og RAM ikke målt. Afvent vurdering.
 

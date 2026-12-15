@@ -973,21 +973,38 @@ function g3Animate(r, it, sp, adt) {
   }
   if (loco === 'KneeSlide') { one = 'KneeSlide'; t1 = r.oneName === one ? r.oneT + adt : 0; }
   r.oneName = one; r.oneT = t1;
-  // weights ease toward the target; times are set directly so pause, slow motion and replays stay in step
-  const target = one || loco, rate = adt > 0 ? Math.min(1, adt / 0.12) : 0;
-  g3Act(r, target);
-  let rest = 0;
-  for (const n in r.acts) if (n !== target) { r.w[n] *= 1 - rate; if (r.w[n] < 0.01) r.w[n] = 0; rest += r.w[n]; }
-  r.w[target] = 1 - rest;
+  // Both clips lead with the left foot. Keep one cycle through speed changes.
+  // The recorded phase advances 1.7 radians per metre, even in slow replays.
+  const sprint = clamp((sp - 4.5) / 2.4, 0, 1);
+  const run = loco === 'Jog' || loco === 'Sprint';
+  const moving = clamp((sp - 0.35) / 2.5, 0, 1);
+  const delta = it.phase - r.lastPhase;
+  r.lastPhase = it.phase;
+  if (r.stride == null || delta < 0 || delta > 3) r.stride = ((it.phase || 0) / (2 * Math.PI)) % 1;
+  else if (run && adt > 0) {
+    const metres = Number.isFinite(delta) ? delta / 1.7 : sp * adt;
+    const length = (2.1 + 3.1 * moving) + 1.15 * sprint;
+    r.stride = (r.stride + metres / length) % 1;
+  }
+  const target = one || loco;
+  const blend = run && !one;
+  const rate = r.started ? 1 - Math.exp(-adt * 14) : 1;
+  r.started = true;
+  if (blend) {
+    if (moving < 1) g3Act(r, 'Idle');
+    if (sprint < 1) g3Act(r, 'Jog');
+    if (sprint > 0) g3Act(r, 'Sprint');
+  } else g3Act(r, target);
   for (const n in r.acts) {
     const a = r.acts[n];
+    const weight = blend ? (n === 'Idle' ? 1 - moving : n === 'Jog' ? moving * (1 - sprint) : n === 'Sprint' ? moving * sprint : 0) : +(n === target);
+    r.w[n] += (weight - r.w[n]) * rate;
+    if (!weight && r.w[n] < 0.001) r.w[n] = 0;
     a.enabled = r.w[n] > 0; a.setEffectiveWeight(r.w[n]);
     const d = C[n].duration;
     if (n === one) a.time = Math.min(d - 0.001, t1);
-    else if (a.enabled) {
-      const ts = n === 'Jog' ? clamp(sp / 4.2, 0.6, 1.5) : n === 'Sprint' ? clamp(sp / 7.5, 0.75, 1.4) : 1;
-      r.lt[n] = (r.lt[n] + adt * ts) % d; a.time = ACTS.includes(n) && n !== 'Celebrate' ? Math.min(d - 0.001, a.time) : r.lt[n];
-    }
+    else if (n === 'Jog' || n === 'Sprint') a.time = r.stride * d;
+    else if (a.enabled && (!ACTS.includes(n) || n === 'Celebrate')) a.time = r.lt[n] = (r.lt[n] + adt) % d;
   }
   r.mixer.update(0);
 }
@@ -1032,8 +1049,8 @@ function g3SyncMen(list, dt, adt = dt) {
     if (r.lean) {
       const acc = dt > 0 ? (sp - (r.psp || 0)) / dt : 0; r.psp = sp;
       const still = it.dk || it.cel || it.gk && sp < 1;
-      const fx_ = still ? 0 : clamp(sp / 8, 0, 1) * 0.16 + clamp(acc * 0.012, -0.06, 0.08);
-      const fz = still ? 0 : clamp(-(dt > 0 ? turn / dt : 0) * sp * 0.02, -0.28, 0.28);
+      const fx_ = still ? 0 : clamp(sp / 8, 0, 1) * 0.09 + clamp(acc * 0.012, -0.06, 0.08);
+      const fz = still ? 0 : clamp(-(dt > 0 ? turn / dt : 0) * sp * 0.012, -0.19, 0.19);
       const k = Math.min(1, dt * 7); r.lx += (fx_ - r.lx) * k; r.lz += (fz - r.lz) * k;
       r.lean.rotation.set(r.lx, 0, r.lz);
     }
@@ -1050,6 +1067,20 @@ function g3SyncMen(list, dt, adt = dt) {
     if (r.team) { r.team.visible = !!it.disc && !!it.us && !it.ghost; if (it.disc) { r.team.material.color.set(it.disc); r.team.material.opacity = it.us ? 0.55 : 0.3; } }
   }
   for (const [k, r] of G3.men) if (!seen.has(k)) r.g.visible = false;
+}
+// Display only. The ball rolls ahead after each foot reaches forward.
+// Fade the offset near a line so the visible crossing still matches the referee.
+function g3Carry(b, r) {
+  const c = b.owner, sp = Math.hypot(c.vx, c.vy);
+  if (!r?.model || sp < 0.5 || c.gk || c.ownGk || r.oneName || r.stride == null) return b;
+  const edge = Math.min(b.x, 68 - b.x, b.y, 105 - b.y);
+  const strength = clamp((sp - 0.5) / 3, 0, 1) * clamp(edge / 0.85, 0, 1);
+  const step = (2 * r.stride + 0.98) % 1;
+  const roll = Math.sin(Math.PI * step);
+  const lead = strength * (0.03 + 0.2 * roll * roll);
+  const side = strength * 0.085 * Math.cos(2 * Math.PI * r.stride);
+  return { x: b.x + (lead * c.vx + side * c.vy) / sp,
+    y: b.y + (lead * c.vy - side * c.vx) / sp, z: b.z + 0.024 * strength * roll * roll };
 }
 function g3SyncBall(x, y, z, dt) {
   const b = G3.ball, lx = b.position.x, lz = b.position.z;
@@ -1261,7 +1292,10 @@ function g3RenderHL() {
     };
   });
   g3SyncMen(list, dt, f ? dt * 1.2 : dt * (H.sc == null ? 1 : H.sc));
-  g3SyncBall(bx, by, bz, dt);
+  if (!f && b.owner && !H.wait && !H.over && !H.windup) {
+    const touch = g3Carry(b, G3.men.get(b.owner.id));
+    g3SyncBall(touch.x, touch.y, touch.z, dt);
+  } else g3SyncBall(bx, by, bz, dt);
   const c = b.owner, showRange = !f && !H.over && !H.wait && c && c.side === 'a';
   G3.range.visible = !!showRange; if (showRange) G3.range.position.set(c.x - 34, 0.03, c.y);
   g3StepConfetti(dt); g3StepNet(dt); g3StepCrowd(dt); g3StepWeather(f ? dt : dt * (H.sc == null ? 1 : H.sc));
