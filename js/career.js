@@ -20,10 +20,78 @@ function appearance(p,g,a) {
   if(g>(records.goals||0)){records.goals=g;records.name=fullname(p);}
   if(r.n>(records.games||0)){records.games=r.n;records.regular=fullname(p);}
 }
+// Club totals include cup ties and earlier spells, but never another club's games.
+function clubStory(p) {
+  let games = 0, goals = 0, assists = 0;
+  for (const r of p.history || []) if (r.c === p.club) {
+    games += r.n; goals += r.g; assists += r.a;
+  }
+  return { games, goals, assists, academy: p.academyClub === p.club };
+}
+
+function playerVoice(p, story) {
+  const { games, goals, assists, academy } = story;
+  if (p.inj) return 'Det er svært at sidde på tribunen. Jeg savner at være med.';
+  if (p.ban) return 'Jeg må heppe fra sidelinjen denne gang.';
+  if (academy && !games) return 'Jeg har set de andre løbe ind så mange gange. Tænk, hvis det snart er min tur.';
+  if (academy && games === 1 && goals) return 'Jeg scorede i min debut! Jeg skal lige forbi min gamle træner på akademiet.';
+  if (academy && games === 1) return 'Jeg var nervøs lige indtil min første boldberøring. Så var det bare fodbold.';
+  if (games >= 100) return academy
+    ? 'Fra akademiet til hundrede kampe. Nu er det mig, der viser de nye rundt.'
+    : 'Jeg kender hver en lyd på det her stadion. Især lige før vi scorer.';
+  if (p.bench >= 4) return p.trait === 'Ambitious'
+    ? 'Jeg vil spille fra start. Det er svært at vise, hvad jeg kan, fra bænken.'
+    : 'Jeg holder mig klar. Der skal kun én god kamp til.';
+  if (goals >= 5 && goals > assists) return 'Jeg kigger altid på målmandens fødder. De afslører tit, hvor han vil hen.';
+  if (assists >= 5 && assists >= goals) return 'Det bedste er at se løbet, før forsvareren gør. Så skal bolden bare ligge der.';
+  const lines = {
+    Leader: 'Når nogen laver en fejl, vil jeg være den første, der giver dem et klap på skulderen.',
+    Professional: 'Jeg bliver gerne lidt efter træning. Bare ti minutter mere med bolden.',
+    'Big-game player': 'Når tribunen larmer så meget, at jeg knap kan høre dig, så er jeg klar.',
+    'Injury prone': 'Jeg tager mig god tid til opvarmningen. Jeg vil helst være med hele sæsonen.',
+    'Hot-headed': 'Jeg ved det godt. Jeg skal tælle til ti, før jeg snakker med dommeren.',
+    Ambitious: 'Jeg drømmer om de store stadioner. Jeg vil se, hvor langt jeg kan nå.',
+    Loyal: 'Det betyder noget for mig, at folk på tribunen kender mit navn.',
+    Lazy: 'Kunne vi springe løbeturen over og gå lige til småspillet?'
+  };
+  if (lines[p.trait]) return lines[p.trait];
+  const byPosition = {
+    GK: ['Jeg elsker stilheden lige før et straffespark.', 'Hvis jeg råber lidt højt, er det bare for at hjælpe forsvaret.', 'Et rent bur er min udgave af et hattrick.'],
+    DF: ['En glidende tackling i sidste sekund kan løfte hele stadion.', 'Jeg vil helst vinde bolden, før angriberen når at vende.', 'Jeg elsker at gå med op på hjørnespark.'],
+    MF: ['Jeg kigger over skulderen, før jeg får bolden. Så ved jeg, hvor den skal hen.', 'Giv mig bolden, også når jeg har en mand i ryggen.', 'Jeg kunne træne lange afleveringer hele dagen.'],
+    FW: ['Jeg følger alle skud helt ind. Måske taber målmanden den.', 'Jeg elsker at snige mig ind bag den sidste forsvarer.', 'Jeg har allerede øvet min næste jubelscene.']
+  };
+  return byPosition[p.pos][p.id % 3];
+}
+function storyPanel(p) {
+  const story = clubStory(p);
+  const title = story.games >= 100 ? 'Klublegende' : story.academy ? 'Fra akademiet' : 'I omklædningsrummet';
+  const stats = story.games ? `${story.games} ${story.games === 1 ? 'kamp' : 'kampe'} for klubben · ${story.goals} mål · ${story.assists} oplæg` : '';
+  return `<div class="playerVoice"><b>${title}</b><small>${stats}</small><q>${esc(playerVoice(p,story))}</q></div>`;
+}
+
+// Called once after both lineups have been credited. Keep the text as a
+// snapshot in the existing result message, even if the player later moves.
+function matchVoice(lineup, events) {
+  let best = null;
+  for (const {p} of lineup) {
+    const {games,goals,academy} = clubStory(p);
+    const scored = events.filter(e=>e.s==='u' && e.p===p.id).length;
+    const moment = games === 100 ? [5,'100 kampe for klubben','Hundrede gange har jeg trukket den trøje over hovedet. Den her gemmer jeg.']
+      : academy && games === 1 && scored ? [4,'Mål i debuten','Jeg skal lige ringe til min gamle træner på akademiet!']
+      : scored >= 3 ? [3,'Hattrick',p.trait === 'Leader' ? 'Jeg tager bolden med hjem, men hele holdet skal skrive på den.' : 'Hvor mon jeg skal stille kampbolden?']
+      : academy && scored && scored === goals ? [2,'Første mål for klubben','Jeg har drømt om det mål, siden jeg spillede på akademiet.']
+      : academy && games === 1 ? [1,'Debut på førsteholdet','Jeg glemmer aldrig det øjeblik, jeg trådte ind på banen.']
+      : null;
+    if (moment && (!best || moment[0] > best.rank)) best = {rank:moment[0],name:fullname(p),title:moment[1],quote:moment[2]};
+  }
+  return best ? `<br><br><b>${esc(best.name)} · ${best.title}</b><br>“${best.quote}”` : '';
+}
+
 function historyPanel(p) {
   const rows=p.history||[];
   if(!rows.length)return '';
-  const count=rows.filter(x=>x.c===p.club).reduce((n,x)=>n+x.n,0);
+  const count=clubStory(p).games;
   return `<details><summary>${count>=100?'Klublegende · ':''}Historik · rekord ${Math.max(...rows.map(x=>x.b))} mål i én kamp</summary>
   <p>Første registrerede kamp i sæson ${rows[0].s}, uge ${rows[0].w}. Kampe · mål · oplæg</p>
   ${rows.slice().reverse().map(x=>`<p>S${x.s} · ${esc(clubById(x.c).name)} · debut i uge ${x.w} · ${x.n} · ${x.g} · ${x.a} ${esc(x.title||'')}</p>`).join('')}</details>`;

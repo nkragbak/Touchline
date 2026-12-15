@@ -356,7 +356,6 @@ function finishMatch() {
   trackGame();
   const f = M.fix, u = U();
   let REP = null; try { REP = M.rep || matchReport(); keepReport(REP); } catch (e) { console.error(e); }
-  const tagRep = () => { if (REP && S.inbox[0]) S.inbox[0].data = { ...(S.inbox[0].data || {}), rep: REP.id }; };
   f.hg = M.home ? M.g.u : M.g.o; f.ag = M.home ? M.g.o : M.g.u;
   const ev = M.ev.map(e => ({ side: (e.s === 'u') === M.home ? 'h' : 'a', min: e.min, p: e.p, ast: e.ast }));
   f.ev = ev.map(e => ({ side: e.side, min: e.min, p: e.p }));
@@ -368,6 +367,11 @@ function finishMatch() {
   for (const x of Lu) if ((x.pos === 'DF' || x.pos === 'GK') && M.g.o === 0) rr[x.p.id] += 0.5;
   applyMatchToPlayers(Lu, M.g.u, M.g.o, ev, mySide, rr, f.cup);
   applyMatchToPlayers(Lo, M.g.o, M.g.u, ev, opSide, rr, f.cup);
+  const tagRep = () => {
+    const msg = S.inbox[0];
+    msg.body += matchVoice(Lu,M.ev);
+    if (REP) msg.data = { ...(msg.data || {}), rep: REP.id };
+  };
   // our suspensions: one match served (not the match they were handed out in)
   for (const p of clubPlayers(u.club)) if (p.ban && p.banM !== M.no) p.ban--;
   S.mno = (S.mno || 0) + 1;

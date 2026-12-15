@@ -444,13 +444,13 @@ function youthVerdict(p) {
 function signYouth(id) {
   const u = U(), I = u.intake; if (!I) return false;
   const p = I.ps.find(x => x.id === id); if (!p || I.signed.includes(id) || I.signed.length >= I.places) return false;
-  p.club = u.club; p.contract = 3; S.players[p.id] = p; u.known[p.id] = 100; I.signed.push(id);
+  p.club = u.club; p.academyClub = u.club; p.contract = 3; S.players[p.id] = p; u.known[p.id] = 100; I.signed.push(id);
   return true;
 }
 function unsignYouth(id) {
   const u = U(), I = u.intake; if (!I || !I.signed.includes(id)) return false;
   const p = S.players[id]; if (p && p.apps) return false;
-  delete S.players[id]; I.signed = I.signed.filter(x => x !== id); const q = I.ps.find(x => x.id === id); if (q) q.club = null;
+  delete S.players[id]; I.signed = I.signed.filter(x => x !== id); const q = I.ps.find(x => x.id === id); if (q) { q.club = null; delete q.academyClub; }
   return true;
 }
 /* pre-season is over: whoever wasn't signed leaves (some go on the free-agent list) */

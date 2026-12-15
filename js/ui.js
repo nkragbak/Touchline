@@ -181,6 +181,7 @@ function showPlayer(id, card) {
   modal(`<div class="pcard">
     <div class="phead"><span class="fc lgf">${face(p, 104)}<span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></span><div><h2>${esc(fullname(p))}</h2><p>${roleLong(p)} · ${p.age} år · ${c ? esc(c.name) : 'Klubløs'}${lo ? (ourLoan ? ' (lejet fra os)' : ` (lejet fra ${esc(clubById(lo.from).name)})`) : ''}${p.trait ? ` · <span title="${esc(TRAITS[p.trait])}">${TRAIT_N[p.trait]}</span>` : ''}</p></div><div class="big ov ${ovrCls(ovr(p))}">${rating}</div></div>
     ${p.trait ? `<p class="muted small">${esc(TRAIT_N[p.trait])}: ${esc(TRAITS[p.trait])}</p>` : ''}
+    ${mine ? storyPanel(p) : ''}
     <div class="pgrid"><div class="attrs">${attr}</div>
     <dl class="facts">
       <dt>Potentiale</dt><dd>${stars(potStars(p))}</dd>
@@ -189,7 +190,7 @@ function showPlayer(id, card) {
       <dt>Løn</dt><dd>${money(p.wage)}/uge${lo ? ` <small class="muted">(${ourLoan ? 'vi betaler ' + Math.round((1 - lo.pct) * 100) : 'vi betaler ' + Math.round(lo.pct * 100)} %)</small>` : ''}</dd>
       ${lo ? `<dt>Leje</dt><dd>${lo.apps} kampe${lo.gls ? ', ' + lo.gls + ' mål' : ''}${lo.apps ? ', snit ' + dec(lo.rsum / lo.apps) : ''} · til sæsonens afslutning</dd>` : ''}<dt>Kontrakt</dt><dd>${p.contract} sæson${p.contract === 1 ? '' : 'er'}</dd>
       <dt>Kondition</dt><dd>${Math.round(p.fit)} %</dd><dt>Moral</dt><dd>${Math.round(p.morale)} %</dd>
-      <dt>Sæson</dt><dd>${p.apps} kampe, ${p.gls} mål, ${p.ast} assists</dd><dt>Snitkarakter</dt><dd>${p.apps ? dec(p.rsum / p.apps, 2) : '–'}</dd>
+      <dt>Sæson</dt><dd>${p.apps} ${p.apps === 1 ? 'kamp' : 'kampe'}, ${p.gls} mål, ${p.ast} oplæg</dd><dt>Snitkarakter</dt><dd>${p.apps ? dec(p.rsum / p.apps, 2) : '–'}</dd>
       ${ours ? '' : `<dt>Spejdet</dt><dd>${bar(f.k, 100)} ${Math.round(f.k)} %</dd>`}
     </dl></div>
     ${historyPanel(p)}<p class="muted">${specialties(p).map(k=>SIGNATURES[k]).join('<br>')}</p><div class="row acts">${acts}</div></div>`);

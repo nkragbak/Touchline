@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Spillerstemmer og milepæle
+- js/career.js, js/game.js, js/recruitment.js, js/ui.js, js/match.js og index.html. Egne spillerkort får en replik og klubtal inkl. pokal via p.history. Det valgfrie felt p.academyClub sættes ved underskrift eller oprykning fra talentholdet. Ingen gæt om gamle spilleres oprindelse. Højst én reaktion i den eksisterende kampbesked ved akademidebut, første akademimål på førsteholdet, hattrick eller 100 kampe for klubben. Ingen nye opgaver eller bonusser. tools/check_career.py bestået i Chromium ved 1400×900 og 844×390 inklusive klubskifte og to samtidige milepæle. docs/personlighed/ viser et konstrueret debuteksempel. Claude bør også medtage taktikændringen fra 772aa2b ved næste udgivelse.
+
 ### 2026-12-15 · Codex · Visuel taktik på en lille bane
 - index.html og js/ui.js. tacticsSketch viser holdets form, preslinje og eksempler på afleveringer ved taktikvalgene. Korte danske forklaringer og kort animation, der respekterer reduceret bevægelse. Illustrationerne ændrer hverken roller, træk og slip eller kampmotoren. tools/check_career.py bestået ved 1400×900 og 844×390 inklusive seks formationer og uændret hold ved skift af taktik. Skærmbilleder i docs/taktik/. Claude skal opdatere index.html og js/ui.js efter 43e2d70. Afvent feedback.
 

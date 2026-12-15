@@ -169,6 +169,18 @@ def check(browser, url, width, height):
     nav("club")
     page.locator("summary", has_text="Talenthold").click()
     click("promoteKid")
+    assert "Fra akademiet" in page.locator(".playerVoice").inner_text()
+    run("""
+      const p={...P(U().xi[0]),academyClub:U().club,history:[]};
+      const lineup=[{p}], goals=[{s:'u',p:p.id}];
+      p.history.push({c:p.club,n:1,g:1,a:0});
+      if(!matchVoice(lineup,goals).includes('Mål i debuten')) throw Error('academy debut');
+      p.history.unshift({c:-1,n:100,g:22,a:8});
+      if(clubStory(p).games!==1 || clubStory(p).goals!==1) throw Error('other club');
+      p.history.push({c:p.club,n:99,g:2,a:4});
+      if(!storyPanel(p).includes('Klublegende') || !matchVoice(lineup,[]).includes('100 kampe')) throw Error('milestone');
+      if(matchVoice([{p:{...p,history:[],academyClub:undefined}}],[])) throw Error('false debut');
+    """)
     click("close")
     nav("staff")
     nav("rules")
@@ -240,6 +252,18 @@ def check(browser, url, width, height):
       if(!isMine(p)||p.sellTo!==6||!U().promises.length)throw Error('clause');
       const bal=clubById(6).balance; transfer(p,7,50000);
       if(clubById(6).balance-bal!==10000)throw Error('sell-on payment');
+    """)
+    run("""
+      genWorld('dk'); startCareer(1,'Test'); closeIntake(); S.week=1;
+      startMatch(nextFix()); clearTimeout(MT);
+      const [vet,kid]=M.on.u.map(x=>P(x.id));
+      vet.history=[{c:vet.club,s:0,n:99,g:0,a:0,b:0,w:1}];
+      kid.academyClub=kid.club;
+      M.g.u=1; M.ev=[{s:'u',p:kid.id,min:78}];
+      finishMatch();
+      const msg=S.inbox.find(m=>m.type==='result');
+      if(!msg?.body.includes('100 kampe for klubben') || msg.body.includes('Mål i debuten') ||
+        msg.data?.rep == null || !U().reps.some(r=>r.id===msg.data.rep)) throw Error('result milestone or report link');
     """)
     page.close()
     assert not errors, errors

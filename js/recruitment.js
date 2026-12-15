@@ -112,7 +112,7 @@ Object.assign(ACT,{
   promoteKid:d=>{
     const c=myClub(),p=c.prospects?.find(p=>p.id===+d.id);
     if(!p || !S.week)return toast('Du kan hente talentet fra første spilleuge.');
-    c.prospects=c.prospects.filter(x=>x!==p);p.club=c.id;p.contract=3;
+    c.prospects=c.prospects.filter(x=>x!==p);p.club=c.id;p.academyClub=c.id;p.contract=3;
     S.players[p.id]=p;U().known[p.id]=100;manager().kids++;
     save();renderView();showPlayer(p.id);
   }
