@@ -1082,7 +1082,13 @@ const ACT = {
     toast(back ? `${pname(p)} er kaldt hjem fra ${at.short}.` : `${pname(p)} vender tilbage til ${at.short}.`); renderHub(); },
   bid: d => bidDialog(+d.id), submitbid: d => submitBid(+d.id), submitwage: d => submitWage(+d.id, +d.fee),
   sel: d => { const id = tacGet(d.k); if (id != null && P(id)) showPlayer(id); else toast('Træk en spiller hertil for at sætte ham ind.'); },
-  autopick: () => { autoPick(); SEL = null; renderView(); },
+  autopick: () => {
+    const u = U(), before = u.xi.concat(u.bench);
+    autoPick(); SEL = null; save(); renderView();
+    const after = u.xi.concat(u.bench);
+    toast(before.length === after.length && after.every((id,i)=>before[i]===id)
+      ? 'Jeg holder fast i holdet.' : 'Holdet er valgt efter position, side, kondition og moral.');
+  },
   tac: d => { U().tac[d.k] = +d.v; renderView(); },
   csel: d => { CSEL = CSEL === d.k ? null : d.k; CK = null; renderView(); },
   cattr: d => { CK = d.v; renderView(); },

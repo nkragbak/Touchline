@@ -83,9 +83,10 @@ Object.assign(ACT,{
 function advicePanel(o, lineup, opponents) {
   const key=planAdvice(o), plan=PLANS[key];
   const next={...lineup,tac:{...lineup.tac,...PLAN_TAC[key]}};
-  const edge=matchups(next,muOpp(next,opponents)).find(x=>x.s==='u');
+  const relevant = { press:['press'], wide:['flank','air'], counter:['pace'] };
+  const edge=matchups(next,muOpp(next,opponents)).find(x=>x.s==='u' && relevant[key]?.includes(x.k));
   const star=key==='mark' && dangerMan(o.id);
-  const reason=star ? 'Hold øje med '+fullname(star)+'.' : edge ? 'Vi har '+edge.why+'.' : '';
+  const reason=star ? fullname(star)+' har '+star.a.sho+' i afslutning. Mandsopdækning sænker deres angreb med 3,5 % og vores midtbane med 1,5 %.' : edge ? 'Vi har '+edge.why+'.' : '';
   return `<p><b>${esc(plan.n)}</b> · ${esc(reason)} ${esc(plan.d)}</p>
     <div class="row"><button class="btn go" data-act="plan" data-k="${key}">Brug anbefalingen</button><button class="btn" data-act="nav" data-v="tactics">Se taktik</button></div>`;
 }

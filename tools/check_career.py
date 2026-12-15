@@ -34,6 +34,30 @@ def check(browser, url, width, height):
 
     run("HM.off=true; G3.off=true")
     click("begin")
+    nav("tactics")
+    click("autopick")
+    team = run("return U().xi.concat(U().bench)")
+    for _ in range(5):
+        click("autopick")
+        assert run("return U().xi.concat(U().bench)") == team
+    run("""
+      const players=clubPlayers(U().club);
+      for(const f in FORMATIONS){
+        const a=bestXI(players,f), b=bestXI(players.slice().reverse(),f);
+        if(JSON.stringify(a)!==JSON.stringify(b)) throw Error('unstable XI');
+        const ids=a.xi.concat(a.bench);
+        if(ids.includes(null)||new Set(ids).size!==ids.length) throw Error('invalid XI');
+        const short=bestXI(players.slice(0,8),f);
+        if(short.xi.filter(Boolean).length!==8) throw Error('short squad');
+      }
+      P(U().xi[2]).inj=2;
+    """)
+    click("autopick")
+    assert team[2] not in run("return U().xi.concat(U().bench)")
+    run(f"P({team[2]}).inj=0")
+    click("autopick")
+    assert run("return U().xi.concat(U().bench)") == team
+    nav("home")
     click("duties")
     click("duty")
     click("close")

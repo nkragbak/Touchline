@@ -122,21 +122,45 @@ function startCareer(clubId, name, switching=false) {
 function available(p) { return p && !p.inj && !p.ban; }
 function bestXI(players, formation) {
   const slots = FORMATIONS[formation];
-  const pool = players.filter(available);
-  const used = new Set(), xi = new Array(11).fill(null);
-  const order = [0, ...shuffle([...Array(10).keys()].map(i => i + 1)).sort((a, b) => POS.indexOf(slots[b][0]) - POS.indexOf(slots[a][0]))];
-  for (const i of order) {
-    const pos = slots[i][0], sd = slotSide(slots[i][1]);
-    let best = null, bv = -1;
-    for (const p of pool) {
-      if (used.has(p.id)) continue;
-      // a club that borrowed one of our players agreed to play him: a small nudge in his favour
-      const v = ovrAs(p, pos, sd) * (0.6 + 0.4 * p.fit / 100) * (p.loan && p.loan.from === S.u?.club && p.loan.role === 'starter' ? 1.06 : 1);
-      if (v > bv) { bv = v; best = p; }
-    }
-    if (best) { used.add(best.id); xi[i] = best.id; }
+  // Hungarian assignment: maximise the entire XI, so a versatile player can
+  // cover the position with the weakest alternative. Stable IDs break ties.
+  const pool = players.filter(available).sort((a,b) => a.id - b.id);
+  const n = slots.length, m = Math.max(n, pool.length);
+  const cost = slots.map(([pos,x]) => {
+    const side = slotSide(x);
+    return pool.map(p => {
+      const promised = p.loan && p.loan.from === S.u?.club && p.loan.role === 'starter';
+      return -effective(p,pos,p.fit,p.morale,side) * (promised ? 1.06 : 1);
+    });
+  });
+  // Column zero is the root of each search. Extra columns are empty places.
+  const row = new Int32Array(m+1), prev = new Int32Array(m+1);
+  const u = new Float64Array(n+1), v = new Float64Array(m+1);
+  const dist = new Float64Array(m+1), seen = new Uint8Array(m+1);
+  for (let i=1; i<=n; i++) {
+    row[0] = i;
+    dist.fill(Infinity); seen.fill(0);
+    let col = 0;
+    do {
+      seen[col] = 1;
+      const r = row[col];
+      let delta = Infinity, next = 0;
+      for (let j=1; j<=m; j++) if (!seen[j]) {
+        const d = (cost[r-1][j-1] ?? 0) - u[r] - v[j];
+        if (d < dist[j]) { dist[j] = d; prev[j] = col; }
+        if (dist[j] < delta) { delta = dist[j]; next = j; }
+      }
+      for (let j=0; j<=m; j++) {
+        if (seen[j]) { u[row[j]] += delta; v[j] -= delta; }
+        else dist[j] -= delta;
+      }
+      col = next;
+    } while (row[col]);
+    while (col) { row[col] = row[prev[col]]; col = prev[col]; }
   }
-  const bench = pool.filter(p => !used.has(p.id)).sort((a, b) => ovr(b) - ovr(a));
+  const xi = Array(n).fill(null);
+  pool.forEach((p,j) => { if (row[j+1]) xi[row[j+1]-1] = p.id; });
+  const bench = pool.filter((p,j) => !row[j+1]).sort((a,b) => ovr(b)-ovr(a) || a.id-b.id);
   const bn = [];
   const gk = bench.find(p => p.pos === 'GK'); if (gk) bn.push(gk.id);
   for (const p of bench) if (bn.length < 7 && !bn.includes(p.id)) bn.push(p.id);

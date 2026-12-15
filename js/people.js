@@ -74,7 +74,7 @@ function planMods(k) {
 function planValue(k, o) {
   const m = planMods(k), Uu = clubLineup(U().club), O = clubLineup(o.id);
   const U2 = { ...Uu, tac: { ...Uu.tac, ...(PLAN_TAC[k] || {}) } };
-  return (m.u.att / m.o.def + m.u.mid / m.o.mid + m.u.def / m.o.att) - 3 + muNet(matchups(U2, muOpp(U2, O))) + (k === 'mark' ? 0.01 : 0);
+  return (m.u.att / m.o.def + m.u.mid / m.o.mid + m.u.def / m.o.att) - 3 + muNet(matchups(U2, muOpp(U2, O)));
 }
 function staffStyle(s) {
   return [
@@ -85,10 +85,15 @@ function staffStyle(s) {
   ][s.id%4];
 }
 function planAdvice(o) {
-  const r = U().staff.assistant.r;
-  // The estimate stays stable for the week. Small margins matter more than clear advantages.
-  const estimate=(k,i)=>planValue(k,o)+(staffStyle(U().staff.assistant).plan === k ? 0.006 : 0)+(20-r)*.003*Math.sin(o.id*31+S.week*17+S.season+i*9);
-  return Object.keys(PLANS).filter(k=>k!=='none').map((k,i)=>[k,estimate(k,i)]).sort((a,b)=>b[1]-a[1])[0][0];
+  const assistant = U().staff.assistant, preferred = staffStyle(assistant).plan;
+  // A less experienced assistant distinguishes fewer small differences.
+  // Never advise losing ground compared with keeping the current tactics.
+  const baseline = planValue('none', o);
+  const plans = Object.keys(PLANS).map(k => ({ k, gain: planValue(k,o) - baseline }))
+    .filter(x => x.gain > 0.0001).sort((a,b) => b.gain - a.gain);
+  if (!plans.length) return 'none';
+  const close = plans.find(x => x.k === preferred && plans[0].gain-x.gain <= (20-assistant.r)*0.001);
+  return (close || plans[0]).k;
 }
 function curPlan(fx) { const u = U(), p = u.plan; return p && p.s === S.season && p.wk === S.week && p.fx === fixKey(fx) ? p : null; }
 const fixKey = fx => (fx ? `${fx.h}-${fx.a}-${fx.cup ? 'c' + fx.rd : 'l'}` : '');
