@@ -185,9 +185,12 @@ function grassMat() {
       diffuseColor.rgb *= mix(vec3(1.0), gd * 1.6, 0.6);
       // weather: a dusting of snow that lies thickest between the blades; rain darkens the turf
       // the lines are swept and painted blue, as at a real snow match
-      float sn = gSnow * (1.0 - ln) * clamp(0.4 + (gd.g - 0.45) * 1.6 + (texture2D(gDet, vMapUv * vec2(7.0, 9.3)).g - 0.5), 0.0, 0.62);
-      diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - gWet * 0.14), vec3(0.84, 0.87, 0.9), sn);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.3, 0.85), ln * gSnow);`).replace('void main() {', 'uniform sampler2D gDet;\nuniform float gSnow;\nuniform float gWet;\nvoid main() {');
+      float patchiness = texture2D(gDet, vMapUv * vec2(5.0, 6.7)).g;
+      float cover = clamp(0.39 + (gd.g - 0.63) * 0.85 + (patchiness - 0.63) * 1.15, 0.08, 0.72);
+      float sn = gSnow * (1.0 - ln) * cover;
+      float wet = gWet * (1.0 - ln) * clamp(0.17 + (patchiness - 0.63) * 0.38, 0.05, 0.32);
+      diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - wet), vec3(0.84, 0.87, 0.9), sn);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.18, 0.65), ln * gSnow);`).replace('void main() {', 'uniform sampler2D gDet;\nuniform float gSnow;\nuniform float gWet;\nvoid main() {');
   };
   return m;
 }
@@ -248,44 +251,73 @@ function g3Weather(k) {
   G3.lampM.emissive.set(w.lamps ? '#ffffff' : w.glow ? '#efe9d2' : '#d9d4b8');
   G3.ball.material = g3BallMat(!!w.snow);
   // rain as falling streaks, snow as drifting flakes: one instanced quad each, kept in a box in front of the camera
-  if (G3.fall) { S.remove(G3.fall); G3.fall.dispose(); G3.fall = null; }
+  if (G3.fall) {
+    const old = G3.fall;
+    S.remove(old); old.dispose(); old.geometry.dispose(); old.material.dispose();
+    G3.fall = null;
+  }
   if (w.wet || w.snow) {
-    const rain = !w.snow, n = rain ? (w.wet > 0.8 ? 6500 : 4200) : 4000, seed = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) { seed[i * 4] = g3Rand(); seed[i * 4 + 1] = g3Rand(); seed[i * 4 + 2] = g3Rand(); seed[i * 4 + 3] = 0.75 + g3Rand() * 0.5; }
-    const mat = rain ? new THREE.MeshBasicMaterial({ color: '#dfe6ee', transparent: true, opacity: w.wet > 0.8 ? 0.36 : 0.3, depthWrite: false, side: THREE.DoubleSide })
-      : new THREE.MeshBasicMaterial({ map: G3.flakeT || (G3.flakeT = texFlake()), color: '#ffffff', transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    G3.fall = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, n);
-    G3.fall.frustumCulled = false; G3.fall.renderOrder = 3; G3.fall.userData = { n, rain, seed, t: 0, wind: w.wet > 0.8 ? 3.2 : 1.2 }; S.add(G3.fall);
+    const rain = !w.snow, storm = w.wet > 0.8;
+    const n = rain ? (storm ? 6500 : 4200) : 4000;
+    const mat = new THREE.MeshBasicMaterial({
+      map: rain ? null : (G3.flakeT || (G3.flakeT = texFlake())),
+      color: rain ? '#dceafd' : '#ffffff', transparent: true, depthWrite: false,
+      opacity: rain ? (storm ? 0.55 : 0.43) : 0.94, side: THREE.DoubleSide
+    });
+    mat.forceSinglePass = true;
+    const fall = G3.fall = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, n);
+    // The last column holds four static random values instead of a per-frame transform.
+    const data = fall.instanceMatrix.array;
+    for (let i = 12; i < data.length; i += 16) {
+      data[i] = g3Rand(); data[i + 1] = g3Rand(); data[i + 2] = g3Rand(); data[i + 3] = 0.75 + g3Rand() * 0.5;
+    }
+    const u = fall.userData = { t: 0, weather: { value: new THREE.Vector3() }, wind: storm ? 4.8 : rain ? 1.65 : 0.65 };
+    mat.customProgramCacheKey = () => rain ? 'weather-rain' : 'weather-snow';
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.weather = u.weather;
+      sh.uniforms.wind = { value: u.wind };
+      sh.vertexShader = 'uniform vec3 weather; uniform float wind; varying float visibility;\n' +
+        sh.vertexShader.replace('#include <project_vertex>', `
+          vec4 seed = instanceMatrix[3];
+          float t = weather.x;
+          float speed = seed.w * ${rain ? '17.0' : '1.45'};
+          float gust = sin(t * .93 + seed.z * 1.7);
+          vec2 offset = seed.xz * vec2(997.,991.);
+          offset.x += wind * (t + .42 * gust);
+          ${rain ? '' : `
+            float drift = t * (1.1 + seed.x) + 32. * seed.y;
+            offset += vec2(.45 * sin(drift), .32 * cos(drift * .8));
+          `}
+          vec2 ground = weather.yz + mod(offset - weather.yz + 30., 60.) - 30.;
+          float base = max(0., cameraPosition.y - 22.);
+          float height = base + mod(seed.y * 34. - t * speed - base, 34.);
+          vec4 mvPosition = viewMatrix * vec4(ground.x, height, ground.y, 1.);
+          float depth = -mvPosition.z;
+          visibility = smoothstep(1.5, 5., depth) * (1. - smoothstep(36., 56., depth));
+          ${rain ? `
+            vec3 velocity = vec3(wind * (1. + .39 * cos(t * .93 + seed.z * 1.7)), -speed, 0.);
+            vec2 streak = (mat3(viewMatrix) * velocity).xy * (.018 + .014 * seed.x);
+            vec2 width = vec2(-streak.y, streak.x) / max(length(streak), .01);
+            mvPosition.xy += position.y * streak + position.x * width * (.014 + seed.y * .017);
+            visibility *= smoothstep(0., .24, height);
+          ` : `
+            mvPosition.xy += position.xy * (.085 + .17 * seed.x * seed.x);
+            visibility *= (.58 + .42 * seed.z) * smoothstep(0., .12, height);
+          `}
+          gl_Position = projectionMatrix * mvPosition;`);
+      sh.fragmentShader = 'varying float visibility;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+        '#include <color_fragment>\n diffuseColor.a *= visibility;');
+    };
+    fall.frustumCulled = false; fall.renderOrder = 3; S.add(fall);
   }
 }
-/* move the rain or snow: each drop falls through a 60 m box that sits in front of the camera, wrapping round.
-   Rain streaks turn about the vertical to face the camera; flakes face it fully. Also turns the lamp glows. */
 function g3StepWeather(dt) {
-  const cam = G3.cam, e = cam.matrixWorld.elements;
+  const cam = G3.cam;
   if (G3.glows && G3.glows[0].visible) for (const g of G3.glows) g.quaternion.copy(cam.quaternion);
-  const F = G3.fall; if (!F) return;
-  const u = F.userData, d = G3.v.set(0, 0, -1).applyQuaternion(cam.quaternion);
+  if (!G3.fall) return;
+  const u = G3.fall.userData, d = G3.v.set(0, 0, -1).applyQuaternion(cam.quaternion);
   u.t += dt;
-  const B = 60, H_ = 34, cx_ = cam.position.x + d.x * 26, cz = cam.position.z + d.z * 26, cy = Math.max(cam.position.y, 8) - 6;
-  const m = F.instanceMatrix.array, sd = u.seed, t = u.t;
-  const vy = u.rain ? 17 : 1.3, wx = u.rain ? u.wind : 0.6;
-  const yaw = Math.atan2(cam.position.x - cx_, cam.position.z - cz), cs = Math.cos(yaw), sn = Math.sin(yaw);
-  const wrap = (v, c, s_) => c + ((((v - c) / s_ + 0.5) % 1) + 1) % 1 * s_ - s_ / 2;
-  for (let i = 0; i < u.n; i++) {
-    const sp = sd[i * 4 + 3];
-    let y = (sd[i * 4 + 1] * H_ - t * vy * sp) % H_; if (y < 0) y += H_;
-    const sway = u.rain ? 0 : Math.sin(t * 0.9 + i) * 0.6;
-    const x = wrap(sd[i * 4] * 997 + wx * t * sp + sway, cx_, B), z = wrap(sd[i * 4 + 2] * 991 + sway * 0.5, cz, B), yy = cy - 4 + y, o = i * 16;
-    if (u.rain) {
-      const W = 0.016, L = 0.6 * sp, sh = -wx * 0.05;
-      m[o] = cs * W; m[o + 1] = 0; m[o + 2] = -sn * W; m[o + 4] = sh * cs * L; m[o + 5] = L; m[o + 6] = -sh * sn * L; m[o + 8] = sn; m[o + 9] = 0; m[o + 10] = cs;
-    } else {
-      const S_ = 0.16 + sd[i * 4 + 2] * 0.14;
-      m[o] = e[0] * S_; m[o + 1] = e[1] * S_; m[o + 2] = e[2] * S_; m[o + 4] = e[4] * S_; m[o + 5] = e[5] * S_; m[o + 6] = e[6] * S_; m[o + 8] = e[8]; m[o + 9] = e[9]; m[o + 10] = e[10];
-    }
-    m[o + 3] = 0; m[o + 7] = 0; m[o + 11] = 0; m[o + 12] = x; m[o + 13] = yy; m[o + 14] = z; m[o + 15] = 1;
-  }
-  F.instanceMatrix.needsUpdate = true;
+  u.weather.value.set(u.t, cam.position.x + d.x * 26, cam.position.z + d.z * 26);
 }
 /* the ball's skin laid out for a sphere's u/v (see ballSkin in hl.js), plus a bump map that sinks the seams */
 function texBall(snow) {

@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Regn, storm og sne i 3D
+- js/hl3d.js og docs/vejr/. g3Weather gemmer faste startdata i instanceMatrix og flytter nedbøren i vertex-shaderen. Vindstød, varierende fnug, ujævnt snedække og tydeligere linjer. g3StepWeather opdaterer tid og kameracentrum. Ingen ændring af kampfysik. node --check og tools/check_career.py bestået. Chromium med 22 spillere i regn og sne samt video med alle tre vejrtyper. Isolerede JavaScript-tider i docs/vejr/. Samlet FPS, RAM og GPU-tid ikke målt. Sidste planlagte grafikbatch, afvent brugerens vurdering.
+
 ### 2026-12-15 · Codex · Hjemme- og udeafsnit reagerer på mål
 - js/hl3d.js, js/hl.js og docs/jubel/. g3StepCrowd bruger M.home og H.opp samt replay.arrive i begge typer genudsendelser. Tre ekstra byte pr. tilskuer til variation og afsnit. node --check og tools/check_career.py bestået. Testet i Chromium ved 1400×900 og 844×390 og med alle fire kombinationer af hjemmehold og målscorer. Samme antal tegnekald og trekanter i tribunetesten. FPS og samlet RAM ikke målt. Afvent vurdering før vejreffekterne.
 
