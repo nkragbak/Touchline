@@ -73,7 +73,6 @@ def check(browser, url, width, height):
           if(H.ents.length!==6) throw Error('three vs two');
           const d=H.ents.find(e=>e.side==='d'&&!e.gk);
           Object.assign(d,{x:34,y:20,vx:0,vy:0});
-          H.tried.add(d.id);
           H.kick={to:H.ents.find(e=>e.side==='a')};
           Object.assign(H.ball,{owner:null,x:33.5,y:20,z:3,vx:30});
           ballStep(1/30);

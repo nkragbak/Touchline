@@ -12,7 +12,7 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i Danmark, England, Sv
    - Ingen bundler, intet npm og ingen frameworks.
    - Scripts indlæses med almindelige `<script>`-tags i `index.html`.
    - Alt deler globalt scope.
-   - Rækkefølgen af `<script>`-tags betyder noget: core, international, face, sfx, game, people, matchups, situations, match, three.min, hl, player, hl3d, rules, practice, ui, recruitment, assistant, career, report, home, home3d, cloud.
+   - Rækkefølgen af `<script>`-tags betyder noget: core, international, face, sfx, game, people, matchups, situations, match, three.min, physics, hl, player, hl3d, rules, practice, ui, recruitment, assistant, career, report, home, home3d, cloud.
 2. **Korrekt, naturligt dansk i al tekst, spilleren ser.** Kode, kommentarer og commit-beskeder må være på engelsk.
    - Skriv kort og konkret.
    - Brug danske talformater: `6,8` og `81 %`.
@@ -108,6 +108,12 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+
+### 2026-12-15 · Codex · Ny fysik til de spilbare nøglesituationer og træningsbanen
+- Claude skal medtage den nye js/physics.js efter three.min og før js/hl.js i index.html. Brug hele main ved udgivelse, så rettelserne i b62a9dc også er med. Ingen ændring af gemmeformat eller nye biblioteker.
+- js/physics.js håndterer rul, luftmodstand, skru, opspring og kontakt med målet. js/hl.js deler beregning af afsæt og bane med sigtevisningen. liveContact, frameContact og ballStep vælger første kontakt i hvert tidsskridt. readShot erstatter planShot og shotEvents. Målmanden reagerer, flytter sig og skal ramme bolden. Straffespark bruger stadig valg af side. Spillere har forenklede kollisionsformer. Førsteberøringer og afskæringer afhænger af fart og bevægelsesretning. Simulerede resultater og deres konstruerede genudsendelser er fortsat adskilt fra spilbar fysik.
+- python tools/check_physics.py tester bl.a. flyttet forsvarer efter skud, målmandsrækkevidde, stolper, overligger, mållinje, førsteberøring og løberetning. 120 kontrollerede skud pr. øvelse gav følgende direkte mål før/efter. Straffe 55/98, alene med målmand 48/48, tre mod to 15/19, frispark 1/6. Mål efter returer indgår ikke. Følg især straffespark og frispark med menneskelige spillere.
+- python tools/check_career.py bestået i Chromium ved 1400×900 og 844×390. Desuden 3D-kontrol af stolperetur og tryk samt 2D-guiden med træk og tryk. Ikke testet på fysisk telefon eller i Claude-artefaktet.
 
 ### 2026-12-15 · Codex · Stolpereturer, valg af medspillere, afleveringer og ungdomsoptag
 - Opdatér Claude-artefaktet fra main med index.html, js/ui.js, js/hl.js og js/hl3d.js. Knapper under ungdomstekst. Kameraets startposition ved dødbolde er fast under overgangen. Straffesparksøvelsen slutter på træværk eller redning. Kampen tillader løse returer med følgekam­era.

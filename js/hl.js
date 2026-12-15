@@ -8,8 +8,6 @@
    Holding a finger or mouse button down slows time while you aim. While a pass is in
    the air you can line up a first-time finish or pass for whoever receives it.
    World units are metres: x across (0-68), y from the goal line (0) back towards halfway, z up. */
-const G = 9.81, GL = 34 - 3.66, GR = 34 + 3.66, BAR = 2.44;
-let FRIC = 4.2; // rolling friction; startHL sets it from the weather (wet turf lets the ball run, snow holds it)
 const FOCAL = 480, HOR = 62;
 let H = null, HRAF = 0;
 const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
@@ -27,7 +25,7 @@ function startHL(A, D, kind, scene) {
   const out = M.on.u.filter(x => x.pos !== 'GK'), oo = M.on.o.filter(x => x.pos !== 'GK');
   if (out.length < 3 || oo.length < 3) { M.phase = 'run'; return autoChance('u', A, D); }
   kind = kind || (rnd() < 0.1 ? 'fk' : rnd() < 0.13 ? 'corner' : 'open');
-  H = { kind, A, D, t: 0, ents: [], ball: { x: 34, y: 30, z: 0, vx: 0, vy: 0, vz: 0, curl: 0, owner: null }, wait: kind !== 'open', ptr: null, hover: null, queued: null, kick: null, shot: null, over: false, overReal: 0, res: null, cam: { x: 34, y: 45, h: 8.5 }, tried: new Set(), tackleCD: 1, ignore: null, ignoreT: 0, lastPasser: null, recv: null, dribT: null, slow: 0, limit: 9, markT: 0, note: '' };
+  H = { kind, A, D, t: 0, ents: [], ball: { x: 34, y: 30, z: 0, vx: 0, vy: 0, vz: 0, curl: 0, owner: null }, wait: kind !== 'open', ptr: null, hover: null, queued: null, kick: null, shot: null, over: false, overReal: 0, res: null, cam: { x: 34, y: 45, h: 8.5 }, tackleCD: 1, ignore: null, ignoreT: 0, lastPasser: null, recv: null, dribT: null, slow: 0, limit: 9, markT: 0, note: '' };
   { const w = weatherNow(); FRIC = w.wet === 2 ? 3.1 : w.wet ? 3.5 : w.snow ? 5.4 : 4.2; }
   MO = { type: 'hl' };
   { const pw = document.getElementById('pw'); if (pw) pw.classList.remove('live'); }
@@ -217,8 +215,7 @@ function hlUpdate(dt) {
   ballStep(dt);
   if (H) record(dt);
   if (!H || H.over) return;
-  if (H.shot) shotEvents();
-  else contacts();
+  if (!H.shot) contacts();
   if (!H || H.over) return;
   tackles(dt);
   if (H && !H.over && H.t > H.limit) end('closed');
@@ -233,7 +230,6 @@ function record(dt) {
 
 /* ---------- AI ---------- */
 function offsideLine() { const ys = H.ents.filter(e => e.side === 'd').map(e => e.y).sort((a, b) => a - b); return Math.min(ys[1] ?? ys[0] ?? 0, H.ball.y); }
-function predictBall(t) { const b = H.ball; return { x: b.x + b.vx * t, y: b.y + b.vy * t }; }
 
 /* ---------- the players nobody controls ----------
    Each one re-reads the game a few times a second (sharper players sooner) and picks a job: hold the line, find a gap,
@@ -245,14 +241,32 @@ const reactOf = e => e.rt || (e.rt = clamp(0.36 - (e.p.a.tac + e.p.a.pac * 0.5) 
 function ballPath() {
   if (H.bpT === H.t) return H.bpath;
   const b = H.ball, q = { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, curl: b.curl }, out = [];
-  for (let i = 1; i <= 30; i++) { integrate(q, 0.1); out.push({ t: i * 0.1, x: q.x, y: q.y, z: q.z }); }
+  for (let i = 1; i <= 40; i++) {
+    integrate(q, 0.075);
+    if (beyondTouchline(q) || q.y < 0 || q.y > 105) break;
+    out.push({ t: i * 0.075, x: q.x, y: q.y, z: q.z });
+  }
+  if (!out.length) out.push({ t: 0, x: b.x, y: b.y, z: b.z });
   H.bpT = H.t; H.bpath = out; return out;
 }
 /* the earliest point on the ball's path this player can get to and play it (a header for anything up to 2.3 m) */
 function interceptFor(e, slack = 0) {
-  const P_ = ballPath(), top = e.gk ? 2.5 : 2.2, v = e.sp * 0.92, r = reactOf(e) * 0.5;
-  for (const q of P_) { if (q.z > top) continue; const need = r + Math.max(0, Math.hypot(q.x - e.x, q.y - e.y) - 0.8) / v; if (need <= q.t + slack) return { x: q.x, y: q.y, t: q.t, need }; }
-  const L = P_[P_.length - 1]; return { x: L.x, y: L.y, t: 99, need: r + Math.hypot(L.x - e.x, L.y - e.y) / v };
+  const path = ballPath(), top = e.gk ? 2.45 : 2.1, pace = e.sp * 0.95;
+  const delay = Math.max(0, (H.kick?.t0 ?? H.t-1) + reactOf(e)*(e.side==='d' ? 0.65 : 0.2) - H.t);
+  const reach = e.gk ? 0.97 : e.side === 'd' ? 0.7 : 0.85;
+  let need = 99;
+  for (const q of path) {
+    if (q.z > top) continue;
+    const dx = q.x-e.x, dy = q.y-e.y, dist = Math.hypot(dx,dy);
+    const along = clamp((e.vx*dx + e.vy*dy)/(dist || 1), -pace, pace);
+    const gap = Math.max(0,dist-reach-along*delay);
+    const accel = 9, ramp = (pace-along)/accel;
+    const run = (Math.sqrt(along*along+2*accel*gap)-along)/accel;
+    need = delay + (gap === 0 ? 0 : run <= ramp ? run : ramp + (gap-(pace+along)*ramp/2)/pace);
+    if (need <= q.t + slack) return { x:q.x, y:q.y, t:q.t, need };
+  }
+  const last = path[path.length-1];
+  return { x:last.x, y:last.y, t:99, need:Math.max(last.t,need) };
 }
 /* the shortest distance from point p to the segment a-b */
 function segDist(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1, t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / L2, 0, 1); return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t); }
@@ -283,7 +297,7 @@ const goalSide = (o, gap) => { const gx = 34 - o.x, gy = -o.y, n = Math.hypot(gx
 function aiTargets(dt = 0) {
   const b = H.ball, c = b.owner, ours = c && c.side === 'a';
   const att = H.ents.filter(e => e.side === 'a'), def = H.ents.filter(e => e.side === 'd' && !e.gk), gk = H.ents.find(e => e.gk);
-  const setPiece = H.kind === 'fk' || H.kind === 'corner' || H.kind === 'pen';
+  const setPiece = H.kind !== 'open' && !H.rebound && !H.passes;
   const passing = !c && H.kick && H.kick.t0 != null, setHold = setPiece && H.t < 0.6 && !H.kick;
   // something changed (a pass, a touch, a shot): everyone reacts after his own reaction time
   const key = (c ? c.id : '-') + '|' + (H.kick ? H.kick.t0 : '') + '|' + (H.shot ? 1 : 0);
@@ -368,10 +382,11 @@ function aiTargets(dt = 0) {
   }
 
   /* --- the keeper --- */
-  if (gk && !gk.dive) {
+  if (gk && H.shot && !H.over) readShot(gk);
+  else if (gk && !gk.dive) {
     if (thinks(gk) || !gk.job) {
       gk.job = 'angle';
-      if (H.kind === 'pen') gk.job = 'pen';
+      if (H.kind === 'pen' && !H.rebound) gk.job = 'pen';
       else if (!c && !H.shot) {
         const it = interceptFor(gk), firstAtt = Math.min(...att.map(a => interceptFor(a).need));
         if (it.t < 99 && it.y < 16 && Math.abs(it.x - 34) < 20 && (it.need < firstAtt - 0.1 || (H.kick && H.kick.lofted && it.y < 6.5))) gk.job = 'claim';
@@ -404,7 +419,7 @@ function aiTargets(dt = 0) {
     if (a === c) {
       let tx, ty;
       if (H.windup) { a.tx = a.x; a.ty = a.y; a.run = 0.3; continue; }
-      if (H.dribT) { tx = H.dribT.x; ty = H.dribT.y; if (d2(a, H.dribT) < 1) H.dribT = null; }
+      if (H.dribT) { tx = H.dribT.x; ty = H.dribT.y; if (d2(a, H.dribT) < (ty <= 0 ? 0.25 : 1)) H.dribT = null; }
       else { tx = 34 + (a.x - 34) * 0.75; ty = Math.max(5, a.y - 8); }
       const thr = def.filter(d => d.y < a.y + 1 && d2(d, a) < 4).sort((p, q) => d2(p, a) - d2(q, a))[0];
       if (thr && !H.dribT) tx = a.x + (a.x >= thr.x ? 1 : -1) * 4;
@@ -463,8 +478,12 @@ function aiTargets(dt = 0) {
   }
 }
 function moveEnt(e, dt) {
+  e.prevX = e.x; e.prevY = e.y;
+  if (e.gk) e.prevArm = e.dive ? e.dive.side*e.dive.k*0.32 : 0;
+  if (e.dive?.live && H.t > e.dive.t0 + 0.82) { e.dive = null; e.prevArm = 0; }
   if (e.dive) {
     const dv = e.dive;
+    e.vx = e.vy = 0;
     if (H.t >= dv.t0) { dv.k = clamp((H.t - dv.t0) / 0.35, 0, 1); const sp = dv.speed * dt; const dx = dv.tx - e.x; e.x += clamp(dx, -sp, sp); }
     return;
   }
@@ -557,47 +576,105 @@ function aiPass(c, pl, err = 0.012) {
   for (const e of H.ents) e.nt = Math.min(e.nt ?? 0, H.t + reactOf(e));
 }
 /* the ball for these moments: at the carrier's feet, or flying; returns who touched a loose ball, if anyone */
-// A touchline is crossed when the entire ball (radius 11 cm) has passed it.
-function beyondTouchline(b) { return b.x < -0.11 || b.x > 68.11; }
-
-// Test the whole pass step in each defender's moving frame. A failed reach
-// further from the ball never makes the defender's body transparent.
-function passBlock(x, y, z, b, dt) {
-  if (!H.kick || Math.min(z, b.z) > 2) return null;
-  let first = null, time = Infinity;
+// Sweep relative to the actual position before and after moveEnt. Hands
+// extend to the diving side only, and only after the keeper has reacted.
+function liveContact(x, y, z, b, dt) {
+  let hit = null;
   for (const e of H.all) {
-    if (e.side !== 'd') continue;
-    const rx = x - e.x + e.vx * dt, ry = y - e.y + e.vy * dt;
-    const dx = b.x - e.x - rx, dy = b.y - e.y - ry;
-    const length2 = dx*dx + dy*dy, dot = rx*dx + ry*dy;
-    const gap = rx*rx + ry*ry - 0.41**2;
-    const disc = dot*dot - length2*gap;
-    if (gap > 0 && (dot >= 0 || disc < 0)) continue;
-    const t = gap <= 0 ? 0 : (-dot - Math.sqrt(disc)) / length2;
-    if (t > 1 || t >= time || z + (b.z-z)*t > 2) continue;
-    first = e; time = t;
+    if (e.side !== 'd' && (!H.shot || e === H.shooter)) continue;
+    if (e === H.ignore && H.t < H.ignoreT) continue;
+    const dive = e.dive, k = dive?.k || 0;
+    const reach = e.gk ? 0.43 + k*0.20 : 0.41;
+    const arm = dive ? dive.side*k*0.32 : 0;
+    const x0 = (e.prevX ?? e.x-e.vx*dt) + (e.prevArm ?? arm), y0 = e.prevY ?? e.y-e.vy*dt;
+    const rx = x-x0, ry = y-y0;
+    const t = sweepDisc(rx,ry,b.x-e.x-arm-rx,b.y-e.y-ry,reach);
+    if (t > 1 || (hit && hit.t <= t)) continue;
+    const height = e.gk ? 1.94 + k*(dive?.high ? 0.55 : -0.84) : e.wall ? 2.22 : 1.9;
+    if (z + (b.z-z)*t > height) continue;
+    hit = { e, t, arm };
   }
-  if (first) {
-    b.x = x + (b.x-x)*time; b.y = y + (b.y-y)*time; b.z = z + (b.z-z)*time;
+  return hit;
+}
+
+function looseBall(e) {
+  if (H.kick?.from) { H.shooter = H.kick.from; H.assist = null; }
+  H.shot = H.kick = H.queued = null;
+  H.rebound = true; H.wallHold = false;
+  H.ignore = e; H.ignoreT = H.t + 0.24;
+  H.limit = Math.max(H.limit, H.t + 2.5); H.slow = 0.45;
+}
+function bodyImpact(hit) {
+  const b = H.ball, e = hit.e, shot = H.shot;
+  const speed = Math.hypot(b.vx-e.vx, b.vy-e.vy, b.vz);
+  if (!shot) {
     b.vx = b.vy = b.vz = b.curl = 0;
+    return end(e.gk ? 'claimed' : 'intercepted', e);
   }
-  return first;
+  if (e.gk) {
+    M.st.on.u++; H.onTarget = true; shot.log.out = 'saved';
+    const secure = speed < 17 + e.p.a.gk*0.47 && Math.abs(b.x-e.x) < 0.64;
+    if (secure || M.practice?.key === 'pen') {
+      b.vx = b.vy = b.vz = b.curl = 0;
+      return end('saved', e);
+    }
+    rate(e.id, 0.25);
+    if (G3.active) { g3Fx('save'); H.stop = 0.12; }
+    say(`${pname(e.p)} parerer… løs bold!`, 'key');
+  } else {
+    if (e.side === 'd') rate(e.id, 0.15);
+    say(`Skuddet rammer ${pname(e.p)}.`, 'quiet');
+  }
+  reflectBall(b, b.x-e.x-hit.arm, b.y-e.y, 0, e.gk ? 0.27 : 0.42, 0.56);
+  SFX.thud(); looseBall(e);
+}
+function frameImpact(hit) {
+  const b = H.ball;
+  reflectBall(b,hit.nx,hit.ny,hit.nz,0.68,0.88);
+  if (G3.active) g3Fx('wood');
+  SFX.thud(); SFX.roar(false);
+  const wood = hit.bar ? 'overliggeren' : 'stolpen';
+  say(`${H.shooter ? pname(H.shooter.p) : 'Bolden'} rammer ${wood}!`, 'key');
+  if (M.practice?.key === 'pen' && b.vy >= 0) {
+    end('miss'); H.banner = `På ${wood}!`; return;
+  }
+  looseBall(null);
+}
+
+// React to the ball as it is now. Once a keeper has launched he cannot
+// change direction in mid-air. A penalty guess is a direction, never a save.
+function readShot(gk) {
+  const s = H.shot, b = H.ball;
+  if (H.t < s.react || gk.dive || b.vy >= 0) return;
+  const t = clamp((b.y-gk.y)/-b.vy, 0, 1.25);
+  const px = b.x + b.vx*t + (b.curl || 0)*t*t*0.38;
+  const pz = b.z + b.vz*t - G*t*t/2;
+  const skill = gk.p.a.gk;
+  const dx = s.guess == null ? px-gk.x : s.guess*2.7;
+  if (t > 0.52) {
+    gk.tx = gk.x + clamp(dx,-0.75,0.75); gk.ty = gk.y; gk.run = 0.95;
+    return;
+  }
+  if (Math.abs(dx) < 0.36 && pz < 1.8) return;
+  const side = Math.sign(dx);
+  gk.dive = { t0: H.t, k: 0, side, tx: gk.x + side*clamp(Math.abs(dx)-0.25,0,1.9),
+    speed: (3.25 + skill*0.085)*dv('gk'), high: pz > 1.05, live: true };
 }
 function aiBallStep(dt, canWin) {
   const b = H.ball;
   if (b.owner) { const o = b.owner, sp = Math.hypot(o.vx, o.vy), ux = sp > 0.4 ? o.vx / sp : 0, uy = sp > 0.4 ? o.vy / sp : -1; b.x = o.x + ux * 0.6; b.y = o.y + uy * 0.6; b.z = 0; b.vx = o.vx; b.vy = o.vy; b.vz = 0; return beyondTouchline(b) ? { out: true } : null; }
   const x = b.x, y = b.y, z = b.z;
   integrate(b, dt);
-  const block = passBlock(x, y, z, b, dt);
+  const block = liveContact(x, y, z, b, dt);
   if (beyondTouchline(b) || b.y < -0.5 || b.y > 70) return { out: true };
-  if (block) return canWin ? { won: block } : { out: true };
+  if (block) return canWin ? { won: block.e } : { out: true };
   const to = H.kick && H.kick.to;
   for (const e of H.ents.slice().sort((p, q) => d2(p, b) - d2(q, b))) {
     const r = d2(e, b); if (r > 1.0) break;
     if (b.z > 2.2 || (e === H.ignore && H.t < H.ignoreT)) continue;
-    if (e.side === 'd') { if (canWin && !(H.tried || (H.tried = new Set())).has(e.id)) { H.tried.add(e.id); if (e.gk || rnd() < 0.42 + e.p.a.tac * 0.015) return { won: e }; } continue; }
+    if (e.side === 'd') continue; // already swept in liveContact
     if (to && e !== to && r > 0.6) continue;
-    b.owner = e; e.gotT = H.t; e.plan = null; e.nt = 0; H.kick = null; H.tried = null; return { got: e };
+    b.owner = e; e.gotT = H.t; e.plan = null; e.nt = 0; H.kick = null; return { got: e };
   }
   return null;
 }
@@ -616,11 +693,10 @@ function carryAcrossLine(c, x) {
   H.assist = H.recv?.id === c.id ? H.recv.from : null;
   H.shotInfo = { dist: Math.abs(x - 34), passes: H.passes || 0 };
   if (x <= GL || x >= GR) return end('out');
-  const keeper = H.ents.find(e => e.gk && Math.hypot(e.x - x, e.y) < 1.2);
-  const xg = keeper ? 0.8 : 0.99;
+  const xg = 0.99;
   M.st.shots.u++; M.st.on.u++; M.st.xg.u += xg; shotMo('u');
-  logShot('u', c.id, xg, H.shotInfo.dist, x - 34, false, keeper ? 'saved' : null);
-  end(keeper ? 'saved' : 'goal', keeper);
+  logShot('u', c.id, xg, H.shotInfo.dist, x - 34, false, null);
+  end('goal');
   H.res.carried = true;
 }
 function ballStep(dt) {
@@ -628,20 +704,43 @@ function ballStep(dt) {
   if (b.owner) {
     const o = b.owner, sp = Math.hypot(o.vx, o.vy);
     const ux = sp > 0.4 ? o.vx / sp : 0, uy = sp > 0.4 ? o.vy / sp : -1;
-    const x0 = b.x, y0 = b.y;
-    if (!H.wait) { b.x = o.x + ux * 0.6; b.y = o.y + uy * 0.6; }
-    b.z = 0; b.vx = o.vx; b.vy = o.vy; b.vz = 0;
-    if (!H.over && beyondTouchline(b)) return end('out');
-    if (!H.over && !H.wait && o.side === 'a' && y0 > 0 && b.y <= 0)
-      carryAcrossLine(o, x0 + (b.x - x0) * y0 / (y0 - b.y));
+    const x0 = b.x, y0 = b.y, z0 = b.z;
+    if (H.wait || (H.windup && H.setPieceOrigin && H.taker === o && !H.passes && !H.rebound)) return;
+    // Keep the ball within a stride, but give a turn or first touch time to settle.
+    const lead = 0.58 + Math.min(0.26,sp*0.035);
+    const dx = o.x + ux*lead - b.x, dy = o.y + uy*lead - b.y;
+    const blend = Math.min(1, (sp + 5 + o.p.a.dri*0.24)*dt/(Math.hypot(dx,dy) || 1));
+    b.x += dx*blend; b.y += dy*blend;
+    b.z = Math.max(0,b.z-6*dt); b.vx = (b.x-x0)/dt; b.vy = (b.y-y0)/dt; b.vz = 0;
+    if (H.over) return;
+    if (beyondTouchline(b)) return end('out');
+    const wood = frameContact(x0,y0,z0,b), hit = liveContact(x0,y0,z0,b,dt);
+    if (wood && (!hit || wood.t <= hit.t)) {
+      atImpact(b,x0,y0,z0,wood.t); b.owner = H.carrier = H.dribT = null;
+      H.shooter = o; return frameImpact(wood);
+    }
+    if (hit) {
+      atImpact(b,x0,y0,z0,hit.t);
+      return end(hit.e.gk ? 'claimed' : 'tackled', hit.e);
+    }
+    if (o.side === 'a' && y0 > -BALL_RADIUS && b.y <= -BALL_RADIUS)
+      carryAcrossLine(o, x0 + (b.x-x0)*(y0+BALL_RADIUS)/(y0-b.y));
     return;
   }
   const x = b.x, y = b.y, z = b.z;
   integrate(b, dt);
   if (!H.over) {
-    const block = passBlock(x, y, z, b, dt);
-    if (beyondTouchline(b)) return end('out');
-    if (block) return end(block.gk ? 'claimed' : 'intercepted', block);
+    const hit = liveContact(x,y,z,b,dt), wood = frameContact(x,y,z,b);
+    const line = b.y <= -BALL_RADIUS && y > -BALL_RADIUS ? (y+BALL_RADIUS)/(y-b.y) : Infinity;
+    const side = beyondTouchline(b) ? ((b.x < 0 ? -BALL_RADIUS : 68+BALL_RADIUS)-x)/(b.x-x) : Infinity;
+    const t = Math.min(hit?.t ?? Infinity, wood?.t ?? Infinity, line, side);
+    if (t <= 1) {
+      atImpact(b,x,y,z,t);
+      if (t === side) return end('out');
+      if (t === line) return crossLine();
+      if (t === wood?.t) return frameImpact(wood);
+      return bodyImpact(hit);
+    }
   }
   if (H.over && H.res && H.res.kind === 'goal' && b.y < 0.2) {
     const back = -1.9 + Math.min(b.z, BAR) * 0.2;
@@ -649,54 +748,24 @@ function ballStep(dt) {
     b.x = clamp(b.x, GL + 0.15, GR - 0.15); if (b.z > BAR - 0.12) { b.z = BAR - 0.12; b.vz = Math.min(0, b.vz); }
     return;
   }
-  if (!H.over && y > 0 && b.y <= 0) {
-    const t = y / (y - b.y);
-    b.x = x + (b.x-x)*t; b.z = z + (b.z-z)*t; b.y = 0;
-    crossLine();
-  }
-  if (!H || H.over) return;
-  if (b.y > 105.11 || b.y < -3) end(b.y < 0.5 ? 'miss' : 'out');
-}
-function integrate(b, dt) {
-  b.prevY = b.y;
-  if (b.curl) { const sp = Math.hypot(b.vx, b.vy) || 1; b.vx += -b.vy / sp * b.curl * dt; b.vy += b.vx / sp * b.curl * dt; b.curl *= Math.pow(0.55, dt); }
-  b.x += b.vx * dt; b.y += b.vy * dt;
-  if (b.z > 0 || b.vz > 0) {
-    b.vz -= G * dt; b.z += b.vz * dt;
-    if (b.z <= 0) { b.z = 0; if (b.vz < -2.5) { b.vz = -b.vz * 0.42; b.vx *= 0.78; b.vy *= 0.78; } else b.vz = 0; }
-  } else {
-    const sp = Math.hypot(b.vx, b.vy);
-    if (sp > 0) { const ns = Math.max(0, sp - FRIC * dt); b.vx *= ns / sp; b.vy *= ns / sp; }
-  }
+  if (!H.over && (b.y > 105.11 || b.y < -3)) end(b.y < 0 ? 'miss' : 'out');
 }
 function crossLine() {
-  const b = H.ball, x = b.x, z = b.z;
-  const inside = x > GL && x < GR && z < BAR;
-  const wood = !inside && z <= BAR + 0.14 && (Math.abs(x - GL) < 0.14 || Math.abs(x - GR) < 0.14 || (Math.abs(z - BAR) < 0.14 && x > GL - 0.1 && x < GR + 0.1));
-  if (wood) {
-    if (G3.active) g3Fx('wood'); SFX.thud(); SFX.roar(false);
-    say(`${H.shooter ? pname(H.shooter.p) + ' rammer' : 'Skuddet rammer'} ${Math.abs(z - BAR) < 0.14 ? 'overliggeren' : 'stolpen'}!`, 'key');
-    if (M.practice?.key === 'pen') {
-      b.vy = Math.abs(b.vy)*0.45; b.vx *= 0.3;
-      end('miss');
-      H.banner = Math.abs(z - BAR) < 0.14 ? 'På overliggeren!' : 'På stolpen!';
-      return;
-    }
-    H.rebound = true;
-    b.y = 0.1; b.vy = Math.abs(b.vy) * 0.45; b.vx = b.vx * 0.3 + rf(-4, 4); b.vz = Math.abs(b.vz) * 0.3 + rf(0, 2);
-    H.shot = null; H.tried.clear(); H.kick = null; H.limit = Math.max(H.limit, H.t + 2.5); H.slow = 0.45;
-    return;
+  const b = H.ball;
+  if (b.x <= GL || b.x >= GR || b.z + BALL_RADIUS > BAR) return end('miss');
+  if (!H.shot && H.kick?.from) {
+    H.shooter = H.kick.from; H.assist = null;
+    M.st.shots.u++;
+    logShot('u', H.shooter.id, 0, H.shooter.y, H.shooter.x-34, false);
   }
-  if (!inside) return end('miss');
-  const gk = H.ents.find(e => e.gk);
-  if (!H.shot && gk && Math.abs(gk.x - x) < 1.2 && z < 2.2) return end('saved', gk);
+  if (!H.onTarget || H.kick) M.st.on.u++;
   end('goal');
 }
 
 /* ---------- kicks ---------- */
 function pressureOn(c) { return H.ents.some(d => d.side === 'd' && !d.gk && d2(d, c) < 2) ? 1 : 0; }
 function bend(b, curl, dist) {
-  if (!curl) return;
+  if (!curl) { b.curl = 0; return; }
   const v = Math.hypot(b.vx, b.vy) || 1, T = dist / v;
   const theta = Math.atan2(0.5 * Math.abs(curl) * T * T * 0.75, dist) * Math.sign(curl);
   const c = Math.cos(-theta), s = Math.sin(-theta), vx = b.vx, vy = b.vy;
@@ -710,17 +779,43 @@ function launch(from, T, lofted, curl, h, err, o = {}) {
   const b = H.ball;
   const d = Math.hypot(T.x - b.x, T.y - b.y);
   const tx = T.x + gauss() * d * err, ty = T.y + gauss() * d * err * 0.7;
-  const dd = Math.hypot(tx - b.x, ty - b.y) || 1, ux = (tx - b.x) / dd, uy = (ty - b.y) / dd;
-  if (lofted) { const tf = loftTf(dd, o.loft), v = dd / tf; b.vx = ux * v; b.vy = uy * v; b.vz = (h + 0.5 * G * tf * tf) / tf; b.z = 0.05; }
-  else { const v = groundV(dd, o.drive); b.vx = ux * v; b.vy = uy * v; b.vz = 0; b.z = 0; }
-  bend(b, curl, dd);
+  setPassVelocity(b, tx, ty, lofted, curl, h, o);
   return { x: tx, y: ty };
+}
+function setPassVelocity(b, tx, ty, lofted, curl, h, o) {
+  const d = Math.hypot(tx-b.x,ty-b.y) || 1;
+  const tf = loftTf(d,o.loft);
+  const speed = lofted ? flightDistance(d)/tf : groundV(d,o.drive);
+  b.vx = (tx-b.x)*speed/d; b.vy = (ty-b.y)*speed/d;
+  b.z = lofted ? 0.05 : 0;
+  b.vz = lofted ? (h-b.z)/tf + G*tf/2 : 0;
+  bend(b,curl,d);
+  return d;
+}
+// A lifted free kick trades speed for a higher arc. Both the dotted guide
+// and the real shot use the same release, with player error applied only once.
+function setShotVelocity(b, x, z, speed, curl, liftedFK) {
+  const d = Math.hypot(x-b.x,b.y) || 1;
+  if (liftedFK) {
+    const lift = clamp((z-0.65)/1.05,0,1);
+    speed -= lift*Math.max(0,speed-clamp(d/1.26,15,23));
+  }
+  const time = flightDistance(d)/speed;
+  b.z = Math.max(b.z,0.02);
+  b.vx = (x-b.x)*speed/d; b.vy = -b.y*speed/d;
+  b.vz = (z-b.z)/time + G*time/2;
+  bend(b,curl,d);
+}
+function shotPower(sho, finesse, ct, headerPower) {
+  return (headerPower || (finesse ? 18 + sho*0.3 : 25 + sho*0.4)) *
+    (ct ? 1 - Math.abs(ct.x)*0.12 - Math.max(0,-ct.y)*0.14 : 1);
 }
 function nearestMate(x, y, r, not) { let best = null, bd = r; for (const a of H.all) if (a.side === 'a' && a !== not && !a.ownGk) { const d = Math.hypot(a.x - x, a.y - y); if (d < bd) { bd = d; best = a; } } return best; }
 function pass(c, T, lofted, curl, mate, o = {}) {
   if (mate && mate.bg) activate(mate);
   const b = H.ball, p = c.p; b.owner = null; H.carrier = null;
   const err = (0.014 + (20 - p.a.pas - bigGame(p) - (T.y < c.y-8 && hasSkill(p,'pass') ? 2 : 0)) * 0.0055 + pressureOn(c) * 0.03) * (lofted ? 1.25 : 1) * (H.firstTime ? 1.35 : 1) * (1 + (o.off || 0) * 0.25) * dv('pass');
+  H.wallHold = false; H.onTarget = false;
   const land = launch(c, T, lofted, curl * 7, mate ? 1.1 : 0.2, err, o);
   const to = mate || nearestMate(land.x, land.y, 7, c);
   if (to && to.bg) activate(to);
@@ -729,7 +824,7 @@ function pass(c, T, lofted, curl, mate, o = {}) {
   const line = offsideLine();
   for (const a of H.ents) if (a.side === 'a') a.off = H.kind === 'open' && a !== c && a.y < line - 0.3 && a.y < b.y;
   if (H.kind === 'corner' || H.kind === 'fk') for (const a of H.ents) a.off = false;
-  H.tried.clear(); H.ignore = c; H.ignoreT = H.t + 0.25; H.lastPasser = c.id; H.queued = null; H.dribT = null;
+  H.ignore = c; H.ignoreT = H.t + 0.25; H.lastPasser = c.id; H.queued = null; H.dribT = null;
   H.limit = Math.max(H.limit, H.t + 3.2); H.slowDone = false;
 }
 /* rough expected-goals value from distance and angle; headers are harder */
@@ -739,90 +834,32 @@ function shoot(c, aim, finesse, curl, opt = {}) {
   const sho = opt.header ? (p.a.phy + p.a.sho) / 2 + (hasSkill(p,'air') ? 2 : 0) : p.a.sho + bigGame(p) + (pressureOn(c)<0.1 && hasSkill(p,'finish') ? 2 : 0);
   const d = Math.hypot(aim.x - b.x, b.y);
   const ct = opt.header ? null : opt.ct || null;
-  const power = (opt.header ? 12 + p.a.phy * 0.25 : finesse ? 18 + sho * 0.3 : 25 + sho * 0.4) * (ct ? 1 - Math.abs(ct.x) * 0.12 - Math.max(0, -ct.y) * 0.14 : 1);
+  const power = shotPower(sho,finesse,ct,opt.header ? 12 + p.a.phy*0.25 : 0);
   const e = (0.012 + (20 - sho) * 0.0045 + pressureOn(c) * 0.02 + (finesse ? 0 : 0.006)) * (opt.first ? 1.3 : 1) * (opt.header ? 1.5 : 1) * (ct ? 1 + Math.hypot(ct.x, ct.y) * 0.3 : 1) * d * dv('aim');
   H.shotDist = Math.hypot(34 - b.x, b.y);
   // The same angular error spreads shots farther along the goal line from acute angles.
   const spread = clamp(d / Math.max(1,b.y),1,5);
   const gx = aim.x + gauss() * e * spread, gz = clamp(aim.z + gauss() * e * 0.55, 0.05, 6);
-  const dd = Math.hypot(gx - b.x, b.y) || 1, t = dd / power;
-  b.vx = (gx - b.x) / dd * power; b.vy = -b.y / dd * power; b.vz = (gz - b.z + 0.5 * G * t * t) / t; b.z = Math.max(b.z, 0.02);
-  bend(b, curl * (finesse ? 11 : 3) + (ct ? -ct.x * (finesse ? 12 : 9) : 0), dd);
+  setShotVelocity(b,gx,gz,power,curl*(finesse ? 11 : 3) - (ct?.x || 0)*(finesse ? 12 : 9),
+    H.kind === 'fk' && H.wallHold && !opt.header);
   H.shooter = c; H.queued = null; H.kick = null; H.dribT = null;
   H.shotInfo = { first: !!opt.first, header: !!opt.header, dist: Math.hypot(34 - b.x, b.y), passes: H.passes || 0, taker: H.taker === c };
   c.act = { n: opt.header ? 'Header' : 'Kick', t: H.t };
   if (H.recv && H.recv.id === c.id && H.recv.from !== c.id) H.assist = H.recv.from; else H.assist = null;
   H.wallHold = false;
-  const xg = H.kind === 'pen' ? 0.76 : xgFor(H.shotDist, Math.abs(34 - b.x), opt.header);
+  const xg = H.kind === 'pen' && !H.rebound ? 0.76 : xgFor(H.shotDist, Math.abs(34 - b.x), opt.header);
   M.st.shots.u++; M.st.xg.u += xg; shotMo('u');
-  H.shot = planShot(c);
-  if (H.shot.onTarget) M.st.on.u++;
-  logShot('u', p.id, xg, H.shotDist, b.x - 34, opt.header, H.shot.onTarget ? 'saved' : 'wide');
+  H.onTarget = false;
+  const keeper = H.ents.find(e => e.gk);
+  const pen = H.kind === 'pen' && !H.rebound;
+  if (keeper && !keeper.dive) { keeper.tx = keeper.x; keeper.ty = keeper.y; }
+  H.shot = { react: H.t + (pen ? 0.065 : 0.32 - (keeper?.p.a.gk || 10)*0.006),
+    guess: pen ? wpick([-1,0,1], side => side ? 0.42 : 0.16) : null,
+    log: logShot('u', p.id, xg, H.shotDist, b.x - 34, opt.header, 'wide') };
   H.limit = H.t + 4; H.slow = 0; H.stop = 0.07; SFX.kick(finesse ? 0.65 : 1);
   if (G3.active) g3Fx('strike');
   if (opt.header) say(`${pname(p)} hæver sig til hovedstødet…`, 'quiet');
 }
-/* simulate the shot ahead of time: blocks, where it crosses, and whether the keeper gets there */
-function planShot(c) {
-  const b = { ...H.ball }, t0 = H.t, gk = H.ents.find(e => e.gk);
-  const plan = { t0, block: null, save: null, onTarget: false };
-  const rolled = new Set();
-  let t = 0, gkT = null;
-  const gky = gk ? gk.y : 0.5;
-  while (t < 3 && b.y > -0.2) {
-    const prevX = b.x, prevZ = b.z;
-    integrate(b, 1 / 120); t += 1 / 120;
-    if (!plan.block) for (const d of H.ents) {
-      if (d.side !== 'd' || d.gk || rolled.has(d)) continue;
-      const near = Math.hypot(d.x - b.x, d.y - b.y);
-      if (near < 0.6 && b.z < (d.wall ? 2.3 : 1.95)) { rolled.add(d); if (rnd() < (d.wall ? 0.92 : 0.5)) { plan.block = { t: t0 + t, ent: d }; } }
-    }
-    if (gkT === null && b.y <= gky) gkT = { t, x: b.x, z: b.z };
-    if (b.prevY > 0 && b.y <= 0) {
-      const f = b.prevY / (b.prevY - b.y);
-      plan.cross = { x: prevX + (b.x-prevX)*f, z: prevZ + (b.z-prevZ)*f, t };
-      break;
-    }
-  }
-  const cr = plan.cross;
-  plan.onTarget = !!cr && cr.x > GL && cr.x < GR && cr.z < BAR && !plan.block;
-  if (gk && gkT) {
-    const g = gk.p.a.gk;
-    if (H.kind === 'pen') { const guess = wpick([-1, 0, 1], s => (s ? 0.42 : 0.16)); gk.x = 34 + guess * 0.4; gk.guess = guess; }
-    const react = H.kind === 'pen' ? 0.04 : 0.3 - g * 0.007;
-    const pos = H.kind === 'pen' ? 34 + (gk.guess || 0) * 1.6 : gk.x;
-    const L = Math.abs(gkT.x - pos), Hh = gkT.z, spd = Math.hypot(H.ball.vx, H.ball.vy);
-    const reach = 0.75 + g * 0.028, dive = Math.min(2.4, Math.max(0, gkT.t - react) * (3.2 + g * 0.12));
-    const Leff = L + Math.max(0, Hh - 2) * 1.5 + (Hh > 1.4 && L > 1.5 ? 0.35 : 0) + (spd > 27 ? 0.3 : 0) + (Hh < 0.35 && L > 1.2 ? 0.25 : 0);
-    const save = plan.onTarget && Leff <= (reach + dive) * rf(0.82, 1.12) * dv('gk');
-    const side = Math.sign(gkT.x - gk.x) || 1;
-    const tx = save ? gkT.x : gk.x + side * Math.min(L, reach + dive) * 0.8;
-    gk.dive = { t0: t0 + react, tx: H.kind === 'pen' && !save ? 34 + (gk.guess || side) * 2.6 : tx, speed: 6 + g * 0.15, k: 0, side: H.kind === 'pen' ? (gk.guess || side) : side, high: Hh > 1.2 };
-    if (save) plan.save = { t: t0 + gkT.t, x: gkT.x, z: gkT.z, catch: spd < 23 && rnd() < 0.45 + g * 0.02 };
-  }
-  return plan;
-}
-function shotEvents() {
-  const s = H.shot, b = H.ball;
-  if (s.block && H.t >= s.block.t) {
-    b.vx = -b.vx * rf(0.05, 0.3) + rf(-5, 5); b.vy = Math.abs(b.vy) * rf(0.15, 0.4); b.vz = rf(0, 3); b.curl = 0;
-    rate(s.block.ent.id, 0.15);
-    say(`${pname(H.shooter.p)}s forsøg bliver blokeret af ${pname(s.block.ent.p)}.`, 'quiet');
-    H.shot = null; H.tried.clear(); H.tried.add(s.block.ent.id); H.limit = Math.max(H.limit, H.t + 2.5); H.slow = 0.4; H.kick = null;
-    return;
-  }
-  if (s.save && H.t >= s.save.t) {
-    const gk = H.ents.find(e => e.gk);
-    if (s.save.catch || M.practice?.key === 'pen') { b.owner = null; b.vx = b.vy = b.vz = 0; b.curl = 0; return end('saved', gk); }
-    H.rebound = true;
-    b.vx = rf(-7, 7); b.vy = rf(4, 9); b.vz = rf(1, 4); b.curl = 0; b.y = Math.max(b.y, 0.4);
-    if (gk) rate(gk.id, 0.25);
-    if (G3.active) { g3Fx('save'); H.stop = 0.12; } SFX.thud();
-    say(`${gk ? pname(gk.p) : 'Målmanden'} parerer… løs bold!`, 'key');
-    H.shot = null; H.tried.clear(); if (gk) H.tried.add(gk.id); H.kick = null; H.limit = Math.max(H.limit, H.t + 2.5); H.slow = 0.6;
-  }
-}
-
 /* ---------- touches, interceptions, tackles ---------- */
 function contacts() {
   const b = H.ball; if (b.owner) return;
@@ -839,28 +876,30 @@ function contacts() {
     if (b.z > (e.gk ? 2.6 : 2.3)) continue;
     if (e === H.ignore && H.t < H.ignoreT) continue;
     if (e.side === 'd') {
-      if (H.tried.has(e.id)) continue;
-      H.tried.add(e.id);
-      const sp = Math.hypot(b.vx, b.vy);
-      const inPass = H.kick && H.kick.to, path = inPass ? dist : 0;
-      const p = e.gk ? (inBox(b) ? 0.92 : 0.6) : inPass ? clamp(0.2 + e.p.a.tac * 0.02 - Math.max(0, sp - 12) * 0.03 - (b.z > 1.2 ? 0.15 : 0) - path * 0.15, 0.06, 0.55)
-        : clamp(0.4 + e.p.a.tac * 0.025 - Math.max(0, sp - 15) * 0.03 - (b.z > 1.2 ? 0.12 : 0), 0.12, 0.88);
-      if (rnd() < p) return end(e.gk ? 'claimed' : 'intercepted', e);
+      const ready = !H.kick || H.t-H.kick.t0 >= reactOf(e)*0.6;
+      const reach = e.gk ? 1.05 : 0.52 + e.p.a.tac*0.016;
+      if (ready && !e.dive && dist < reach && b.z <= (e.gk ? 2.35 : 1.2))
+        return end(e.gk ? 'claimed' : 'intercepted', e);
       continue;
     }
-    if (H.kick && H.kick.to && H.kick.to !== e && dist > 0.6) continue;
+    if (dist > (H.kick?.to && H.kick.to !== e ? 0.5 : 0.72 + e.p.a.dri*0.012)) continue;
     if (e.off) return end('offside', e);
     if (H.kick && H.kick.from) { H.recv = { id: e.id, from: H.kick.from.id }; if (e.side === 'a' && e !== H.kick.from) H.passes = (H.passes || 0) + 1; }
-    if (H.queued) return firstTime(e);
+    if (H.queued && H.kick?.to === e) return firstTime(e);
+    H.queued = null;
     if (b.z > 1.2 && b.y < 15 && Math.abs(b.x - 34) < 14) { const aim = { x: 34 + rf(-3, 3), z: rf(0.3, 2.1) }; b.owner = e; return shoot(e, aim, false, 0, { header: true }); }
-    const sp = Math.hypot(b.vx, b.vy);
-    const p = clamp(0.82 + (e.p.a.dri + (hasSkill(e.p,'touch')?2:0)) * 0.01 - Math.max(0, sp - 17) * 0.025 - (b.z > 0.6 ? 0.12 : 0), 0.35, 0.97);
-    if (rnd() < p) {
-      b.owner = e; H.carrier = e; e.runPath = null; H.kick = null; H.tried.clear(); H.dribT = null; H.tackleCD = 0.6 * dv('cd');
+    const speed = Math.hypot(b.vx-e.vx,b.vy-e.vy);
+    const difficulty = speed + Math.abs(b.vz)*0.42 + b.z*2.1 + dist*1.6;
+    const touch = (14 + e.p.a.dri*0.58 + (hasSkill(e.p,'touch') ? 3 : 0))/Math.sqrt(dv('pass'));
+    if (difficulty <= touch) {
+      b.curl = b.vz = 0; b.vx = e.vx; b.vy = e.vy;
+      b.owner = e; H.carrier = e; e.runPath = null; H.kick = null; H.dribT = null; H.tackleCD = 0.6 * dv('cd');
       rate(e.id, 0.05); if (H.lastPasser && H.lastPasser !== e.id) rate(H.lastPasser, 0.08);
       H.limit = Math.max(H.limit, H.t + 2.5);
     } else {
-      b.vx = b.vx * 0.25 + rf(-3, 3); b.vy = b.vy * 0.25 + rf(-3, 3); b.vz = 0; b.z = 0;
+      const spill = clamp((difficulty-touch)/difficulty,0.16,0.47);
+      b.vx = e.vx + (b.vx-e.vx)*spill; b.vy = e.vy + (b.vy-e.vy)*spill;
+      b.vz = -Math.abs(b.vz)*0.45; b.curl *= spill;
       H.ignore = e; H.ignoreT = H.t + 0.45; H.kick = null;
       say(`Tung førsteberøring fra ${pname(e.p)}.`, 'quiet');
     }
@@ -1178,15 +1217,12 @@ function predictKick(c, pl) {
   const b = { x: pl.from.x, y: pl.from.y, z: 0, vx: 0, vy: 0, vz: 0, curl: 0 }, pts = [], ct = pl.ct || { x: 0, y: 0 };
   let dd, ground = false;
   if (pl.kind === 'shot') {
-    const sho = c.p.a.sho + bigGame(c.p), power = (pl.finesse ? 18 + sho * 0.3 : 25 + sho * 0.4) * (1 - Math.abs(ct.x) * 0.12 - Math.max(0, -ct.y) * 0.14);
-    dd = Math.hypot(pl.aim.x - b.x, b.y) || 1; const t = dd / power;
-    b.z = 0.02; b.vx = (pl.aim.x - b.x) / dd * power; b.vy = -b.y / dd * power; b.vz = (pl.aim.z - b.z + 0.5 * G * t * t) / t;
-    bend(b, -ct.x * (pl.finesse ? 12 : 9), dd);
+    const sho = c.p.a.sho + bigGame(c.p) + (pressureOn(c)<0.1 && hasSkill(c.p,'finish') ? 2 : 0);
+    setShotVelocity(b,pl.aim.x,pl.aim.z,shotPower(sho,pl.finesse,ct),-ct.x*(pl.finesse ? 12 : 9),
+      H.kind === 'fk' && H.wallHold);
   } else {
-    dd = Math.hypot(pl.T.x - b.x, pl.T.y - b.y) || 1; const ux = (pl.T.x - b.x) / dd, uy = (pl.T.y - b.y) / dd;
-    if (pl.lofted) { const tf = loftTf(dd, pl.loft), v = dd / tf; b.vx = ux * v; b.vy = uy * v; b.vz = ((pl.mate ? 1.1 : 0.2) + 0.5 * G * tf * tf) / tf; b.z = 0.05; }
-    else { const v = groundV(dd, pl.drive); b.vx = ux * v; b.vy = uy * v; ground = true; }
-    bend(b, pl.curl * 7, dd);
+    dd = setPassVelocity(b,pl.T.x,pl.T.y,pl.lofted,pl.curl*7,pl.mate ? 1.1 : 0.2,pl);
+    ground = !pl.lofted;
   }
   const x0 = b.x, y0 = b.y;
   for (let i = 0; i < 240; i++) {
