@@ -85,23 +85,61 @@ function texGrass() {
   return cvTex(2048, 2048, (g, W, Hh) => {
     const SX = W / 96, SY = Hh / 129;
     g.setTransform(SX, 0, 0, SY, 14 * SX, 12 * SY);
-    g.fillStyle = '#3a7533'; g.fillRect(-14, -12, 96, 129);
-    // mowing bands across the pitch, as a groundsman cuts them: light (mown away) and dark (mown towards the camera)
-    for (let i = 0; i < 18; i++) { g.fillStyle = i % 2 ? '#4a8f3f' : '#3b7534'; g.fillRect(-14, i * 105 / 18, 96, 105 / 18); }
-    g.fillStyle = '#3b7634'; g.fillRect(-14, -12, 96, 12); g.fillRect(-14, 105, 96, 12); g.fillRect(-14, 0, 14, 105); g.fillRect(68, 0, 14, 105);
-    // soft patches of lusher and drier grass so it never looks like a flat colour
+    // Keep fine turf variation independent of the match RNG.
+    let seed = 7463;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    g.fillStyle = '#306b42'; g.fillRect(-14, -12, 96, 129);
+    g.save();
+    g.beginPath(); g.rect(0, 0, 68, 105); g.clip();
+    // The short bands line up with the six-yard box and penalty area.
+    const cuts = [0, 5.5, 11, 16.5, 22.5, 28.5, 34.5, 40.5, 46.5, 52.5];
+    for (let i = 0; i < cuts.length - 1; i++) {
+      const w = cuts[i + 1] - cuts[i];
+      for (const end of [0, 1]) {
+        g.fillStyle = (i + end) % 2 ? '#529b52' : '#408944';
+        g.fillRect(0, end ? 105 - cuts[i+1] : cuts[i], 68, w + 0.02);
+      }
+    }
+    // A quieter second pass across the stripes and thin roller tracks.
+    for (let x = 0; x < 68; x += 8.5) {
+      g.fillStyle = 'rgba(207,232,137,.066)'; g.fillRect(x, 0, 4.25, 105);
+      g.fillStyle = 'rgba(13,72,49,.05)'; g.fillRect(x+4.25, 0, 4.25, 105);
+    }
+    for (let y = .2; y < 105; y += .35 + random() * .65) {
+      g.fillStyle = random() < .5 ? 'rgba(198,223,131,.035)' : 'rgba(9,65,41,.04)';
+      g.fillRect(0, y, 68, .06 + random() * .16);
+    }
     for (let i = 0; i < 260; i++) {
       const x = -14 + g3Rand() * 96, y = -12 + g3Rand() * 129, r = 2 + g3Rand() * 9, lush = g3Rand() < 0.5;
       const gr = g.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, lush ? 'rgba(20,70,20,.07)' : 'rgba(200,210,120,.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      gr.addColorStop(0, lush ? 'rgba(12,75,47,.10)' : 'rgba(189,202,110,.085)');
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    // the goalmouths and the centre circle see the most boots: a touch paler and thinner there
-    for (const [x, y, rx, ry] of [[34, 3, 9, 5], [34, 102, 9, 5], [34, 52.5, 7, 7]]) {
-      const gr = g.createRadialGradient(x, y, 0, x, y, rx); gr.addColorStop(0, 'rgba(170,175,100,.07)'); gr.addColorStop(1, 'rgba(170,175,100,0)');
-      g.save(); g.translate(x, y); g.scale(1, ry / rx); g.translate(-x, -y); g.fillStyle = gr; g.fillRect(x - rx, y - rx, rx * 2, rx * 2); g.restore();
+    // Overlapping scuffs rather than a single oval of bare earth.
+    function wear(x, y, width, depth, count) {
+      for (let i = 0; i < count; i++) {
+        const px = x + (random() + random() - 1) * width;
+        const py = y + (random() + random() - 1) * depth;
+        const fine = i % 4;
+        g.fillStyle = fine ? (i%2 ? 'rgba(187,151,87,.39)' : 'rgba(91,70,37,.22)') : 'rgba(201,176,90,.075)';
+        g.beginPath();
+        g.ellipse(px, py, fine ? .04 + random()*.1 : .24 + random()*.48,
+          fine ? .04 : .17, random() * 1.4 - .7, 0, Math.PI*2);
+        g.fill();
+      }
     }
-    for (let i = 0; i < 60000; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,220,.05)' : 'rgba(0,35,0,.07)'; g.fillRect(-14 + Math.random() * 96, -12 + Math.random() * 129, 0.16, 0.07); }
+    for (const end of [0, 105]) {
+      const dir = end ? -1 : 1;
+      wear(34, end + dir*1.6, 5.6, 2.6, 1350);
+      wear(34, end + dir*11, 1.4, 1.2, 130);
+    }
+    wear(34, 52.5, 8, 8, 1050);
+    g.restore();
+    for (let i = 0; i < 32000; i++) {
+      g.fillStyle = random() < .5 ? 'rgba(246,255,194,.085)' : 'rgba(0,35,16,.095)';
+      g.fillRect(-14 + random()*96, -12 + random()*129, .08 + random()*.13, .07);
+    }
     g.strokeStyle = 'rgba(250,250,244,.96)'; g.lineWidth = 0.12;
     const L = (a, b, c, d) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); };
     g.strokeRect(0, 0, 68, 105); L(0, 52.5, 68, 52.5);
@@ -123,7 +161,15 @@ function texGrassDetail() {
     for (let i = 0; i < 9000; i++) {
       const x = Math.random() * W, y = Math.random() * W, l = 2 + Math.random() * 5, v = 110 + Math.random() * 110 | 0, a = -Math.PI / 2 + (Math.random() - 0.5) * 0.9;
       g.strokeStyle = `rgb(${v},${v + 8},${v - 10})`; g.lineWidth = 0.8 + Math.random() * 0.8;
-      for (const ox of [0, -W, W]) for (const oy of [0, -W, W]) { g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); g.stroke(); }
+      // Only wrap blades within reach of an edge. Most need just one stroke.
+      const dx = Math.cos(a)*l, dy = Math.sin(a)*l;
+      const ox = x < 8 ? W : x > W-8 ? -W : 0, oy = y < 8 ? W : y > W-8 ? -W : 0;
+      g.beginPath();
+      g.moveTo(x,y); g.lineTo(x+dx,y+dy);
+      if (ox) { g.moveTo(x+ox,y); g.lineTo(x+dx+ox,y+dy); }
+      if (oy) { g.moveTo(x,y+oy); g.lineTo(x+dx,y+dy+oy); }
+      if (ox && oy) { g.moveTo(x+ox,y+oy); g.lineTo(x+dx+ox,y+dy+oy); }
+      g.stroke();
     }
   }, true);
   t.colorSpace = ''; return t; // NoColorSpace: the tile is data, not a colour

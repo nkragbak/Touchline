@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Grafik 2 – græsset i 3D
+- js/hl3d.js og docs/bane/. Klippestriber følger feltets linjer, mere lokalt slid og færre gentagne penselstrøg ved teksturgenerering. Uændrede teksturstørrelser, lys og indstillinger. Chromium ved 1400×900 og 844×390 viste samme antal tegnekald og trekanter før og efter. Median for at generere begge græsteksturer faldt fra 158,4 til 142,7 ms i lokal test. FPS og RAM er ikke målt. node --check og tools/check_career.py bestået. Afvent brugerens vurdering før næste grafikændring.
+
 ### 2026-12-15 · Codex · Grafik 1 – publikum i 3D
 - js/hl3d.js og docs/tribune/. g3FanAtlas tegner otte typer i to positurer på én tekstur (512×320). Det grønne område får trøjefarve i shaderen. Ét fælles mesh med fire trekanter pr. tilskuer afløser to med i alt 30. Runde hoveder, hår, arme, ben, halstørklæder og gruppevis jubel. Figurerne har begrænset dybde set fra siden. Ingen nye grafikvalg. Testet i Chromium ved 1400×900 og 844×390 inklusive check_career.py. Sammenligningsbillederne bruges kun i dokumentationen. Brugeren vurderer dette trin inden yderligere grafikarbejde.
 
