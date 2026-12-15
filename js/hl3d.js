@@ -780,7 +780,7 @@ function g3KitMat(col, ghost) {
 function g3OutlineMat() {
   if (G3.olm) return G3.olm;
   const m = G3.olm = new THREE.MeshBasicMaterial({ color: '#0b1710', side: THREE.BackSide });
-  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(normal) * ' + (G3.olw || 0.016).toFixed(4) + ';'); };
+  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(normal) * ' + (G3.olw || 0.012).toFixed(4) + ';'); };
   return m;
 }
 function g3Model(look) {

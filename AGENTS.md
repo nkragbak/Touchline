@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Tyndere spillerkontur i 3D
+- js/hl3d.js, g3OutlineMat. Standardbredden er reduceret fra 0,016 til 0,012. Lys og skygger fra grafik 3 er beholdt. node --check og visuel kontrol i Chromium ved 1400×900 og 844×390. Se docs/kontur/.
+
 ### 2026-12-15 · Codex · Grafik 3 – lys og skygger
 - js/hl3d.js og docs/lys/. Lavere sol, højere stadionlys, mere lys i skyggesiden og blød overgang ved fødder og bold. Samme lyskilder og skyggeopløsning. Sammenlignet i Chromium med 22 spillere ved 1400×900 og 844×390. Uændrede tegnekald og trekanter i testscenen. FPS og RAM ikke målt. node --check og tools/check_career.py bestået. Afvent brugerens vurdering.
 
