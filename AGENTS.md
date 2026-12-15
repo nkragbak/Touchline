@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Klubforside med direkte genveje
+- js/home.js og index.html. Før du går videre samler ungdomsoptag, startopstilling, bud og spillersamtaler. Se også samler øvrige beskeder, spejderfund og kort. Genveje åbner relevante skærme eller den konkrete besked. Ingen ændrede frister. tools/check_career.py tester optag og besked i Chromium på 1400×900 og 844×390. Desuden prøvet genvej til Taktik med en skadet spiller på emuleret mobil. Afvent feedback før næste batch.
+
 ### 2026-12-15 · Codex · Frivillig introduktion til nye spillere
 - js/practice.js, ui.js, rules.js, hl.js, hl3d.js og index.html. Første nye karriere i browseren tilbyder guiden (tl.guideShown). Kan gentages fra Sådan spiller du. Assistenten vælger og gemmer den rigtige opstilling ved aktivt valg. Straffespark bruger træningsbanens rekord og dynamiske råd. Ingen automatisk ugeafvikling. tools/check_career.py bestået ved 1400×900 og 844×390 i Chromium. Desuden afprøvet træk og tryk i 2D med emuleret mobil. Afvent feedback før næste batch.
 

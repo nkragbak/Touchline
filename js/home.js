@@ -77,19 +77,34 @@ function homeBuildings() {
       acts: u.intake ? [['Mød talenterne', 'intake', ''], ['Akademi', 'acadnav', '']] : [['Akademi', 'acadnav', ''], ['Se truppen', 'nav', 'squad']] }
   ];
 }
-function needsYou(B) {
-  const u = U(), n = [];
-  for (const m of pendingBids().sort((a,b)=>a.data.wk-b.data.wk)) n.push({ b: 'phone', t: `${clubById(m.data.club).name} byder ${money(m.data.fee)} for ${pname(P(m.data.pid))}`, s: (w => `Svar inden for ${w} ${w > 1 ? 'uger' : 'uge'}`)(Math.max(1, 2 - (S.week - m.data.wk))) });
+function needsYou() {
+  const u = U(), now = [], later = [];
+  const left = u.intake ? u.intake.places - u.intake.signed.length : 0;
+  if (left > 0 && u.intake.ps.length > u.intake.signed.length) now.push({ act: 'intake', t: 'Mød de unge talenter', s: `Du har ${left} ${left === 1 ? 'ledig plads' : 'ledige pladser'}. Vælg før sæsonstart.` });
   const out = u.xi.map(P).filter(p => p && !available(p));
-  if (out.length) n.push({ b: 'dressing', t: `${out.map(pname).slice(0, 2).join(' og ')}${out.length > 2 ? ` og ${out.length - 2} mere` : ''} kan ikke spille`, s: 'De står i din startellever: vælg et nyt hold' });
-  for (const m of S.inbox.filter(m => m.type === 'chat' && m.data && !m.data.done).slice(0, 1)) n.push({ b: 'dressing', t: m.title, s: 'Svar ham fra hans besked i omklædningsrummet' });
-  if (u.intake && u.intake.signed.length < u.intake.places) n.push({ b: 'academy', t: `${u.intake.ps.length} talenter fra akademiet venter`, s: `Skriv kontrakt med op til ${u.intake.places - u.intake.signed.length} mere, inden sæsonen går i gang` });
-  if (myCards().length) n.push({ b: 'training', t: `${myCards().length} kort at spille`, s: 'Brug dem på spillere, der ikke har nået deres potentiale' });
-  const bm = S.inbox.filter(m => !m.read && (m.type === 'board' || m.type === 'contract'));
-  if (bm.length) n.push({ b: 'office', t: bm[0].title, s: bm.length > 1 ? `og ${bm.length - 1} mere på kontoret` : 'Venter på kontoret' });
-  if(u.found?.length && S.inbox.some(m=>!m.read&&m.title==='Spejderens rapport')) n.push({b:'phone',t:'Spejderen har fundet '+u.found.length+' spillere',s:'Se vurderinger under Transfers'});
-  const rank=x=>x.b==='academy'?0:x.b==='training'?4:x.b==='office'?2:1;
-  return n.sort((a,b)=>rank(a)-rank(b));
+  if (out.length) now.push({ act: 'nav', v: 'tactics', t: 'Ret din startopstilling',
+    s: `${out.slice(0, 2).map(pname).join(' og ')}${out.length > 2 ? ' og ' + (out.length - 2) + ' andre' : ''} kan ikke spille.` });
+  const message = (m, s) => ({ act: 'hmail', id: m.id, t: m.title, s });
+  for (const m of pendingBids().sort((a,b) => a.data.wk - b.data.wk)) {
+    const weeks = Math.max(1, 2 - (S.week - m.data.wk));
+    now.push({ ...message(m, weeks === 1 ? 'Svar på buddet i denne uge.' : 'Du har to uger til at svare.'),
+      t: `${clubById(m.data.club).name} byder ${money(m.data.fee)} for ${pname(P(m.data.pid))}` });
+  }
+  for (const m of S.inbox) {
+    if (m.type === 'chat' && m.data && !m.data.done) now.push(message(m, 'Din spiller venter på svar.'));
+    if (!m.read && (m.type === 'board' || m.type === 'contract')) later.push(message(m, 'Læs beskeden fra kontoret.'));
+  }
+  if (u.found?.length && S.inbox.some(m => !m.read && m.title === 'Spejderens rapport'))
+    later.push({ act: 'nav', v: 'transfers', t: 'Se spejderens fund', s: 'Sammenlign spillerne under Transfers.' });
+  if (myCards().length) later.push({ act: 'nav', v: 'training', t: 'Brug dine træningskort', s: 'Giv en spiller et ekstra løft.' });
+  return { now, later };
+}
+function homePriorities() {
+  const { now, later } = needsYou();
+  const link = n => `<button class="hneed" data-act="${n.act}" data-v="${n.v || ''}" data-id="${n.id ?? ''}">
+    <span><b>${esc(n.t)}</b><small>${esc(n.s)}</small></span><span aria-hidden="true">›</span></button>`;
+  return [now.length ? `<section class="hneeds"><h3>Før du går videre</h3>${now.map(link).join('')}</section>` : '',
+    later.length ? `<details class="hextra"><summary>Se også (${later.length})</summary>${later.map(link).join('')}</details>` : ''];
 }
 function vHome() {
   const c = myClub(), u = U(), B = homeBuildings(), cur = B.find(b => b.id === HSEL);
@@ -97,16 +112,14 @@ function vHome() {
     <span class="hic">${b.ring ? '<span class="hring"></span>' : ''}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${H_ICON[b.id]}</svg>${b.badge ? `<span class="hbadge ${b.tone || ''}">${b.badge}</span>` : ''}</span><span class="hlbl">${b.name}</span></button>`).join('');
   const detail = cur ? `<section class="panel hdet" aria-live="polite"><div class="hdh"><div><h2>${esc(cur.title)}</h2><p>${esc(cur.sub)}</p></div><button class="btn sm ghost hx" data-act="hsel" data-v="${cur.id}" aria-label="Luk">✕</button></div>
     <ul>${cur.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul><div class="row">${cur.acts.map(([l, a, v], i) => `<button class="btn ${i ? '' : 'go'}" data-act="${a}" data-v="${v}" data-id="${v}">${esc(l)}</button>`).join('')}</div></section>` : '';
-  const needs = needsYou(B);
-  const nl = needs.length ? `<section class="hneeds"><h3>Ugeoversigt · ${needs.length} opgaver</h3>${needs.map(n => `<button class="hneed" data-act="hsel" data-v="${n.b}"><i></i><span><b>${esc(n.t)}</b><small>${esc(n.s)}</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</section>`
-    : `<section class="hneeds"><h3>Kræver din opmærksomhed</h3><p class="muted">Holdet er klar. Tryk på en bygning for at kigge dig omkring.</p></section>`;
   const fx = S.week > 0 ? nextFix() : null, opp = fx ? clubById(fx.h === c.id ? fx.a : fx.h) : null;
-  const match = `<section class="hmatch"><div><span class="tagk">${opp ? fx.cup ? `${esc(cupName()).toUpperCase()} · ${esc(cupRoundName(fx.rd)).toUpperCase()}` : (fx.h === c.id ? 'HJEMME' : 'UDE') + ` · UGE ${S.week}` : S.week === 0 ? 'OPSTART' : 'INGEN KAMP'}</span><p>${opp ? `${esc(fx.h === c.id ? c.name : opp.name)} <span>v</span> ${esc(fx.h === c.id ? opp.name : c.name)}` : 'Træn, scout og planlæg'}</p></div><button class="btn go big" data-act="continue">${opp ? 'Kampdag' : 'Fortsæt'}</button></section>`;
+  const [priority, extra] = homePriorities();
+  const match = `<section class="hmatch"><div><span class="tagk">${opp ? fx.cup ? `${esc(cupName()).toUpperCase()} · ${esc(cupRoundName(fx.rd)).toUpperCase()}` : (fx.h === c.id ? 'HJEMME' : 'UDE') + ` · UGE ${S.week}` : S.week === 0 ? 'OPSTART' : 'INGEN KAMP'}</span><p>${opp ? `${esc(fx.h === c.id ? c.name : opp.name)} <span>v</span> ${esc(fx.h === c.id ? opp.name : c.name)}` : S.week ? 'Videre til næste uge' : 'Start sæsonen'}</p></div><button class="btn go big" data-act="continue">${opp ? 'Kampdag' : 'Fortsæt'}</button></section>`;
   const tick = S.news.slice(0, 3).concat(lastResults(c.div, 3));
   const unread = S.inbox.filter(m => !m.read).length;
   return `<div class="home"><div class="hmapw"><div class="hmapbox">${mapSVG(c, pendingBids().length, myCards().length)}${pins}${typeof THREE !== 'undefined' ? `<button class="h3tog" data-act="h3tog" title="Skift mellem 3D-anlægget og det flade kort">${typeof HM !== 'undefined' && HM.off ? '3D' : 'Kort'}</button>` : ''}</div>
     ${tick.length ? `<div class="hticker" aria-label="Nyheder"><b>NYHEDER</b> ${tick.map(esc).join(' · ')}</div>` : ''}</div>
-    <aside class="haside">${detail}<div class="row"><button class="btn sm" data-act="duties">Delegér</button><button class="btn sm" data-act="manager">Manager</button></div>${nl}${match}<button class="btn hmsg" data-act="nav" data-v="inbox">Beskeder${unread ? ` <em>${unread}</em>` : ''}</button></aside></div>`;
+    <aside class="haside">${detail}${priority}${match}${extra}<div class="row"><button class="btn sm" data-act="duties">Delegér</button><button class="btn sm" data-act="manager">Manager</button></div><button class="btn hmsg" data-act="nav" data-v="inbox">Beskeder${unread ? ` <em>${unread}</em>` : ''}</button></aside></div>`;
 }
 Object.assign(ACT, {
   hsel: d => { HSEL = HSEL === d.v ? null : d.v; renderView(); const el = document.querySelector('.hdet'); if (el && innerWidth < 900) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },

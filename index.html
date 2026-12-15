@@ -253,7 +253,11 @@ td.nm .fc{float:left;margin:0 12px 0 0}
 .hdet ul{margin:10px 0 12px;padding-left:18px;line-height:1.5}.hdet .hx{min-width:44px;min-height:44px}
 .hneeds h3{margin:0 0 8px;font:800 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
 .hneed{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:56px;margin-bottom:8px;color:inherit;font:inherit;cursor:pointer}
-.hneed i{width:10px;height:10px;border-radius:50%;background:var(--acc);flex:none}.hneed span{flex:1;min-width:0}.hneed b{display:block}.hneed small{color:var(--mut)}
+.hneeds .hneed{border-left:4px solid var(--acc)}.hneeds .hneed:last-child{margin-bottom:0}
+.hneed span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.hneed span:last-child{font-size:26px;color:var(--mut)}
+.hextra summary{cursor:pointer;font-weight:700;min-height:44px;padding:11px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.hextra[open] summary{margin-bottom:8px}.hneed:hover,.hextra summary:hover{border-color:#23835a}
+.hneed small{display:block;margin-top:3px}.hneed b{display:block}.hneed small{color:var(--mut)}
 .hmatch{background:#0f2a1d;color:#fff;border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px}
 .hmatch>div{flex:1;min-width:0}.hmatch .tagk{display:inline-block;transform:skewX(-9deg);background:var(--yel);color:#10201a;font:800 12px/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;padding:4px 8px}
 .hmatch p{margin:6px 0 0;font:800 20px/1.05 "Barlow Condensed",sans-serif}.hmatch p span{color:#b9cfc2;font-weight:600}
