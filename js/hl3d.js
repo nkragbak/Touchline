@@ -828,13 +828,53 @@ function g3BuildGeometry(src, type) {
   }
   return variants[type] = geo;
 }
+// Match HAIRS in face.js. Reshape the existing skinned cap once per style,
+// so hair, outline and shadows follow the same head throughout each clip.
+const g3HairCache = new WeakMap();
+function g3HairGeometry(src, style) {
+  if (!style) return src;
+  let styles = g3HairCache.get(src);
+  if (!styles) g3HairCache.set(src, styles = []);
+  if (styles[style]) return styles[style];
+  const geo = src.clone(), pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const top = clamp((y - 1.737) / 0.092, 0, 1);
+    const front = clamp((0.075 - z) / 0.135, 0, 1);
+    const sides = 1 - top;
+    let dx = 0, dy = 0, dz = 0;
+    if (style === 1) { // side part
+      const part = Math.exp(-(((x + 0.035) / 0.016) ** 2));
+      dx = top * front * 0.017;
+      dy = front * top * (0.028 + x * 0.09 - 0.038 * part);
+      dz = -front * top * 0.012;
+    } else if (style === 2) { // swept quiff
+      dx = 0.014 * front * top - 0.08 * sides * x;
+      dy = 0.063 * top * top * front;
+      dz = -0.024 * top * top * front;
+    } else if (style === 3) { // buzz cut
+      dx = -0.11 * x;
+      dy = 0.008 * sides - 0.009 * top;
+      dz = -0.075 * z;
+    } else if (style === 4) { // tapered sides and textured crown
+      const wave = Math.sin(x * 148 + z * 47) * Math.cos(z * 134 - x * 38);
+      dx = x * ((0.12 + 0.09 * wave) * top - 0.11 * sides);
+      dy = 0.008 * sides + top * (0.026 + 0.016 * wave);
+      dz = -0.06 * z * sides;
+    }
+    pos.setXYZ(i, x + dx, y + dy, z + dz);
+  }
+  geo.computeVertexNormals();
+  return styles[style] = geo;
+}
 function g3Model(look, type) {
   // g turns to face the run; lean tilts the body into it (forward with speed, sideways into turns)
   const g = new THREE.Group(), lean = new THREE.Group(), body = THREE.cloneSkinned(G3.tpl); body.rotation.y = Math.PI; g.add(lean); lean.add(body);
   const meshes = [], outl = [];
   body.traverse(m => {
     if (!m.isMesh || m.userData.outline) return;
-    if (m.isSkinnedMesh && type != null && !['Hair', 'Eyes', 'Boots'].includes(m.material.name)) m.geometry = g3BuildGeometry(m.geometry, type);
+    if (m.isSkinnedMesh && m.material.name === 'Hair') m.geometry = g3HairGeometry(m.geometry, look.style);
+    else if (m.isSkinnedMesh && type != null && !['Eyes', 'Boots'].includes(m.material.name)) m.geometry = g3BuildGeometry(m.geometry, type);
     m.frustumCulled = false; m.castShadow = true;
     const names = Array.isArray(m.material) ? m.material.map(x => x.name) : [m.material.name];
     m.userData.cols = names.map(n => look[n] || '#ff00ff');
@@ -919,10 +959,10 @@ function g3SyncMen(list, dt, adt = dt) {
     let r = G3.men.get(it.key);
     if (r && (r.sig !== sig || (!r.model && G3.tpl))) { G3.scene.remove(r.g); r = null; }
     if (!r) {
-      const pp = P(it.id), hair = pp ? faceOf(it.id, pp.age).hc : HAIR[(it.id * 7) % HAIR.length];
+      const pp = P(it.id), face = faceOf(it.id, pp?.age);
       const K = it.kit, shirt = K[2] && KIT_GLSL[K[2]] ? K[0] + '|' + K[1] + '|' + K[2] : K[0];
-      r = G3.tpl ? g3Model({ Shirt: shirt, Shorts: K[3] || K[1], Socks: K[4] || K[0], Trim: K[1], Skin: it.skin, Hair: hair, Eyes: '#1a1a22', Boots: BOOTS[(it.id * 3) % BOOTS.length] }, g3BuildType(it.id))
-        : g3Man(it.kit[0], it.kit[1], it.skin, hair);
+      r = G3.tpl ? g3Model({ Shirt: shirt, Shorts: K[3] || K[1], Socks: K[4] || K[0], Trim: K[1], Skin: it.skin, Hair: face.hc, style: face.hair, Eyes: '#1a1a22', Boots: BOOTS[(it.id * 3) % BOOTS.length] }, g3BuildType(it.id))
+        : g3Man(it.kit[0], it.kit[1], it.skin, face.hc);
       r.sig = sig; r.px = it.x; r.py = it.y; r.ph = 0; G3.men.set(it.key, r);
     }
     seen.add(it.key); r.g.visible = true;

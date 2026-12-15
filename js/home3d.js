@@ -168,7 +168,7 @@ function S_SPONSOR() { return S.nation === 'dk' ? 'TOUCHLINE · SUPERLIGA' : 'TO
 function hmMen() {
   if (HM.men || !G3.tpl) return;
   const k = kit(true), shirt = k[2] && KIT_GLSL[k[2]] ? k[0] + '|' + k[1] + '|' + k[2] : k[0];
-  const look = (s, i) => ({ Shirt: s[0], Shorts: s[1], Socks: s[2], Trim: s[3], Skin: ['#f1c7a5', '#d9a47c', '#a8714a', '#6b4429', '#e8b994'][i % 5], Hair: HAIR[(i * 7) % HAIR.length], Eyes: '#1a1a22', Boots: BOOTS[(i * 3) % BOOTS.length] });
+  const look = (s, i) => ({ Shirt: s[0], Shorts: s[1], Socks: s[2], Trim: s[3], Skin: ['#f1c7a5', '#d9a47c', '#a8714a', '#6b4429', '#e8b994'][i % 5], style: i % 5, Hair: HAIR[(i * 7) % HAIR.length], Eyes: '#1a1a22', Boots: BOOTS[(i * 3) % BOOTS.length] });
   const ours = [shirt, k[3], k[4], k[1]];
   const keep = G3.scene; G3.scene = HM.scene; HM.men = [];
   try {
