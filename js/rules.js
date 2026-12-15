@@ -6,12 +6,12 @@ function rulesControls() {
     <li><b>Alt andet klarer du med træk og tryk.</b> Indlæg, skud, dødbolde og afleveringer i rum fungerer på samme måde.</li>
     <li><b>1. Træk:</b> træk baglæns fra manden med bolden eller fra et vilkårligt sted på græsset. Pilen peger den modsatte vej: dér går bolden hen. Sigt mod målet for at skyde, alle andre steder for at aflevere til en medspiller dér eller ud i rummet. Et langt træk sparker hårdere; et kort giver et placeret skud.</li>
     <li><b>2. Tryk:</b> slip, og en stor bold dukker op. Tryk dér, hvor støvlen skal ramme den. Under bolden løfter den (en løftet aflevering, et indlæg, en chip, et stigende skud); gennem toppen holder den lav og hård; ud for midten skruer den den modsatte vej. Flugtbanen følger din finger; slip for at sparke. Skud ud for midten er lidt mindre præcise. Tryk et andet sted (eller Escape) for at trække igen.</li>
-    <li><b>Hold trækket på fuld kraft</b>, til pilen bliver grøn, og slip så for at drible i den retning. Du kan også trykke på græsset for at drible derhen.</li>
+    <li><b>Hold trækket på fuld kraft</b>, til pilen bliver grøn, og slip så for at drible i den retning. Du kan også trykke på græsset for at drible derhen. Tæt på mål kan du trykke mellem stolperne og løbe bolden i mål.</li>
     <li><b>Træk i en medspiller</b> for at tegne det løb, han skal tage; spillet står stille, mens du tegner. Træk mod et punkt på et tegnet løb for at spille bolden ind i rummet foran ham.</li>
     <li><b>Mens en aflevering er i luften</b>, kan du trække fra modtageren for at gøre klar til et direkte skud eller en direkte aflevering, eller et hovedstød på et indlæg.</li>
     <li><b>Bjælken</b> øverst viser forsvaret, der løber hjem. Den tømmes kun, mens bolden er i bevægelse.</li></ul>
     <h3>Dødbolde</h3><ul class="rules">
-    <li><b>Frispark og straffespark</b> starter bag bolden. Træk baglæns fra bolden for at sigte, og tryk så på selve bolden for at vælge sparket. Muren bliver gennemsigtig, mens du sigter.</li>
+    <li><b>Frispark og straffespark</b> starter bag bolden. Træk baglæns fra bolden for at sigte, og tryk så på selve bolden for at vælge sparket. Muren bliver gennemsigtig, mens du sigter. Ved frispark kan du også trykke på en medspiller for at aflevere.</li>
     <li><b>Hjørnespark:</b> træk hvor som helst for at sigte indlægget, og spark så under bolden for at løfte den ind, eller gennem midten for en kort bold langs jorden.</li></ul>
     <h3>Forsvar</h3><ul class="rules">
     <li>Slå defensive valg til før kamp for at læse op til to angreb. Luk afleveringsvejen ved frie løb, hold position mod kontrol, og tackl efter en dårlig berøring.</li></ul>

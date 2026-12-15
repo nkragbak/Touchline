@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Driblemål og frisparksafleveringer
+- js/hl.js, js/hl3d.js, js/rules.js og js/ui.js. Bolden ved fødderne tjekkes ved passage af mållinjen. Et tryk i målet inden for 16 meter giver en dribling gennem målet. 3D-frispark skelner mellem tryk på medspiller og træk til sigte. Playwright med mus og touch i 2D og 3D, én scoring og én afslutning ved frit mål.
+
 ### 2026-12-14 · Claude · Codex' ændringer udgivet som artefakt
 - Hentet Codex' ti commits (fast-forward) og udgivet index.html og alle ændrede og nye scripts til Claude-artefaktet.
 - Test:

@@ -950,7 +950,7 @@ const GOAL_HOW = ['gør det færdigt', 'banker den ind', 'vælger sit hjørne', 
 function g3Celebrate() {
   const sh = H.shooter, ast = H.assist;
   H.cel = { t: 0 };
-  if (sh) { goal('u', sh.id, ast && ast !== sh.id ? ast : null, pick(GOAL_HOW), true); H.res.counted = true; H.res.txt0 = scoreText(); }
+  if (sh) { goal('u', sh.id, ast && ast !== sh.id ? ast : null, H.res.carried ? 'løber bolden i mål' : pick(GOAL_HOW), true); H.res.counted = true; H.res.txt0 = scoreText(); }
   const fl = document.getElementById('mflash'); if (fl) fl.classList.remove('on');
   g3Confetti(kit(true));
   const w = cv && cv.parentElement; if (!w) return;

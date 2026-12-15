@@ -574,13 +574,32 @@ function aiSetLanes() {
 }
 
 /* ---------- ball physics ---------- */
+// A carried ball crosses at the feet, without passing through shoot().
+function carryAcrossLine(c, x) {
+  const b = H.ball;
+  b.x = x; b.owner = null; H.carrier = null; H.dribT = null;
+  H.shooter = c; H.shot = null;
+  H.assist = H.recv?.id === c.id ? H.recv.from : null;
+  H.shotInfo = { dist: Math.abs(x - 34), passes: H.passes || 0 };
+  if (x <= GL || x >= GR) return end('out');
+  const keeper = H.ents.find(e => e.gk && Math.hypot(e.x - x, e.y) < 1.2);
+  const xg = keeper ? 0.8 : 0.99;
+  M.st.shots.u++; M.st.on.u++; M.st.xg.u += xg; shotMo('u');
+  logShot('u', c.id, xg, H.shotInfo.dist, x - 34, false, keeper ? 'saved' : null);
+  end(keeper ? 'saved' : 'goal', keeper);
+  H.res.carried = true;
+}
 function ballStep(dt) {
   const b = H.ball;
   if (b.owner) {
     const o = b.owner, sp = Math.hypot(o.vx, o.vy);
     const ux = sp > 0.4 ? o.vx / sp : 0, uy = sp > 0.4 ? o.vy / sp : -1;
+    const x0 = b.x, y0 = b.y;
     if (!H.wait) { b.x = o.x + ux * 0.6; b.y = o.y + uy * 0.6; }
-    b.z = 0; b.vx = o.vx; b.vy = o.vy; b.vz = 0; return;
+    b.z = 0; b.vx = o.vx; b.vy = o.vy; b.vz = 0;
+    if (!H.over && !H.wait && o.side === 'a' && y0 > 0 && b.y <= 0)
+      carryAcrossLine(o, x0 + (b.x - x0) * y0 / (y0 - b.y));
+    return;
   }
   integrate(b, dt);
   if (H.over && H.res && H.res.kind === 'goal' && b.y < 0.2) {
@@ -846,7 +865,7 @@ function hlFinish() {
   }
   H = null; MO = null; M.phase = 'run';
   g3EndCel(); SFX.crowdStop();
-  if (r.kind === 'goal' && sh && !r.counted) goal('u', sh.id, ast && ast !== sh.id ? ast : null, pick(['gør det færdigt', 'banker den ind', 'vælger sit hjørne', 'fyrer den ind', 'overlister målmanden']), true);
+  if (r.kind === 'goal' && sh && !r.counted) goal('u', sh.id, ast && ast !== sh.id ? ast : null, r.carried ? 'løber bolden i mål' : pick(['gør det færdigt', 'banker den ind', 'vælger sit hjørne', 'fyrer den ind', 'overlister målmanden']), true);
   if (reel) { keepReel(reel, 'u', sh.id, ast && ast !== sh.id ? ast : null); if (r.counted && r.txt0) reel.txt = r.txt0; }
   else say(r.text);
   renderMUI(); drawMoment();
@@ -888,6 +907,9 @@ function swipeCurve(path) {
 function userAction(kind, tgt) {
   if (!H || H.over || !tgt) return;
   const c = H.ball.owner;
+  if (kind === 'tap' && tgt.mode === 'goal' && tgt.x > GL && tgt.x < GR && tgt.z < BAR &&
+      c?.side === 'a' && !H.wait && !H.windup && Math.hypot(tgt.x-c.x,c.y)<16)
+    return dribGo(c, { x: tgt.x, y: 0 });
   if (kind === 'tap' && tgt.mode === 'ground' && c && c.side === 'a' && !H.wait && !H.windup && Math.hypot(tgt.x - c.x, tgt.y - c.y) < 16) { dribGo(c, { x: tgt.x, y: tgt.y }); return; }
   H.note = 'Træk tilbage for at sigte'; renderMUI();
 }
@@ -899,10 +921,10 @@ function userAction(kind, tgt) {
       a chip, a shot that rises), through the top keeps it low and driven, off-centre curls it the other way. Slide
       to adjust while the flight preview updates; let go to kick. Press anywhere else to pull again, or Escape.
    Tap a team-mate for a simple pass to him; tap grass to dribble there; drag a team-mate to draw his run. */
-function pickMate(X, Y) {
+function pickMate(X, Y, skipTaker = false) {
   let best = null, bd = 1e9;
   for (const a of H.all) {
-    if (a.side !== 'a' || a.gk || a.ownGk) continue;
+    if (a.side !== 'a' || a.gk || a.ownGk || (skipTaker && a === H.taker)) continue;
     const em = edgeMark(a);
     if (em && Math.hypot(X - em[0], Y - em[1]) < 26) return a;
     const s = proj(a.x, a.y, G3.active ? 1.0 : 0.9); if (!s) continue;
@@ -966,7 +988,10 @@ function slingPlan(p, ct) { const u = pullOf(p); return u && kickPlan(u, ct); }
 /* start a dribble: he knocks the ball into the space and goes. The push gives him a burst straight away, so he isn't
    standing still while defenders who were already running close in; a new direction mid-dribble keeps his pace */
 function dribGo(c, T) {
-  H.dribT = T; if (!c) return;
+  if (!c) return;
+  // Run through the line rather than stopping a metre short of the target.
+  H.dribT = T.y <= 0.5 && T.x > GL && T.x < GR ? { x:T.x, y:-1 } : T;
+  T = H.dribT;
   const dx = T.x - c.x, dy = T.y - c.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
   const along = c.vx * ux + c.vy * uy, sp = Math.hypot(c.vx, c.vy), push = c.sp * 0.5;
   const v = Math.max(push, along, sp * 0.8);
@@ -1048,6 +1073,11 @@ function hlPointer(type, e) {
     if (p.mode === 'push') { if (H.aim) strike(H.aim.ct); return; }
     if (p.mode === 'sling') {
       if (moved >= 14) return pullRelease(p);
+      // A drag still aims from anywhere behind the ball, even over a player.
+      if (H.kind === 'fk' && H.wait) {
+        const mate = pickMate(X, Y, true);
+        if (mate && mate !== kicker()) return simplePass(kicker(), mate);
+      }
       if (!p.onKicker) userAction('tap', screenTarget(X, Y));
       return;
     }
