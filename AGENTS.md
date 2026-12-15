@@ -109,6 +109,12 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Pause og overdragelse til Claude
+- Brugeren har sat udviklingen på pause. Næste opgave er alene at opdatere Claude-artefaktet fra main. Seneste spilkode er 5702ea6. Visuel taktik er kun et forslag. Afvent brugerens besked før videre udvikling.
+- Brug hele den aktuelle index.html og alle scripts i den angivne rækkefølge. Siden c385734 er js/practice.js tilføjet mellem js/rules.js og js/ui.js. Også js/game.js, js/hl.js, js/hl3d.js, js/home.js, js/match.js, js/rules.js og js/ui.js er ændret. Hvis artefaktet er ældre, skal tidligere ændringer også med.
+- Kontrollér i artefaktet, at Træning åbner de fem øvelser, at guiden kan startes fra Sådan spiller du, og at Før du går videre på klubforsiden åbner den konkrete handling. Se også kan foldes ud. Brugeren kunne ikke se skærmbillederne af klubforsiden i chatten og har endnu ikke vurderet den.
+- Chromium-testen bestod lokalt ved 1400×900 og 844×390. Claude-artefaktet er ikke opdateret eller testet af Codex. Kontrollér også indlæsning af eksisterende karrierer og gemning via window.claude.
+
 ### 2026-12-15 · Codex · Klubforside med direkte genveje
 - js/home.js og index.html. Før du går videre samler ungdomsoptag, startopstilling, bud og spillersamtaler. Se også samler øvrige beskeder, spejderfund og kort. Genveje åbner relevante skærme eller den konkrete besked. Ingen ændrede frister. tools/check_career.py tester optag og besked i Chromium på 1400×900 og 844×390. Desuden prøvet genvej til Taktik med en skadet spiller på emuleret mobil. Afvent feedback før næste batch.
 
