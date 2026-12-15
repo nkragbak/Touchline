@@ -3,10 +3,11 @@ function rulesControls() {
   return `<h3>Angreb</h3><ul class="rules">
     <li><b>Spillet pauser</b>, hver gang din spiller har bolden, og venter på din ordre. Tiden står stille, mens du sigter og sparker.</li>
     <li><b>Tryk på en medspiller</b> for at aflevere til ham: en enkel bold i fødderne, eller lige foran hans løb, chippet over dem, der står i vejen. Mens en aflevering er på vej, kan du trykke på en anden medspiller, så modtageren spiller den direkte videre.</li>
-    <li><b>Alt andet klarer du med træk og tryk.</b> Indlæg, skud, dødbolde og afleveringer i rum fungerer på samme måde.</li>
+    <li><b>Stikning</b> – tryk på græsset, og træk en medspiller hen til den gule ring. Du kan også tegne løbet først.</li>
+    <li><b>Træk og tryk.</b> Indlæg, skud, dødbolde og afleveringer i rum fungerer på samme måde.</li>
     <li><b>1. Træk:</b> træk baglæns fra manden med bolden eller fra et vilkårligt sted på græsset. Pilen peger den modsatte vej: dér går bolden hen. Sigt mod målet for at skyde, alle andre steder for at aflevere til en medspiller dér eller ud i rummet. Et langt træk sparker hårdere; et kort giver et placeret skud.</li>
     <li><b>2. Tryk:</b> slip, og en stor bold dukker op. Tryk dér, hvor støvlen skal ramme den. Under bolden løfter den (en løftet aflevering, et indlæg, en chip, et stigende skud); gennem toppen holder den lav og hård; ud for midten skruer den den modsatte vej. Flugtbanen følger din finger; slip for at sparke. Skud ud for midten er lidt mindre præcise. Tryk et andet sted (eller Escape) for at trække igen.</li>
-    <li><b>Hold trækket på fuld kraft</b>, til pilen bliver grøn, og slip så for at drible i den retning. Du kan også trykke på græsset for at drible derhen. Tæt på mål kan du trykke mellem stolperne og løbe bolden i mål.</li>
+    <li><b>Hold trækket på fuld kraft</b>, til pilen bliver grøn, og slip så for at drible i den retning. Dribl mellem stolperne for at løbe bolden i mål.</li>
     <li><b>Træk i en medspiller</b> for at tegne det løb, han skal tage; spillet står stille, mens du tegner. Træk mod et punkt på et tegnet løb for at spille bolden ind i rummet foran ham.</li>
     <li><b>Mens en aflevering er i luften</b>, kan du trække fra modtageren for at gøre klar til et direkte skud eller en direkte aflevering, eller et hovedstød på et indlæg.</li>
     <li><b>Bjælken</b> øverst viser forsvaret, der løber hjem. Den tømmes kun, mens bolden er i bevægelse.</li></ul>

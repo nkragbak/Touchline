@@ -2,8 +2,8 @@
 /* ================= live highlights =================
    Real-time play seen from behind the attack. The ball carrier runs on his own; you
    decide what he does with the ball:
-     tap a team-mate  -> pass to feet         tap the goal   -> driven shot
-     tap open grass   -> dribble there        swipe to a spot -> lofted ball / cross
+     tap a team-mate  -> pass to feet         hold full pull -> dribble
+     tap open grass   -> pass into space      swipe to a spot -> lofted ball / cross
      swipe into goal  -> placed, curled shot  (bend the swipe to bend the ball)
    Holding a finger or mouse button down slows time while you aim. While a pass is in
    the air you can line up a first-time finish or pass for whoever receives it.
@@ -181,11 +181,11 @@ function hlLoop() {
     if (!H || !M) return;
     const real = Math.min(0.1, (now - last) / 1000); last = now;
     if (M.practice && H.over) { H.overReal += real; if (H.overReal >= 0.85) return practiceResult(); }
-    else if (H.over) { H.overReal += real; if (H.cel) { if (!H.replay) H.cel.t += real; if (!H.cel.auto && H.cel.t > 1.8 && G3.active) { H.cel.auto = true; g3Replay(); } else if (H.cel.t > (H.cel.auto ? 6 : 9)) return hlFinish(); } else if (H.overReal > (H.res.kind === 'goal' && G3.active ? 0.9 : 1.5)) { if (H.res.kind === 'goal' && G3.active) g3Celebrate(); else return hlFinish(); } }
+    else if (H.over) { H.overReal += real; if (H.cel) { if (!H.replay) H.cel.t += real; if (!H.cel.auto && H.cel.t > 3.4 && G3.active) { H.cel.auto = true; g3Replay(); } else if (H.cel.t > (H.cel.auto ? 6 : 9)) return hlFinish(); } else if (H.overReal > (H.res.kind === 'goal' && G3.active ? 0.9 : 1.5)) { if (H.res.kind === 'goal' && G3.active) g3Celebrate(); else return hlFinish(); } }
     const o = H.ball.owner, down = (H.ptr && H.ptr.down) || !!H.aim;
     H.paused = !H.over && !H.wait && (!down || (H.ptr && (H.ptr.mode === 'mate' || H.ptr.mode === 'orbit'))) && !!o && o.side === 'a' && !H.dribT && !H.windup;
     slingTick(real);
-    const sc = H.replay || H.paused || H.aim ? 0 : H.cel ? 0.9 : H.over ? 0.9 : down ? (H.dribT ? 0.1 : 0) : H.slow > 0 ? 1 : 2.3;
+    const sc = H.replay || H.paused || H.aim ? 0 : H.cel ? 0.9 : H.over ? 0.9 : down ? (H.dribT ? 0.1 : 0) : H.kick?.space && H.t-H.kick.t0 < 0.22 ? 0.28 : H.slow > 0 ? 1 : 2.3;
     H.sc = sc;
     let sim = H.stop > 0 ? (H.stop -= real, 0) : real * sc;
     while (sim > 1e-6 && H) { const h = Math.min(sim, 1 / 120); hlUpdate(h); sim -= h; }
@@ -307,7 +307,7 @@ function aiTargets(dt = 0) {
   // celebrations, as before
   if (H.over && H.res && H.res.kind === 'goal') {
     const sh = H.shooter || att[0], cfx = sh.x < 34 ? 1 : 67;
-    for (const a of att) { if (a === sh) { a.tx = cfx; a.ty = 1; a.run = 0.85; } else { a.tx = sh.x + (a.x - sh.x) * 0.15; a.ty = sh.y + 1.2; a.run = 1; } }
+    for (const a of att) { if (a === sh) { a.tx = H.cel?.x ?? cfx; a.ty = H.cel?.y ?? 1; a.run = 0.85; } else { a.tx = sh.x + (a.x - sh.x) * 0.15; a.ty = sh.y + 1.2; a.run = 1; } }
     for (const d of def) { d.tx = d.x; d.ty = d.y; d.run = 0.3; }
     return;
   }
@@ -427,7 +427,7 @@ function aiTargets(dt = 0) {
     }
     a.noSep = false;
     // the man the ball is played to goes to meet it
-    if (!c && H.kick && H.kick.to === a) { const it = interceptFor(a, 0.3); a.tx = it.t < 99 ? it.x : H.kick.land.x; a.ty = it.t < 99 ? it.y : H.kick.land.y; a.run = 1; a.runPath = null; a.noSep = true; continue; }
+    if (!c && H.kick?.to === a && !(H.kick.space && a.runPath?.length)) { const it = interceptFor(a, 0.3); a.tx = it.t < 99 ? it.x : H.kick.land.x; a.ty = it.t < 99 ? it.y : H.kick.land.y; a.run = 1; a.runPath = null; a.noSep = true; continue; }
     if (a.runPath) {
       while (a.runPath.length && Math.hypot(a.runPath[0].x - a.x, a.runPath[0].y - a.y) < 1.2) a.runPath.shift();
       if (a.runPath.length) { a.tx = a.runPath[0].x; a.ty = a.runPath[0].y; a.run = 1; continue; }
@@ -785,7 +785,7 @@ function launch(from, T, lofted, curl, h, err, o = {}) {
 function setPassVelocity(b, tx, ty, lofted, curl, h, o) {
   const d = Math.hypot(tx-b.x,ty-b.y) || 1;
   const tf = loftTf(d,o.loft);
-  const speed = lofted ? flightDistance(d)/tf : groundV(d,o.drive);
+  const speed = lofted ? flightDistance(d)/tf : o.space ? Math.sqrt(2*FRIC*d + 4*4) : groundV(d,o.drive);
   b.vx = (tx-b.x)*speed/d; b.vy = (ty-b.y)*speed/d;
   b.z = lofted ? 0.05 : 0;
   b.vz = lofted ? (h-b.z)/tf + G*tf/2 : 0;
@@ -1037,8 +1037,8 @@ function screenTarget(X, Y) {
   const g = unGround(X, Y), gp = unGoal(X, Y);
   const nearGoal = gp.x > GL - 3 && gp.x < GR + 3 && gp.z > -0.6 && gp.z < BAR + 2.4;
   if (nearGoal && (!g || g.y < 2 || (gp.t != null && g.t != null && gp.t < g.t))) return { mode: 'goal', x: gp.x, z: Math.max(0.1, gp.z) };
-  if (!g) return null;
-  return { mode: 'ground', x: clamp(g.x, 0.5, 67.5), y: clamp(g.y, 0.5, 58) };
+  if (!g || g.x < 0 || g.x > 68 || g.y < 0 || g.y > 105) return null;
+  return { mode: 'ground', x: g.x, y: g.y };
 }
 function swipeCurve(path) {
   if (path.length < 3) return 0;
@@ -1050,10 +1050,18 @@ function swipeCurve(path) {
 function userAction(kind, tgt) {
   if (!H || H.over || !tgt) return;
   const c = H.ball.owner;
-  if (kind === 'tap' && tgt.mode === 'goal' && tgt.x > GL && tgt.x < GR && tgt.z < BAR &&
-      c?.side === 'a' && !H.wait && !H.windup && Math.hypot(tgt.x-c.x,c.y)<16)
-    return dribGo(c, { x: tgt.x, y: 0 });
-  if (kind === 'tap' && tgt.mode === 'ground' && c && c.side === 'a' && !H.wait && !H.windup && Math.hypot(tgt.x - c.x, tgt.y - c.y) < 16) { dribGo(c, { x: tgt.x, y: tgt.y }); return; }
+  if (kind === 'tap' && tgt.mode === 'ground' && c?.side === 'a' && !H.windup && !(H.wait && H.kind === 'pen')) {
+    if (H.wait) { H.wait = false; H.limit = H.t + 4.5; }
+    H.dribT = null;
+    // The target stays fixed even if the user picks a different runner.
+    windup(c, 'Pass', () => {
+      const runner = runSpot(tgt.x, tgt.y, 4, c)?.mate || nearestMate(tgt.x, tgt.y, 18, c);
+      pass(c, tgt, false, 0, runner, { space: true });
+      H.kick.space = tgt;
+    });
+    H.windup.space = tgt;
+    return;
+  }
   H.note = 'Træk tilbage for at sigte'; renderMUI();
 }
 /* Controls. Every kick (pass, cross, shot, set piece, first-time ball) is two moves, and time stands still for both:
@@ -1063,7 +1071,7 @@ function userAction(kind, tgt) {
    2. the push: a big ball appears. Press on it where the boot should meet it: under the ball lifts it (a lofted pass,
       a chip, a shot that rises), through the top keeps it low and driven, off-centre curls it the other way. Slide
       to adjust while the flight preview updates; let go to kick. Press anywhere else to pull again, or Escape.
-   Tap a team-mate for a simple pass to him; tap grass to dribble there; drag a team-mate to draw his run. */
+   Tap a team-mate for a simple pass to him; tap grass to pass into space; drag a team-mate to draw his run. */
 function pickMate(X, Y, skipTaker = false) {
   // Compare distance to each visible player from boots to head, in canvas units.
   const pad = 13 * UIS;
@@ -1206,7 +1214,7 @@ function hlPointer(type, e) {
   if (!H || !cv) return;
   const [X, Y] = toLogical(e);
   if (type === 'down') {
-    if (H.over || H.windup) return;
+    if (H.over || (H.windup && !H.windup.space)) return;
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
     if (H.aim) {
       const w = strikeWidget();
@@ -1215,7 +1223,9 @@ function hlPointer(type, e) {
       if (M.practice?.guided) guideShotTip();
     }
     const shotCam = G3.active && g3ShotCam(), k = kicker(), m = shotCam ? null : pickMate(X, Y);
-    let mode = k && (shotCam || !m || m === k) ? 'sling' : m && m.side === 'a' ? 'mate' : 'free';
+    const space = H.kick?.space || H.windup?.space;
+    if (H.windup && (!m || m === k)) return;
+    let mode = space && m && m !== (H.kick?.from || H.ball.owner) ? 'mate' : k && (shotCam || !m || m === k) ? 'sling' : m && m.side === 'a' ? 'mate' : 'free';
     // Decide from the initial touch only. Crossing the circle never changes a run or a shot.
     const c = H.ball.owner;
     if (G3.active && e.pointerType === 'touch' && !H.wait && c?.side === 'a' && !m) {
@@ -1252,7 +1262,17 @@ function hlPointer(type, e) {
     }
     if (p.mode === 'mate') {
       if (moved < 14 * UIS) { const k = kicker(); if (k && p.ent !== k) simplePass(k, p.ent); else { H.note = 'Træk tilbage for at sigte'; renderMUI(); } return; }
-      if (p.run.length) { const r = p.run.filter((q, i) => i % 2 === 1 || i === p.run.length - 1).slice(0, 12); p.ent.runPath = r; H.note = `Løb lagt for ${p.ent.p.ln}`; renderMUI(); }
+      if (p.run.length) {
+        activate(p.ent);
+        const stride = Math.max(2, Math.ceil(p.run.length/12));
+        p.ent.runPath = p.run.filter((q,i) => (p.run.length-1-i)%stride === 0);
+        const target = H.kick?.space;
+        if (target && d2(target, p.run[p.run.length-1]) < 4) {
+          H.kick.to = p.ent;
+          H.queued = null;
+        }
+        H.note = `Løb lagt for ${p.ent.p.ln}`; renderMUI();
+      }
       return;
     }
     if (moved < 14) userAction('tap', screenTarget(X, Y));
@@ -1301,6 +1321,14 @@ function drawFlight(f, col, land) {
 /* overlay for drags: sling arrow, run paths */
 function drawControls() {
   if (H.over && H.res?.tip) return drawMomentTip(H.res.tip);
+  const target = H.windup?.space || H.kick?.space;
+  if (target && !H.over) {
+    const p = proj(target.x,target.y,0);
+    if (p) {
+      cx.save(); cx.strokeStyle = '#ffd23f'; cx.lineWidth = 3;
+      cx.beginPath(); cx.arc(p[0],p[1],11*UIS,0,Math.PI*2); cx.stroke(); cx.restore();
+    }
+  }
   for (const a of H.ents) {
     const path = H.ptr && H.ptr.down && H.ptr.mode === 'mate' && H.ptr.ent === a && H.ptr.run.length ? H.ptr.run : a.runPath;
     if (a.side !== 'a' || !path || !path.length) continue;
@@ -1618,10 +1646,10 @@ function drawAim(tgt) {
     cx.strokeStyle = '#ffd23f'; cx.lineWidth = 3; cx.setLineDash([7, 6]); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(L[0], L[1]); cx.stroke(); cx.setLineDash([]); return hudLabel(lbl);
   }
   const c = H.ball.owner; if (!c || c.side !== 'a' || H.wait || H.aim || !tgt || tgt.mode !== 'ground') return;
-  const ok = Math.hypot(tgt.x - c.x, tgt.y - c.y) < 16;
-  if (G3.active) return g3Arrow(c, tgt, ok ? '#46e07a' : 'rgba(255,255,255,.5)', ok ? 'Tryk: drible' : 'For langt til at drible');
+  if (H.windup) return;
+  if (G3.active) return g3Arrow(c, tgt, '#ffd23f', 'Tryk for at spille i rummet');
   const a = proj(c.x, c.y, 0.1), L = proj(tgt.x, tgt.y, 0); if (!a || !L) return;
-  cx.strokeStyle = ok ? '#46e07a' : 'rgba(255,255,255,.5)'; cx.lineWidth = 3; cx.setLineDash([7, 6]); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(L[0], L[1]); cx.stroke(); cx.setLineDash([]);
+  cx.strokeStyle = '#ffd23f'; cx.lineWidth = 3; cx.setLineDash([7, 6]); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(L[0], L[1]); cx.stroke(); cx.setLineDash([]);
 }
 function hudLabel(t) { if (!t) return; const u = UIS; cx.textAlign = 'center'; cx.font = `700 ${16 * u}px Barlow, sans-serif`; const w = cx.measureText(t).width + 18; cx.fillStyle = 'rgba(6,18,12,.8)'; cx.fillRect(CW / 2 - w / 2, CH - 8 - 26 * u, w, 26 * u); cx.fillStyle = '#fff'; cx.fillText(t, CW / 2, CH - 8 - 8 * u); }
 

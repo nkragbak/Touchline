@@ -77,6 +77,17 @@ def check(page):
         for(let i=0;i<10&&!H.over;i++) ballStep(1/120);
         check(H.res?.kind===(near?'saved':'goal'),'keeper reach');
       }
+      b=reset('three');
+      const passer=b.owner, receiver=H.ents.find(e=>e.side==='a' && e!==passer);
+      const target={mode:'ground', x:24, y:17};
+      receiver.runPath=[target];
+      userAction('tap',target);
+      check(H.windup?.space===target && !H.dribT,'tap into space');
+      for(let i=0;i<21;i++) hlUpdate(1/120);
+      check(H.kick?.to===receiver && H.kick.space===target && b.vx<0 && b.vy<0,'through pass');
+      b=reset('pen'); H.wait=true;
+      userAction('tap',target);
+      check(H.wait && !H.windup,'penalty tap');
       b=reset();
       H.all.find(e=>e.gk).x=30;
       Object.assign(b,{owner:null,x:34,y:0.01,z:0.5,vy:-10});
@@ -100,6 +111,11 @@ def check(page):
       H.all.find(e=>e.gk).x=30;
       Object.assign(b.owner,{x:34,y:0.7,vy:-4});
       Object.assign(b,{x:34,y:0.1});
+      userAction('tap',{mode:'goal',x:34,z:1});
+      check(!H.dribT,'no dribble on tap');
+      const plan=kickPlan({c:b.owner,O:b,ux:0,uy:-1,P:1,drib:true});
+      dribGo(b.owner,plan.T);
+      check(H.dribT.y<0,'full pull through goal');
       for(let i=0;i<15&&!H.over;i++){b.owner.y-=4/120;ballStep(1/120);}
       check(H.res?.carried && H.res.kind==='goal','carry over line');
     }""")

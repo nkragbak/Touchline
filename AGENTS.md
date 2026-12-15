@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Stikninger med tryk og bredere måljubel
+- js/hl.js, js/hl3d.js, index.html, js/practice.js, js/rules.js og js/ui.js. Tryk på græsset spiller en flad bold i rummet. Gul ring og kort slowmotion giver tid til at trække en medspiller hen til målet for afleveringen. Løbet kan også tegnes først. Brugeren valgte udelukkende dribling med fuldt træk til grøn pil, også ved løb i mål. Ved egne spilbare 3D-kampmål zoomer kameraet ud under jubelen og viser genudsendelsen efter 3,4 sekunder. Se docs/kampraad/maaljubel.png fra en opstillet situation. Testet med tools/check_physics.py, tools/check_career.py og Chromium med mus og emuleret touch. Ingen ændring af gemmeformat eller simulerede kampe. Ikke testet på fysisk telefon eller i Claude-artefaktet.
+
 ### 2026-12-15 · Codex · Korte råd under kampe og træning
 - js/hl.js gemmer ét situationsbestemt råd i H.res.tip ved afslutning, viser det i begge renderere og gemmer det i kamploggen. js/practice.js gentager rådet på resultatskærmen, som bruger temaets tekstfarve i index.html. js/situations.js forklarer en fordel ved matchende chance og muNow(). Testet med tools/check_career.py (inkl. opsnapning, stolpe og sidelinje), tools/check_physics.py og opstillede mobilscenarier i docs/kampraad/. Claude skal ved opdatering fra 43e2d70 også medtage taktik 772aa2b og spillerstemmer dc4c51b.
 

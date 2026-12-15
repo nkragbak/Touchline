@@ -1180,7 +1180,7 @@ function g3Animate(r, it, sp, adt) {
   let loco = r.loco;
   if (sp < 0.4) loco = 'Idle'; else if (sp > 0.8 && sp < 5.4) loco = 'Jog'; else if (sp > 6) loco = 'Sprint'; else if (loco === 'Idle') loco = 'Jog';
   if (loco === 'Idle' && it.gk) loco = 'KeeperReady';
-  if (loco === 'Idle' && it.cel) loco = it.scorer ? 'KneeSlide' : 'Celebrate';
+  if (it.cel && sp < (it.scorer ? 3 : 2)) loco = it.scorer ? 'KneeSlide' : 'Celebrate';
   r.loco = loco;
   // one-off move
   let one = null, t1 = 0;
@@ -1315,7 +1315,12 @@ function g3SyncBall(x, y, z, dt) {
 function g3Base() {
   const b = H.ball;
   if (H.replay) { const f = g3Frame(), sd = H.shooter && H.shooter.x > 34 ? -1 : 1; return { x: f.b[0], y: Math.max(1, f.b[1]), z: 0.5, yaw: 1.95 * sd, pitch: 0.36, dist: 13 * TELE }; }
-  if (H.cel) { const s = H.shooter || H.ents[0]; return { x: s.x, y: s.y, z: 1, yaw: Math.PI - 0.45 * Math.sign(s.x - 34 || 1), pitch: 0.32, dist: 9 * TELE }; }
+  if (H.cel) {
+    const s = H.shooter || H.ents[0];
+    const t = clamp((H.cel.t-0.45)/1.9,0,1), wide = t*t*(3-2*t);
+    return { x: s.x, y: s.y+wide, z: 1, yaw: Math.PI - 0.85*Math.sign(H.cel.x-34 || 1),
+      pitch: 0.22+0.12*wide, dist: (8+7*wide)*TELE };
+  }
   if (H.kind === 'corner') return { x: 34 + (H.cornerX - 34) * 0.12 + (b.x - H.cornerX) * 0.3, y: 7 + b.y * 0.3, z: 0, yaw: -Math.sign(H.cornerX - 34) * 0.5, pitch: 0.78, dist: 30 * TELE };
   if (H.kind === 'pen' && !H.rebound) return { x: 34, y: 6, z: 0.5, yaw: 0.12, pitch: 0.52, dist: 19 * TELE };
   /* open play (and free-kicks once taken): the broadcast view. High in the stand to one side, attack running up
@@ -1333,7 +1338,7 @@ function g3ShotPose() {
   return { pos, look };
 }
 function g3View(dt, snap) {
-  const v = g3Base(), u = G3.user, k = snap ? 1 : 1 - Math.exp(-dt * 5), c = G3.cs || (G3.cs = { ...v });
+  const v = g3Base(), u = H.cel && !H.replay ? { yaw:0, pitch:0, zoom:1 } : G3.user, k = snap ? 1 : 1 - Math.exp(-dt * 5), c = G3.cs || (G3.cs = { ...v });
   // the situation's view eases in; the player's own rotation and zoom apply at once
   const kp = snap ? 1 : 1 - Math.exp(-dt * 2.4);
   if (snap) Object.assign(c, v); else for (const key of ['x', 'y', 'z', 'yaw', 'pitch', 'dist']) c[key] += (v[key] - c[key]) * (key === 'x' || key === 'y' || key === 'z' ? kp : k);
@@ -1446,15 +1451,17 @@ function g3Replay() {
 const GOAL_HOW = ['gør det færdigt', 'banker den ind', 'vælger sit hjørne', 'fyrer den ind', 'overlister målmanden'];
 function g3Celebrate() {
   const sh = H.shooter, ast = H.assist;
-  H.cel = { t: 0 };
+  // Give the scorer a stopping point so the knee slide can start before replay.
+  const s = sh || H.ents[0];
+  H.cel = { t: 0, x: clamp(s.x + (s.x < 34 ? -4 : 4), 2, 66), y: Math.max(3, s.y-1) };
   if (sh) { goal('u', sh.id, ast && ast !== sh.id ? ast : null, H.res.carried ? 'løber bolden i mål' : pick(GOAL_HOW), true); H.res.counted = true; H.res.txt0 = scoreText(); }
   const fl = document.getElementById('mflash'); if (fl) fl.classList.remove('on');
   g3Confetti(kit(true));
   const w = cv && cv.parentElement; if (!w) return;
   let el = document.getElementById('hlcel'); if (!el) { el = document.createElement('div'); el.id = 'hlcel'; w.appendChild(el); }
   const as = ast && ast !== (sh && sh.id) && P(ast) ? `<span>Assist: ${esc(pname(P(ast)))}</span>` : '';
-  el.className = '';
-  el.innerHTML = `<div class="celban"><b>MÅL!</b><i>${esc(scoreText())}</i></div>
+  el.className = 'celebration';
+  el.innerHTML = `<div class="celban hl"><b>MÅL!</b><i>${esc(scoreText())}</i></div>
     <div class="celinfo">${sh ? `<b>${esc(pname(sh.p))} ${clockMin()}′</b>` : ''}<span>${Math.max(1, Math.round(H.shotDist || 11))} m</span>${as}</div>
     ${H.grade ? `<div class="celgrade ${H.grade}"><b>${GRADE_N[H.grade][0]}</b>${H.goalCh ? `<span>${H.grade === 'perfect' ? '✓' : '✗'} ${esc(H.goalCh.t)}</span>` : ''}${H.cardWon ? `<span>+1 ${esc(ATTR_N[H.cardWon])}-kort</span>` : ''}</div>` : ''}
     <div class="celbtn"><button class="btn" data-act="hlreplay">Se igen</button><button class="btn go" data-act="hlcont">Fortsæt</button></div>`;

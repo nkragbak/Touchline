@@ -2,8 +2,8 @@
 // Each drill uses the normal highlight controls and a disposable match.
 const DRILLS = {
   pen: { title: 'Straffespark', hint: 'Træk baglæns fra bolden, slip og tryk på den store bold.' },
-  one: { title: 'Alene med målmanden', hint: 'Tryk på græsset for at drible. Træk tilbage for at skyde.', x: 34, y: 17, a: 0, d: 0 },
-  three: { title: 'Tre mod to', hint: 'Tryk på en medspiller for at aflevere. Find en fri vej til mål.', x: 34, y: 26, a: 2, d: 2 },
+  one: { title: 'Alene med målmanden', hint: 'Hold trækket, til pilen er grøn, for at drible. Træk tilbage for at skyde.', x: 34, y: 17, a: 0, d: 0 },
+  three: { title: 'Tre mod to', hint: 'Tryk på græsset, og træk en medspiller hen til den gule ring.', x: 34, y: 26, a: 2, d: 2 },
   fk: { title: 'Frispark', hint: 'Sigt over muren. Ram under midten af bolden for at løfte den.' },
   air: { title: 'Indlæg og hovedstød', hint: 'Løft bolden ind foran mål. Træk fra modtageren, mens bolden er i luften.', x: 13, y: 16, a: 3, d: 2 }
 };
