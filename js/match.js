@@ -14,13 +14,18 @@ function startMatch(fix) {
     on: { u: u.xi.map((id, i) => ({ id, pos: slots[i][0], side: slotSide(slots[i][1]) })).filter(x => x.id != null), o: Lo.lineup.map(x => ({ id: x.p.id, pos: x.pos, side: x.side })) },
     bench: { u: u.bench.slice(), o: Lo.bench.map(p => p.id) },
     tac: { u: { ...u.tac }, o: { ...Lo.tac } }, oBase: { ...Lo.tac }, muMin: {}, fam: { u: u.fam, o: Lo.fam },
-    fit: {}, rat: {}, played: { u: {}, o: {} }, subs: { u: 0, o: 0 }, ev: [], log: [],
+    shirts: {}, fit: {}, rat: {}, played: { u: {}, o: {} }, subs: { u: 0, o: 0 }, ev: [], log: [],
     st: { shots: { u: 0, o: 0 }, on: { u: 0, o: 0 }, poss: { u: 0, o: 0 }, xg: { u: 0, o: 0 }, pass: { u: 0, o: 0 }, passOk: { u: 0, o: 0 },
       corners: { u: 0, o: 0 }, fouls: { u: 0, o: 0 }, offside: { u: 0, o: 0 }, yel: { u: 0, o: 0 }, red: { u: 0, o: 0 },
       grid: new Array(18).fill(0), mo: [], half: [{ u: 0, o: 0 }, { u: 0, o: 0 }], sl: [] }, lastShot: {},
     mom: { att: 0 }, yc: {}, inj: {}, no: S.mno || 0, plan: (pl => (pl ? { k: pl.k, mark: pl.mark } : { k: 'none' }))(curPlan(fix)), ball: { x: 50, y: 50 }, talk: false, wx: weatherFor(fix)
   };
   for (const s of ['u', 'o']) {
+    // Pin numbers to player IDs before substitutions or tactical switches.
+    let next = 2;
+    const keeper = M.on[s].find(x => x.pos === 'GK');
+    for (const x of M.on[s]) M.shirts[x.id] = x === keeper ? 1 : next++;
+    M.bench[s].forEach((id, i) => { M.shirts[id] = 12 + i; });
     for (const x of M.on[s]) { M.played[s][x.id] = x.pos; M.rat[x.id] = 6.2; }
     for (const id of [...M.on[s].map(x => x.id), ...M.bench[s]]) M.fit[id] = P(id).fit;
   }

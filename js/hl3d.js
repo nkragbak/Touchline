@@ -686,6 +686,8 @@ function g3Build() {
 function g3Prep() {
   if (!M || G3.match === M) return;
   G3.match = M;
+  for (const mat of g3Shirts.values()) mat.dispose();
+  g3Shirts.clear();
   const home = M.home ? myClub() : oppClub();
   const swap = (m, t) => { if (m.material.map) m.material.map.dispose(); m.material.map = t; m.material.needsUpdate = true; };
   const away = M.home ? oppClub() : myClub(), texs = {};
@@ -782,10 +784,48 @@ function g3FaceInk() {
     arc(64, 84, 13, 8, 4, ink);
   });
 }
+// One atlas for both teams. Alpha covers the outline, red distinguishes the fill.
+function g3Numbers() {
+  return cvTex(480, 384, g => {
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 82px Arial, sans-serif';
+    g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = '#000'; g.fillStyle = '#fff';
+    for (let i = 0; i < 20; i++) {
+      const x = 48 + (i % 5) * 96, y = 52 + Math.floor(i / 5) * 96;
+      g.strokeText(String(i + 1), x, y, 76); g.fillText(String(i + 1), x, y, 76);
+    }
+  });
+}
+const g3Shirts = new Map();
+function g3PrintedShirt(col, ghost, number) {
+  const key = col + (ghost ? 'g' : '');
+  if (g3Shirts.has(key)) return g3Shirts.get(key);
+  const base = g3KitMat(col.slice(0, col.lastIndexOf('|')), ghost);
+  const m = base.clone(), i = number - 1;
+  const light = 0.213 * m.color.r + 0.715 * m.color.g + 0.072 * m.color.b > 0.38;
+  const atlas = G3.numbers || (G3.numbers = g3Numbers());
+  m.onBeforeCompile = sh => {
+    base.onBeforeCompile(sh);
+    sh.uniforms.numbers = { value: atlas };
+    sh.uniforms.printCell = { value: new THREE.Vector3(i % 5, 3 - Math.floor(i / 5), light ? 1 : 0) };
+    sh.vertexShader = 'varying vec3 shirtPos;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n shirtPos = position;');
+    sh.fragmentShader = 'varying vec3 shirtPos;\nuniform sampler2D numbers;\nuniform vec3 printCell;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', `
+      vec2 back = (shirtPos.xy - vec2(0.0, 1.295)) / vec2(0.272, 0.34);
+      if (shirtPos.z > 0.035 && max(abs(back.x), abs(back.y)) < 0.5) {
+        vec4 mark = texture2D(numbers, (printCell.xy + back + 0.5) / vec2(5.0, 4.0));
+        vec3 ink = mix(vec3(0.009, 0.014, 0.023), vec3(1.0), abs(mark.r - printCell.z));
+        diffuseColor.rgb = mix(diffuseColor.rgb, ink, mark.a);
+      }
+      #include <alphatest_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'number-' + base.customProgramCacheKey();
+  g3Shirts.set(key, m);
+  return m;
+}
 function g3KitMat(col, ghost) {
+  const [c1, c2, pat, number] = col.split('|');
+  if (number) return g3PrintedShirt(col, ghost, Number(number));
   const k = col + (ghost ? 'g' : ''), M_ = G3.km || (G3.km = {});
   if (M_[k]) return M_[k];
-  const [c1, c2, pat] = col.split('|');
   const m = new THREE.MeshLambertMaterial(ghost ? { color: c1, transparent: true, opacity: 0.3, depthWrite: false } : { color: c1 });
   if (pat === 'face') {
     const map = G3.faceInk || (G3.faceInk = g3FaceInk());
@@ -1026,7 +1066,8 @@ function g3SyncMen(list, dt, adt = dt) {
     if (r && (r.sig !== sig || (!r.model && G3.tpl))) { G3.scene.remove(r.g); r = null; }
     if (!r) {
       const pp = P(it.id), face = faceOf(it.id, pp?.age);
-      const K = it.kit, shirt = K[2] && KIT_GLSL[K[2]] ? K[0] + '|' + K[1] + '|' + K[2] : K[0];
+      const K = it.kit, number = M?.shirts?.[it.id];
+      const shirt = [K[0], K[1], K[2], number].join('|');
       r = G3.tpl ? g3Model({ Shirt: shirt, Shorts: K[3] || K[1], Socks: K[4] || K[0], Trim: K[1], Skin: it.skin, Hair: face.hc, style: face.hair, Eyes: '#1a1a22', Boots: BOOTS[(it.id * 3) % BOOTS.length] }, g3BuildType(it.id))
         : g3Man(it.kit[0], it.kit[1], it.skin, face.hc);
       r.sig = sig; r.px = it.x; r.py = it.y; r.ph = 0; G3.men.set(it.key, r);
