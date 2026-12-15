@@ -786,13 +786,13 @@ function g3OutlineMat() {
 // Fixed per player, independent of club, age and saved game. No match RNG.
 function g3BuildType(id) {
   const roll = (Math.imul(id, 0x9e3779b1) >>> 0) / 4294967296;
-  return roll < 0.25 ? 0 : roll < 0.8 ? 1 : 2;
+  return roll < 0.15 ? 0 : roll < 0.75 ? 1 : 2;
 }
 const G3_BUILDS = [
   // torso, arm, thigh and calf radial changes in the model's rest pose
-  [-0.15, -0.22, 0.10, 0.09],
-  [-0.08, -0.14, 0.23, 0.19],
-  [ 0.04, -0.05, 0.34, 0.28]
+  [-0.15, -0.22, 0.21, 0.145],
+  [-0.034, -0.14, 0.451, 0.333],
+  [ 0.123, -0.05, 0.635, 0.472]
 ];
 const g3BuildCache = new WeakMap();
 function g3BuildGeometry(src, type) {
@@ -815,12 +815,16 @@ function g3BuildGeometry(src, type) {
       + thigh * fade(y, 0.45, 0.63) * (1 - hip);
     const upper = fade(y, 0.85, 1.27);
     const sleeve = fade(w, 0.16, 0.26) * upper;
-    const trunk = (0.32 * thigh * hip * (1 - upper) + torso * upper)
+    const trunk = (0.26 * thigh * hip * (1 - upper) + torso * upper)
       * (1 - fade(y, 1.44, 1.56)) * (1 - sleeve);
     const reach = arm * sleeve * (1 - fade(w, 0.55, 0.78));
     const axis = 0.045 - 0.06 * fade(y, 0.35, 0.62);
-    pos.setXYZ(i, x + Math.sign(x) * (w - 0.094) * leg + x * trunk,
-      y + (y - 1.435) * reach, z + (z - axis) * leg + z * trunk + (z - 0.068) * reach);
+    // Keep the inseam clear and give the quadriceps a rounded front above the knee.
+    const quad = thigh * fade(y, 0.49, 0.64) * (1 - fade(y, 0.64, 0.82));
+    const front = quad * fade(axis - z, 0.01, 0.065);
+    const lateral = (w - 0.094) * leg * fade(w, 0, 0.065) + 0.012 * quad * fade(w, 0, 0.09);
+    pos.setXYZ(i, x + Math.sign(x) * lateral + x * trunk,
+      y + (y - 1.435) * reach, z + (z - axis) * leg - 0.016 * front + z * trunk + (z - 0.068) * reach);
   }
   return variants[type] = geo;
 }

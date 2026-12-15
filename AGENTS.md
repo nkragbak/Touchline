@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Kraftigere ben og bredere hofter
+- js/hl3d.js og docs/kropstyper/. Reviderede lår, lægge og hofter samt overkroppen på de to største varianter. Ny fordeling 15/60/25 efter spiller-id, så nogle eksisterende spillere skifter udseende ved opdateringen. Kontrolleret med node --check og Chromium i tre positurer samt 10.000 id’er. Billederne viser kun de tre aktuelle modeller.
+
 ### 2026-12-15 · Codex · Tre faste kropstyper i 3D
 - js/hl3d.js og js/home3d.js. g3BuildType bruger spiller-id i kamp og figurindeks på træningsanlægget. Ca. 25 % slanke, 55 % atletiske og 20 % kraftige. g3BuildGeometry tilpasser den eksisterende models T-positur én gang pr. variant og deler positionerne mellem spillere. Ingen ændring af gemte spil eller evner. Sammenlign stående, sprint og spark i docs/kropstyper/. node --check og tools/check_career.py bestået. Chromium med 22 spillere ved 1400×900 og 844×390 gav samme antal tegnekald og trekanter som før. FPS og RAM ikke målt. Afvent vurdering før næste grafikændring.
 
