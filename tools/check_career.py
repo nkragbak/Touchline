@@ -42,7 +42,7 @@ def check(browser, url, width, height):
       H.wait=false;
       Object.assign(H.ball,{owner:null,x:GL-.03,y:.05,z:1,vy:-22});
       ballStep(1/120);
-      if(!H.over || H.banner!=='På stolpen!' || H.ball.owner) throw Error('penalty rebound');
+      if(!H.over || H.banner!=='På stolpen!' || !H.res.tip.includes('midten') || H.ball.owner) throw Error('penalty rebound');
       H.overReal=1;
     """)
     click("guideFinish")
@@ -79,11 +79,16 @@ def check(browser, url, width, height):
           if(H.over) throw Error('high pass blocked');
           Object.assign(H.ball,{x:33.5,y:20,z:0,vz:0});
           ballStep(1/30);
-          if(H.res?.who!==d || H.ball.x>=34) throw Error('pass through defender');
+          if(H.res?.who!==d || !H.res.tip.includes('løfte') || H.ball.x>=34) throw Error('pass through defender');
           practiceTry();
           Object.assign(H.ball,{owner:null,x:68.06,y:25,vx:18});
           ballStep(1/120);
-          if(H.res?.kind!=='out') throw Error('touchline');
+          if(H.res?.kind!=='out' || H.res.tip) throw Error('touchline');
+          practiceTry();
+          H.kick={from:H.ball.owner};
+          Object.assign(H.ball,{owner:null,x:68.06,y:25,vx:18});
+          ballStep(1/120);
+          if(!H.res?.tip.includes('banen')) throw Error('wide pass tip');
           practiceTry();
         }
         H.wait=false;

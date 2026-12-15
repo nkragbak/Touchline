@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Korte råd under kampe og træning
+- js/hl.js gemmer ét situationsbestemt råd i H.res.tip ved afslutning, viser det i begge renderere og gemmer det i kamploggen. js/practice.js gentager rådet på resultatskærmen, som bruger temaets tekstfarve i index.html. js/situations.js forklarer en fordel ved matchende chance og muNow(). Testet med tools/check_career.py (inkl. opsnapning, stolpe og sidelinje), tools/check_physics.py og opstillede mobilscenarier i docs/kampraad/. Claude skal ved opdatering fra 43e2d70 også medtage taktik 772aa2b og spillerstemmer dc4c51b.
+
 ### 2026-12-15 · Codex · Spillerstemmer og milepæle
 - js/career.js, js/game.js, js/recruitment.js, js/ui.js, js/match.js og index.html. Egne spillerkort får en replik og klubtal inkl. pokal via p.history. Det valgfrie felt p.academyClub sættes ved underskrift eller oprykning fra talentholdet. Ingen gæt om gamle spilleres oprindelse. Højst én reaktion i den eksisterende kampbesked ved akademidebut, første akademimål på førsteholdet, hattrick eller 100 kampe for klubben. Ingen nye opgaver eller bonusser. tools/check_career.py bestået i Chromium ved 1400×900 og 844×390 inklusive klubskifte og to samtidige milepæle. docs/personlighed/ viser et konstrueret debuteksempel. Claude bør også medtage taktikændringen fra 772aa2b ved næste udgivelse.
 

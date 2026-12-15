@@ -44,7 +44,15 @@ function attackScene() {
     press:['erobrer bolden efter højt pres',24,2,3]
   }[k];
   const cause=adv.find(a=>a.k===k);
-  return { k, id:car.id, text:(cause?cause.n+' · ':'')+n+' '+label+'!', x:wide ? left?7:61 : rf(27,41), y:y+rf(-2,2), a,d };
+  // Only explain advantages the current matchup actually grants.
+  const tactical = cause && {
+    pace:`Vores angribere er hurtigere. ${n} er løbet fri!`,
+    press:`Vores høje pres virker. ${n} har vundet bolden!`,
+    mid:`Vi er flere på midten. ${n} bryder igennem!`,
+    flank:`Vi er i overtal på ${left?'venstre':'højre'} kant. ${n} har plads!`,
+    air:`Vi har en stærk angriber i feltet. ${n} kan slå indlæg!`
+  }[k];
+  return { k, id:car.id, text:tactical || n+' '+label+'!', x:wide ? left?7:61 : rf(27,41), y:y+rf(-2,2), a,d };
 }
 function placeScene(s,c) {
   const mates = H.ents.filter(e=>e.side==='a' && e!==c);

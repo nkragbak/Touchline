@@ -68,6 +68,7 @@ function practiceResult() {
   const finish = d.guided ? '<button class="btn go" data-act="guideFinish">Afslut guiden</button>' :
     '<button class="btn" data-act="drills">Øvelser</button><button class="btn" data-act="drillExit">Tilbage</button>';
   panel.innerHTML = `<div class="panel"><h2>${esc(title)}</h2>
+    ${H.res.tip ? `<p>${esc(H.res.tip)}</p>` : ''}
     <p>${d.record ? 'Ny rekord! ' : ''}${d.streak} i træk · Rekord ${d.best}</p>
     ${d.unsaved ? '<p>Rekorden kunne ikke gemmes i browseren.</p>' : ''}
     <div class="row"><button class="btn go" data-act="retryDrill">Prøv igen</button>

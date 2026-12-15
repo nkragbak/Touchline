@@ -636,7 +636,7 @@ function frameImpact(hit) {
   const wood = hit.bar ? 'overliggeren' : 'stolpen';
   say(`${H.shooter ? pname(H.shooter.p) : 'Bolden'} rammer ${wood}!`, 'key');
   if (M.practice?.key === 'pen' && b.vy >= 0) {
-    end('miss'); H.banner = `På ${wood}!`; return;
+    return end('miss', null, wood);
   }
   looseBall(null);
 }
@@ -935,7 +935,57 @@ function restartAs(kind, taker) {
 }
 
 /* ---------- endings ---------- */
-function end(kind, who) {
+// Take a snapshot before the ball and keeper move on during the result banner.
+function momentTip(kind, who, wood) {
+  const b = H.ball;
+  if (wood) return wood === 'stolpen' ? 'Sigt lidt længere ind mod midten.' : 'Ram bolden lidt højere for at skyde lavere.';
+  switch (kind) {
+    case 'intercepted':
+      if (!H.kick) return 'Forsvaret nåede først frem til den løse bold.';
+      return H.kick.lofted ? 'Forsvaret nåede ind under bolden. Prøv en kort pasning.'
+        : 'En forsvarer stod i vejen. Prøv at løfte bolden.';
+    case 'claimed':
+      return H.kick ? 'Målmanden nåede bolden først. Spil længere ud til siden.'
+        : 'Målmanden nåede bolden først.';
+    case 'saved':
+      if (!H.shot) return '';
+      if (Math.abs(b.x-34)<0.85) return 'Skuddet sad tæt på midten. Sigt efter et hjørne.';
+      if (who?.dive?.k > 0.2) return 'Målmanden kastede sig til den rigtige side.';
+      return 'Prøv at sigte efter det andet hjørne.';
+    case 'miss':
+      if (!H.shot || H.shotInfo?.header) return '';
+      return b.z+BALL_RADIUS > BAR ? 'Skuddet gik over. Ram tættere på boldens midte.'
+        : 'Skuddet gik forbi. Sigt lidt længere ind.';
+    case 'offside': return 'Din medspiller var for langt fremme, da du spillede bolden.';
+    case 'tackled': return H.ents.some(e=>e.side==='a' && e!==b.owner)
+      ? 'Prøv at aflevere, før forsvareren når frem.' : 'Prøv at drible uden om forsvareren.';
+    case 'out': return H.kick && (b.x <= 0 || b.x >= 68) ? 'Pasningen gik ud. Spil længere ind på banen.' : '';
+    case 'closed': return 'Forsvaret nåede hjem. Prøv at afslutte tidligere.';
+    default: return '';
+  }
+}
+
+function drawMomentTip(text) {
+  cx.save();
+  const size = 17*UIS, limit = CW-48;
+  cx.font = `600 ${size}px Barlow, sans-serif`;
+  cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  const lines = [''];
+  for (const word of text.split(' ')) {
+    const i = lines.length-1, line = lines[i] ? lines[i]+' '+word : word;
+    if (cx.measureText(line).width > limit) lines.push(word);
+    else lines[i] = line;
+  }
+  const width = Math.max(...lines.map(line=>cx.measureText(line).width)) + 24;
+  const y = CH/2 + 28, height = size*1.25;
+  cx.fillStyle = 'rgba(6,25,18,.92)';
+  cx.fillRect((CW-width)/2,y,width,lines.length*height+14);
+  cx.fillStyle = '#fff';
+  lines.forEach((line,i)=>cx.fillText(line,CW/2,y+7+height*(i+0.5)));
+  cx.restore();
+}
+
+function end(kind, who, wood) {
   if (!H || H.over) return;
   H.over = true; H.overReal = 0;
   const b = H.ball, sh = H.shooter, nm = sh ? pname(sh.p) : '';
@@ -945,8 +995,8 @@ function end(kind, who) {
     offside: ['Offside', `Flaget går op mod ${who ? pname(who.p) : 'os'}.`], miss: ['Forbi', sh ? `${nm} ${b.z > BAR ? 'sender den højt over' : 'trækker den forbi'}.` : 'Den ruller ud til målspark.'],
     out: ['Ude', 'Bolden ruller ud over linjen.'], closed: ['Lukket ned', 'Forsvaret får folk tilbage, og chancen er væk.']
   }[kind];
-  H.res = { kind, who, text: txt[1] };
-  H.banner = txt[0];
+  H.res = { kind, who, text: txt[1], tip: momentTip(kind, who, wood) };
+  H.banner = wood ? `På ${wood}!` : txt[0];
   if (M.practice) practiceScore(); else gradeMoment(kind);
   if (kind !== 'goal') { if (H.lastPasser && (kind === 'intercepted' || kind === 'offside')) rate(H.lastPasser, -0.12); if (who && who.side === 'd') rate(who.id, kind === 'saved' ? 0.35 : 0.15); if (kind === 'tackled' && H.ball.owner) rate(H.ball.owner.id, -0.12); if (kind === 'miss' && sh) rate(sh.id, -0.08); }
   if (G3.active && (kind === 'goal' || kind === 'saved')) g3Fx(kind === 'goal' ? 'goal' : 'save');
@@ -966,7 +1016,7 @@ function hlFinish() {
   g3EndCel(); SFX.crowdStop();
   if (r.kind === 'goal' && sh && !r.counted) goal('u', sh.id, ast && ast !== sh.id ? ast : null, r.carried ? 'løber bolden i mål' : pick(['gør det færdigt', 'banker den ind', 'vælger sit hjørne', 'fyrer den ind', 'overlister målmanden']), true);
   if (reel) { keepReel(reel, 'u', sh.id, ast && ast !== sh.id ? ast : null); if (r.counted && r.txt0) reel.txt = r.txt0; }
-  else say(r.text);
+  else if (r.text) say(r.tip ? r.text + ' ' + r.tip : r.text);
   renderMUI(); drawMoment();
   setTimeout(() => { if (M && M.phase === 'run') loop(); }, r.kind === 'goal' ? 900 : 350);
 }
@@ -1250,6 +1300,7 @@ function drawFlight(f, col, land) {
 }
 /* overlay for drags: sling arrow, run paths */
 function drawControls() {
+  if (H.over && H.res?.tip) return drawMomentTip(H.res.tip);
   for (const a of H.ents) {
     const path = H.ptr && H.ptr.down && H.ptr.mode === 'mate' && H.ptr.ent === a && H.ptr.run.length ? H.ptr.run : a.runPath;
     if (a.side !== 'a' || !path || !path.length) continue;
