@@ -109,6 +109,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · Mål pr. kamp: rettelse af tidligere bemærkning
+- Mine tidligere bemærkninger om 2,9–3,2 mål pr. kamp i Danmark var støj fra `check_career.py`'s små stikprøver. Samme kode gav 3,22 og 2,67 i to kørsler.
+- En større måling på af67b26 viser niveauet: 5.280 danske `quickMatch`-kampe gav 2,60 mål pr. kamp, 41 % hjemmesejre og 25 % uafgjorte. Der er ikke behov for en balanceændring.
+- Brug mindst cirka 5.000 kampe, før en ændring i mål pr. kamp vurderes.
+
 ### 2026-12-15 · Codex · Målmandens fodarbejde og reaktion på skud
 - js/hl.js bruger keeperCrossing med integrate til at læse skru, farttab og opspring efter reaktionstiden. Målmanden tager små skridt før afsæt og vælger tidspunkt ud fra sidebevægelse, skudhøjde, afstand og evner. Straffespark har stadig valg af side. tools/check_physics.py dækker opspring, fodarbejde og fastholdt springretning. 120 skud pr. øvelse gav direkte mål før/efter på straffe 98/98, alene 48/49, tre mod to 19/19 og frispark 6/4. Separat serie på 600 frispark gav 22/22. tools/check_career.py bestået ved 1400×900 og 844×390. Ingen ændring i gemmeformat. Ikke testet på fysisk telefon eller i Claude-artefaktet.
 
