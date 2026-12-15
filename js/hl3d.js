@@ -191,7 +191,18 @@ function grassMat() {
   };
   return m;
 }
-function texNet() { const t = cvTex(64, 64, g => { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3; for (const p of [1.5, 33.5]) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 64); g.moveTo(0, p); g.lineTo(64, p); g.stroke(); } }, true); return t; }
+function texNet() {
+  const tex = cvTex(64, 64, g => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#fff';
+    for (const p of [0, 32, 64]) {
+      g.fillRect(p - 1, 0, 2, 64); g.fillRect(0, p - 1, 64, 2);
+      for (const q of [0, 32, 64]) { g.beginPath(); g.arc(p, q, 2.4, 0, Math.PI * 2); g.fill(); }
+    }
+  }, true);
+  tex.colorSpace = ''; // Linear coverage keeps distant threads visible between knots.
+  return tex;
+}
 const SKIES = {
   sun: [['#3f7fc4', 0], ['#86b6e0', 0.36], ['#dbe9ef', 0.49], ['#c9d8cf', 0.52], ['#8fa88f', 1]],
   cloud: [['#7f8c98', 0], ['#a9b4bd', 0.36], ['#cfd6db', 0.49], ['#bcc6c2', 0.52], ['#7f9180', 1]],
@@ -557,15 +568,44 @@ function g3StandClamp(pos, look) {
 /* ---------- static world ---------- */
 const g3Mat = (c, o) => { const k = c + (o ? JSON.stringify(o) : ''); return G3.mats[k] || (G3.mats[k] = o && o.flatShading ? new THREE.MeshPhongMaterial(Object.assign({ color: c, shininess: 0, specular: '#000000' }, o)) : new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {}))); };
 function mesh(geo, mat, x, y, z, parent) { const m = new THREE.Mesh(geo, mat); m.position.set(x - 34, z, y); (parent || G3.scene).add(m); return m; }
-function quadGeo(pts, uvScale) {
-  // pts: four [x,y,z] pitch-space corners; uv in metres * uvScale
-  const g = new THREE.BufferGeometry(), P = pts.map(p => new THREE.Vector3(p[0] - 34, p[2], p[1]));
-  const e1 = P[1].distanceTo(P[0]), e2 = P[3].distanceTo(P[0]), e3 = P[2].distanceTo(P[3]);
-  g.setAttribute('position', new THREE.Float32BufferAttribute([P[0], P[1], P[2], P[0], P[2], P[3]].flatMap(v => [v.x, v.y, v.z]), 3));
-  const u = [[0, 0], [e1, 0], [e3, e2], [0, e2]].map(([a, b]) => [a * uvScale, b * uvScale]);
-  g.setAttribute('uv', new THREE.Float32BufferAttribute([u[0], u[1], u[2], u[0], u[2], u[3]].flat(), 2));
-  g.computeVertexNormals();
-  return g;
+// One indexed mesh per goal. The four panels share the same attachment lines.
+function g3Net(y0, s) {
+  const geo = new THREE.BufferGeometry(), xyz = [], uv = [], indices = [];
+  function panel(cols, rows, across, down, point, taper = 0) {
+    const start = xyz.length / 3;
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+      const u = i / cols, v = j / rows;
+      const [x, h, depth] = point(u, v);
+      xyz.push(x, h, y0 - s * depth);
+      uv.push(u * (across - taper * v), v * down);
+      if (i && j) {
+        const a = start + j * (cols + 1) + i, b = a - cols - 1;
+        indices.push(b - 1, b, a, b - 1, a, a - 1);
+      }
+    }
+  }
+  const span = GR - GL, bow = t => 4 * t * (1 - t);
+  panel(32, 12, 30, 10, (u, v) => [
+    span * (u - 0.5), BAR * v, 2 - 0.6 * v + 0.085 * bow(u) * bow(v)
+  ]);
+  const backCount = xyz.length / 3;
+  panel(16, 4, 30, 6, (u, v) => [
+    span * (u - 0.5), BAR - 0.09 * bow(u) * bow(v), 1.4 * v
+  ]);
+  for (const side of [-1, 1]) panel(6, 8, 7, 10, (u, v) => [
+    side * (span / 2 + 0.045 * bow(u) * bow(v)), BAR * v, u * (2 - 0.6 * v)
+  ], 1); // side panels narrow towards the roof
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(indices);
+  const mat = new THREE.MeshBasicMaterial({ alphaMap: G3.netTex, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
+  mat.forceSinglePass = true;
+  const m = new THREE.Mesh(geo, mat);
+  m.renderOrder = 2; G3.scene.add(m);
+  if (!y0) {
+    const pos = geo.attributes.position;
+    G3.net = { pos, rest: pos.array.slice(0, backCount * 3), count: backCount };
+  }
 }
 function g3Goal(y0, s) {
   const white = g3Mat('#ffffff', { emissive: '#3a3a3a' }), grey = g3Mat('#bfc4c8');
@@ -575,13 +615,9 @@ function g3Goal(y0, s) {
   const thin = new THREE.CylinderGeometry(0.025, 0.025, 1, 6);
   const rod = (a, b) => { const A = new THREE.Vector3(a[0] - 34, a[2], a[1]), B = new THREE.Vector3(b[0] - 34, b[2], b[1]); const m = new THREE.Mesh(thin, grey); m.position.copy(A).add(B).multiplyScalar(0.5); m.scale.y = A.distanceTo(B); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); G3.scene.add(m); };
   const yb = y0 - s * 2, yt = y0 - s * 1.4;
-  rod([GL, yt, BAR], [GL, yb, 0]); rod([GR, yt, BAR], [GR, yb, 0]); rod([GL, yt, BAR], [GR, yt, BAR]); rod([GL, yb, 0], [GR, yb, 0]); rod([GL, y0, BAR], [GL, yt, BAR]); rod([GR, y0, BAR], [GR, yt, BAR]);
-  const nm = new THREE.MeshBasicMaterial({ map: G3.netTex, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false });
-  const nets = (G3.nets || (G3.nets = {}))[y0 === 0 ? 0 : 1] = [];
-  const add = (pts, k) => { const m = new THREE.Mesh(quadGeo(pts, 4), nm); m.renderOrder = 2; m.userData.k = k; G3.scene.add(m); nets.push(m); };
-  add([[GL, y0, BAR], [GR, y0, BAR], [GR, yt, BAR], [GL, yt, BAR]], 0.35);
-  add([[GL, yt, BAR], [GR, yt, BAR], [GR, yb, 0], [GL, yb, 0]], 1);
-  for (const x of [GL, GR]) { add([[x, y0, 0], [x, yb, 0], [x, yt, BAR], [x, y0, BAR]], 0.25); }
+  rod([GL, yt, BAR], [GL, yb, 0]); rod([GR, yt, BAR], [GR, yb, 0]); rod([GL, yt, BAR], [GR, yt, BAR]); rod([GL, yb, 0.025], [GR, yb, 0.025]); rod([GL, y0, BAR], [GL, yt, BAR]); rod([GR, y0, BAR], [GR, yt, BAR]);
+  for (const x of [GL, GR]) rod([x, y0, 0.025], [x, yb, 0.025]);
+  g3Net(y0, s);
 }
 function g3Board(x, y, len, rot, tex) {
   const t = tex.clone(); t.needsUpdate = true; t.repeat.set(len / 40, 1); t.offset.x = g3Rand();
@@ -1339,7 +1375,7 @@ function g3RenderHL() {
   } else g3SyncBall(bx, by, bz, dt);
   const c = b.owner, showRange = !f && !H.over && !H.wait && c && c.side === 'a';
   G3.range.visible = !!showRange; if (showRange) G3.range.position.set(c.x - 34, 0.03, c.y);
-  g3StepConfetti(dt); g3StepNet(dt); g3StepCrowd(dt); g3StepWeather(f ? dt : dt * (H.sc == null ? 1 : H.sc));
+  g3StepConfetti(dt); g3StepNet(dt, snap, !!f, !!f || H.res?.kind === 'goal', bx, by, bz); g3StepCrowd(dt); g3StepWeather(f ? dt : dt * (H.sc == null ? 1 : H.sc));
   G3.r.render(G3.scene, G3.cam);
   // ---- overlay ----
   cx.clearRect(0, 0, CW, CH); g3ArrowsReset();
@@ -1457,15 +1493,40 @@ function g3Fx(kind) {
   if (!G3.ok) return;
   const fx = G3.fx || (G3.fx = { push: 0, shake: 0, flash: 0 });
   if (kind === 'strike') fx.push = 1;
-  if (kind === 'goal') { fx.shake = 1; G3.netHit = { t: 0 }; }
+  if (kind === 'goal') fx.shake = 1;
   if (kind === 'save') { fx.shake = 0.6; fx.flash = 1; }
   if (kind === 'wood') { fx.shake = 0.5; }
 }
-function g3StepNet(dt) {
-  const n = G3.netHit, list = G3.nets && G3.nets[0]; if (!list) return;
-  let off = 0;
-  if (n) { n.t += dt; off = Math.exp(-n.t * 2.2) * Math.sin(n.t * 13) * 0.32 + Math.exp(-n.t * 3) * 0.25; if (n.t > 3) G3.netHit = null; }
-  for (const m of list) { m.position.z = -off * m.userData.k; }
+function g3StepNet(dt, snap, replay, scored, x, y, z) {
+  const net = G3.net;
+  if (!net) return;
+  const { pos, rest, count } = net;
+  if (snap || net.replay !== replay) {
+    if (net.hit) { pos.array.set(rest); pos.needsUpdate = true; }
+    net.replay = replay; net.hit = null; net.struck = false;
+  }
+  // Recorded highlights can stop at 1.6 m depth. Live shots use ballStep's sloping back.
+  if (!net.struck && scored && -y >= Math.min(replay ? 1.6 : 1.9, 1.9 - z * 0.2) - 0.09) {
+    net.struck = true;
+    net.hit = { t: 0, x: clamp(x - 34, -3.4, 3.4), h: clamp(z + G3.BR, 0.25, BAR - 0.25) };
+  }
+  const hit = net.hit;
+  if (!hit) return;
+  hit.t += dt;
+  if (hit.t >= 1.25) {
+    pos.array.set(rest); net.hit = null;
+  } else {
+    for (let i = 0; i < count; i++) {
+      const px = rest[i * 3], h = rest[i * 3 + 1];
+      const edge = clamp(Math.min((GR - GL) / 2 - Math.abs(px), h, BAR - h) / 0.42, 0, 1);
+      if (!edge) continue;
+      const d = Math.hypot(px - hit.x, h - hit.h);
+      const t = Math.max(0, hit.t - d * 0.063);
+      const ripple = 0.76 * edge * Math.exp(-4.8 * t - 1.05 * d) * Math.sin(17 * t);
+      pos.setZ(i, rest[i * 3 + 2] - ripple);
+    }
+  }
+  pos.needsUpdate = true;
 }
 function g3Trail(bx, by, bz, live) {
   const T = G3.trail, b = H && H.ball, sp = b && !b.owner ? Math.hypot(b.vx, b.vy, b.vz) : 0;

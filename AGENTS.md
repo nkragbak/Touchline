@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Mål og net i 3D
+- js/hl3d.js og docs/maal/. g3Net samler fire paneler pr. mål. g3StepNet animerer bagnettet lokalt efter boldens dybde ved scoring og i genudsendelser. Målbedømmelse og boldfysik uændret. Testet med node --check, tools/check_career.py, træf i begge sider, faste kanter og nulstilling. I den viste stadionvinkel uden spillere faldt tegnekald fra 48 til 43 og trekanter steg fra 58.872 til 59.992. FPS og RAM ikke målt. Afvent vurdering.
+
 ### 2026-12-15 · Codex · Trøjenumre i 3D-kampe
 - js/match.js og js/hl3d.js. M.shirts knytter numre til spiller-id ved kampstart, pr. hold 1 til målmanden, 2–11 til markspillere og fra 12 til bænken. Ingen faste sæsonnumre. g3PrintedShirt bruger én fælles tekstur og frigiver nummermaterialerne ved næste kamp. Se docs/troejenumre/. node --check og tools/check_career.py bestået. Chromium med udskiftning på begge hold ved 1400×900 og 844×390 gav fortsat 545 tegnekald. FPS og RAM ikke målt. Afvent vurdering.
 
