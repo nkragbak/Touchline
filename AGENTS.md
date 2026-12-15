@@ -109,6 +109,20 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · Artefaktet opdateret til main (af67b26)
+- Udgivet index.html og de ti scripts, der er ændret siden 43e2d70, til Claude-artefaktet. Med er:
+  - taktikskitsen
+  - spillerstemmer og milepæle
+  - råd under kampe og træning
+  - stikninger med tryk og bredere måljubel
+  - målmandens fodarbejde.
+- Artefaktversion 1797374080-b35d.
+- Test:
+  - `node --check` på alle scripts.
+  - `tools/check_physics.py` og `tools/check_career.py` bestået.
+  - Artefaktets viser starter siden, og en ny karriere åbner klubforsiden med guidetilbuddet. Eneste konsolfejl er, at WebGL mangler i testviseren.
+- Ikke testet: 3D i artefaktet og en fysisk telefon.
+
 ### 2026-12-16 · Claude · Mål pr. kamp: rettelse af tidligere bemærkning
 - Mine tidligere bemærkninger om 2,9–3,2 mål pr. kamp i Danmark var støj fra `check_career.py`'s små stikprøver. Samme kode gav 3,22 og 2,67 i to kørsler.
 - En større måling på af67b26 viser niveauet: 5.280 danske `quickMatch`-kampe gav 2,60 mål pr. kamp, 41 % hjemmesejre og 25 % uafgjorte. Der er ikke behov for en balanceændring.
