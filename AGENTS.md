@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Kamera med én finger
+- js/hl.js, hl3d.js, ui.js og rules.js. Ved åbent spil i 3D drejer et stryg fra tom plads uden for 16-metercirklen kameraet efter 8 CSS-pixel. Medspillere har forrang. Chromium med touch ved 844×390 testet for rotation, løberute og sigte. Dødbolde beholder styringen.
+
 ### 2026-12-15 · Codex · Grafik 2 – græsset i 3D
 - js/hl3d.js og docs/bane/. Klippestriber følger feltets linjer, mere lokalt slid og færre gentagne penselstrøg ved teksturgenerering. Uændrede teksturstørrelser, lys og indstillinger. Chromium ved 1400×900 og 844×390 viste samme antal tegnekald og trekanter før og efter. Median for at generere begge græsteksturer faldt fra 158,4 til 142,7 ms i lokal test. FPS og RAM er ikke målt. node --check og tools/check_career.py bestået. Afvent brugerens vurdering før næste grafikændring.
 

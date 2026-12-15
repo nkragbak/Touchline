@@ -1010,7 +1010,17 @@ function g3Gesture(t, e) {
     return G3.gest;
   }
   if (t === 'move') {
-    if (!T.has(e.pointerId)) return G3.gest;
+    const prev = T.get(e.pointerId);
+    if (!prev) return G3.gest;
+    if (T.size === 1 && !G3.pinch && (prev.orbit || H?.ptr?.mode === 'orbit')) {
+      const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+      if (!prev.orbit && Math.hypot(dx, dy) < 8) return true;
+      H.ptr = null;
+      G3.gest = true;
+      g3Orbit(dx, dy);
+      T.set(e.pointerId, { x: e.clientX, y: e.clientY, orbit: true });
+      return true;
+    }
     T.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (T.size >= 2 && G3.pinch) { const p = g3Pinch(); g3Orbit((p.x - G3.pinch.x) * 1.3, (p.y - G3.pinch.y) * 1.3); if (p.d > 20 && G3.pinch.d > 20) G3.user.zoom = clamp(G3.user.zoom * G3.pinch.d / p.d, 0.4, 2.2); G3.pinch = p; }
     return G3.gest;

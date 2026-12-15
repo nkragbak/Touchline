@@ -16,7 +16,7 @@ function rulesControls() {
     <h3>Forsvar</h3><ul class="rules">
     <li>Slå defensive valg til før kamp for at læse op til to angreb. Luk afleveringsvejen ved frie løb, hold position mod kontrol, og tackl efter en dårlig berøring.</li></ul>
     <h3>Kamera</h3><ul class="rules">
-    <li>Drej med to fingre, højre museknap, knapperne ↺ ↻ eller Q og E. Zoom med to fingre, musehjulet eller + og −. ⌂ eller R nulstiller. 2D skifter til den enkle visning.</li></ul>`;
+    <li>Stryg med én finger uden for boldholderens cirkel for at dreje kameraet. Start på en medspiller for at tegne en løberute. Du kan også dreje med to fingre, højre museknap, knapperne ↺ ↻ eller Q og E. Zoom med to fingre, musehjulet eller + og −. ⌂ eller R nulstiller. 2D skifter til den enkle visning.</li></ul>`;
 }
 function vRules() {
   const pct = v => Math.round(v * 100) + '%';

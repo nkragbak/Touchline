@@ -813,7 +813,7 @@ function renderMUI() {
       fk: 'Tryk på en medspiller for at aflevere. Træk baglæns fra bolden for at sigte mod målet (eller en medspiller), og tryk så på bolden dér, hvor du vil ramme den: nedenunder løfter den over muren, siden skruer den.',
       corner: 'Træk hvor som helst for at sigte hjørnesparket, og tryk så på bolden: nedenunder løfter et indlæg ind, gennem midten spiller den kort langs jorden. Træk i medspillere for at bestemme deres løb. Mens indlægget er i luften, trækker du fra modtageren for et hovedstød.',
       pen: 'Træk baglæns fra bolden mod dit hjørne (et længere træk sparker hårdere), og tryk så på bolden: lavt holder den nede, nedenunder løfter den. Målmanden gætter på en side.'
-    }[H.kind] + (typeof THREE !== 'undefined' && !G3.off ? ' Drej kameraet med to fingre, højre museknap eller Q og E.' : '');
+    }[H.kind] + (typeof THREE !== 'undefined' && !G3.off ? ' Drej kameraet med én finger uden for cirklen, to fingre, højre museknap eller Q og E.' : '');
     e.innerHTML = `<div class="momhead">${c ? `<b>${esc(fullname(c.p))}</b> har bolden` : H.over ? '&nbsp;' : 'Bolden er i spil'}${H.note ? ` <span class="acts-left">${esc(H.note)}</span>` : ''}</div><p class="hint">${help}</p>`;
   }
 }

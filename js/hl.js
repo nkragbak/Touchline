@@ -180,7 +180,7 @@ function hlLoop() {
     const real = Math.min(0.1, (now - last) / 1000); last = now;
     if (H.over) { H.overReal += real; if (H.cel) { if (!H.replay) H.cel.t += real; if (!H.cel.auto && H.cel.t > 1.8 && G3.active) { H.cel.auto = true; g3Replay(); } else if (H.cel.t > (H.cel.auto ? 6 : 9)) return hlFinish(); } else if (H.overReal > (H.res.kind === 'goal' && G3.active ? 0.9 : 1.5)) { if (H.res.kind === 'goal' && G3.active) g3Celebrate(); else return hlFinish(); } }
     const o = H.ball.owner, down = (H.ptr && H.ptr.down) || !!H.aim;
-    H.paused = !H.over && !H.wait && (!down || (H.ptr && H.ptr.mode === 'mate')) && !!o && o.side === 'a' && !H.dribT && !H.windup;
+    H.paused = !H.over && !H.wait && (!down || (H.ptr && (H.ptr.mode === 'mate' || H.ptr.mode === 'orbit'))) && !!o && o.side === 'a' && !H.dribT && !H.windup;
     slingTick(real);
     const sc = H.replay || H.paused || H.aim ? 0 : H.cel ? 0.9 : H.over ? 0.9 : down ? (H.dribT ? 0.1 : 0) : H.slow > 0 ? 1 : 2.3;
     H.sc = sc;
@@ -1053,10 +1053,17 @@ function hlPointer(type, e) {
       H.aim = null; // pressing anywhere else starts a new pull
     }
     const shotCam = G3.active && g3ShotCam(), k = kicker(), m = shotCam ? null : pickMate(X, Y);
-    const mode = k && (shotCam || !m || m === k) ? 'sling' : m && m.side === 'a' ? 'mate' : 'free';
+    let mode = k && (shotCam || !m || m === k) ? 'sling' : m && m.side === 'a' ? 'mate' : 'free';
+    // Decide from the initial touch only. Crossing the circle never changes a run or a shot.
+    const c = H.ball.owner;
+    if (G3.active && e.pointerType === 'touch' && !H.wait && c?.side === 'a' && !m) {
+      const ground = unGround(X, Y);
+      if (!ground || d2(c, ground) > 16) mode = 'orbit';
+    }
     H.ptr = { down: true, sx: X, sy: Y, path: [[X, Y]], x: X, y: Y, mode, ent: m, onKicker: !!k && m === k, run: [], full: 0 };
   } else if (type === 'move') {
     const p = H.ptr;
+    if (p?.mode === 'orbit') return;
     if (p && p.down) {
       p.x = X; p.y = Y; if (p.path.length < 120) p.path.push([X, Y]);
       if (p.mode === 'push' && H.aim) { const w = strikeWidget(); if (Math.hypot(X - w.x, Y - w.y) <= w.r) H.aim.ct = contactAt(X, Y, w); }
