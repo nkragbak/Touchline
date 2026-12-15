@@ -1317,7 +1317,7 @@ function g3Base() {
   if (H.replay) { const f = g3Frame(), sd = H.shooter && H.shooter.x > 34 ? -1 : 1; return { x: f.b[0], y: Math.max(1, f.b[1]), z: 0.5, yaw: 1.95 * sd, pitch: 0.36, dist: 13 * TELE }; }
   if (H.cel) { const s = H.shooter || H.ents[0]; return { x: s.x, y: s.y, z: 1, yaw: Math.PI - 0.45 * Math.sign(s.x - 34 || 1), pitch: 0.32, dist: 9 * TELE }; }
   if (H.kind === 'corner') return { x: 34 + (H.cornerX - 34) * 0.12 + (b.x - H.cornerX) * 0.3, y: 7 + b.y * 0.3, z: 0, yaw: -Math.sign(H.cornerX - 34) * 0.5, pitch: 0.78, dist: 30 * TELE };
-  if (H.kind === 'pen') return { x: 34, y: 6, z: 0.5, yaw: 0.12, pitch: 0.52, dist: 19 * TELE };
+  if (H.kind === 'pen' && !H.rebound) return { x: 34, y: 6, z: 0.5, yaw: 0.12, pitch: 0.52, dist: 19 * TELE };
   /* open play (and free-kicks once taken): the broadcast view. High in the stand to one side, attack running up
      the screen towards the far goal, about half the pitch in view. It pans gently after the ball, keeps a little
      more space ahead of it than behind, and moves in a touch as play reaches the box. */
@@ -1327,7 +1327,7 @@ function g3Base() {
   return { x: b.x, y: b.y, z: 0, yaw: 1.15, pitch: 0.74, dist: dist * 1.08 };
 }
 function g3ShotPose() {
-  const b = H.ball, dx = b.x - 34, dy = b.y, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
+  const b = H.setPieceOrigin || H.ball, dx = b.x - 34, dy = b.y, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
   const pos = new THREE.Vector3(b.x + ux * 1.0 - 34, 0.62, b.y + uy * 1.0);
   const D = n + 1, look = new THREE.Vector3(0, 0.62 - Math.tan(0.16) * D, 0);
   return { pos, look };

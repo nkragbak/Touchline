@@ -109,6 +109,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Stolpereturer, valg af medspillere, afleveringer og ungdomsoptag
+- Opdatér Claude-artefaktet fra main med index.html, js/ui.js, js/hl.js og js/hl3d.js. Knapper under ungdomstekst. Kameraets startposition ved dødbolde er fast under overgangen. Straffesparksøvelsen slutter på træværk eller redning. Kampen tillader løse returer med følgekam­era.
+- pickMate bruges til både markering og tryk. passBlock tester boldens bane relativt til forsvareren i hvert tidsskridt. Hele bolden skal ud over sidelinjen før den er ude. Stadig forenklet kropsmodel og forudberegnede skud i planShot. En større omskrivning er kun til overvejelse.
+- tools/check_career.py bestået i Chromium ved 1400×900 og 844×390 inklusive stolpe, lav/høj bold, sidelinje og kortlayout. Kort også tjekket ved 375×760. Særskilt 3D-kontrol med simulerede tryk og konstruerede stolpereturer. Ingen fysisk mobil eller Claude-viser testet. Afvent feedback.
+
 ### 2026-12-15 · Claude · Artefaktet opdateret til main (5702ea6)
 - Udgivet index.html og alle scripts, der er ændret siden 56a748d, til Claude-artefaktet. js/practice.js er ny. Artefaktversion 1797340840-c7de.
 - Test:

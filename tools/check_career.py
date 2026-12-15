@@ -38,11 +38,22 @@ def check(browser, url, width, height):
     click("autopick")
     assert run("return guideStep") == 2
     click("guideKick")
-    run("end('miss'); H.overReal=1")
+    run("""
+      H.wait=false;
+      Object.assign(H.ball,{owner:null,x:GL-.03,y:.05,z:1,vy:-22});
+      ballStep(1/120);
+      if(!H.over || H.banner!=='På stolpen!' || H.ball.owner) throw Error('penalty rebound');
+      H.overReal=1;
+    """)
     click("guideFinish")
     click("close")
     assert run("return VIEW==='home' && !M && !guideStep && S.week===0")
     page.locator(".hneeds [data-act=intake]").click()
+    assert page.locator(".ycard").evaluate_all("""cards=>cards.length>0 && cards.every(card=>{
+      const info=card.querySelector("div"), buttons=card.querySelector(".yactions");
+      return info.clientWidth>140 && info.getBoundingClientRect().bottom<=buttons.getBoundingClientRect().top
+        && card.scrollWidth<=card.clientWidth+1;
+    })""")
     click("close")
     run("mail('Testbesked','Test','board'); renderHub()")
     assert not page.locator(".hextra").evaluate("el=>el.open")
@@ -58,7 +69,24 @@ def check(browser, url, width, height):
       const before=JSON.stringify(S);
       for(const key of ['pen','one','three','fk','air']){
         practiceStart(key);
-        if(key==='three' && H.ents.length!==6) throw Error('three vs two');
+        if(key==='three'){
+          if(H.ents.length!==6) throw Error('three vs two');
+          const d=H.ents.find(e=>e.side==='d'&&!e.gk);
+          Object.assign(d,{x:34,y:20,vx:0,vy:0});
+          H.tried.add(d.id);
+          H.kick={to:H.ents.find(e=>e.side==='a')};
+          Object.assign(H.ball,{owner:null,x:33.5,y:20,z:3,vx:30});
+          ballStep(1/30);
+          if(H.over) throw Error('high pass blocked');
+          Object.assign(H.ball,{x:33.5,y:20,z:0,vz:0});
+          ballStep(1/30);
+          if(H.res?.who!==d || H.ball.x>=34) throw Error('pass through defender');
+          practiceTry();
+          Object.assign(H.ball,{owner:null,x:68.06,y:25,vx:18});
+          ballStep(1/120);
+          if(H.res?.kind!=='out') throw Error('touchline');
+          practiceTry();
+        }
         H.wait=false;
         shoot(H.ball.owner,{x:34,z:1},false,0);
         for(let i=0;i<600&&!H.over;i++) hlUpdate(1/120);
