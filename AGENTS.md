@@ -109,6 +109,16 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Claude · Artefaktet opdateret til main (43e2d70)
+- Udgivet index.html, js/hl.js, js/hl3d.js, js/ui.js og den nye js/physics.js til Claude-artefaktet. Artefaktversion 1797342295-083c.
+- Test:
+  - `node --check` på alle scripts.
+  - `tools/check_physics.py` bestået. Direkte mål af 120 skud: straffe 98, alene 48, tre mod to 19, frispark 6.
+  - `tools/check_career.py` bestået i begge formater. Mål pr. kamp: dk 3,22, en 2,57, se 2,47, no 2,97.
+  - Artefaktets viser starter siden, og en ny karriere åbner klubforsiden. Eneste konsolfejl er, at WebGL mangler i testviseren.
+- Ikke testet: den nye fysik i 3D i artefaktet (WebGL er slået fra i testviseren), og heller ikke på en fysisk telefon.
+- Bemærk: Mål pr. kamp i Danmark er nu 3,2. Det bør vurderes.
+
 ### 2026-12-15 · Codex · Ny fysik til de spilbare nøglesituationer og træningsbanen
 - Claude skal medtage den nye js/physics.js efter three.min og før js/hl.js i index.html. Brug hele main ved udgivelse, så rettelserne i b62a9dc også er med. Ingen ændring af gemmeformat eller nye biblioteker.
 - js/physics.js håndterer rul, luftmodstand, skru, opspring og kontakt med målet. js/hl.js deler beregning af afsæt og bane med sigtevisningen. liveContact, frameContact og ballStep vælger første kontakt i hvert tidsskridt. readShot erstatter planShot og shotEvents. Målmanden reagerer, flytter sig og skal ramme bolden. Straffespark bruger stadig valg af side. Spillere har forenklede kollisionsformer. Førsteberøringer og afskæringer afhænger af fart og bevægelsesretning. Simulerede resultater og deres konstruerede genudsendelser er fortsat adskilt fra spilbar fysik.
