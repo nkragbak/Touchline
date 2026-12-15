@@ -96,7 +96,10 @@ function startHL(A, D, kind, scene) {
     keeper.x=keeper.tx=34+Math.sign(H.ball.x-34)*3.1;
     keeper.y=keeper.ty=.65;
   }
-  addBackground();
+  if (M.practice) {
+    if (kind === 'pen') H.ents = H.ents.filter(e => e.gk || e === H.ball.owner);
+    H.bg = []; H.all = H.ents; H.b0 = { x: H.ball.x, y: H.ball.y };
+  } else addBackground();
   SFX.crowdStart(); if (kind !== 'open') SFX.whistle(1);
   H.carrier = H.ball.owner; H.taker = H.ball.owner; H.passes = 0; H.goalCh = pickChallenge(kind, H.ball.y);
   if (H.quick) {
@@ -109,6 +112,7 @@ function startHL(A, D, kind, scene) {
   }
   if(scene?.k==='one') H.goalCh={k:'score',t:'Vind duellen med målmanden'};
   if(scene?.k==='air') H.goalCh={k:'header',t:'Scor på hovedstød'};
+  if (M.practice) H.goalCh = null;
   if (H.wait) { H.ball.z = 0; }
   camFollow(1);
   renderMUI(); hlLoop();
@@ -178,7 +182,8 @@ function hlLoop() {
   const step = now => {
     if (!H || !M) return;
     const real = Math.min(0.1, (now - last) / 1000); last = now;
-    if (H.over) { H.overReal += real; if (H.cel) { if (!H.replay) H.cel.t += real; if (!H.cel.auto && H.cel.t > 1.8 && G3.active) { H.cel.auto = true; g3Replay(); } else if (H.cel.t > (H.cel.auto ? 6 : 9)) return hlFinish(); } else if (H.overReal > (H.res.kind === 'goal' && G3.active ? 0.9 : 1.5)) { if (H.res.kind === 'goal' && G3.active) g3Celebrate(); else return hlFinish(); } }
+    if (M.practice && H.over) { H.overReal += real; if (H.overReal >= 0.85) return practiceResult(); }
+    else if (H.over) { H.overReal += real; if (H.cel) { if (!H.replay) H.cel.t += real; if (!H.cel.auto && H.cel.t > 1.8 && G3.active) { H.cel.auto = true; g3Replay(); } else if (H.cel.t > (H.cel.auto ? 6 : 9)) return hlFinish(); } else if (H.overReal > (H.res.kind === 'goal' && G3.active ? 0.9 : 1.5)) { if (H.res.kind === 'goal' && G3.active) g3Celebrate(); else return hlFinish(); } }
     const o = H.ball.owner, down = (H.ptr && H.ptr.down) || !!H.aim;
     H.paused = !H.over && !H.wait && (!down || (H.ptr && (H.ptr.mode === 'mate' || H.ptr.mode === 'orbit'))) && !!o && o.side === 'a' && !H.dribT && !H.windup;
     slingTick(real);
@@ -822,7 +827,7 @@ function tackles(dt) {
   H.tackleCD = 0.7 * dv('cd');
   const p = clamp((0.24 + ((d.p.a.tac + (hasSkill(d.p,'wall')?2:0)) - ((c.p.a.dri + (hasSkill(c.p,'touch')?2:0)) * 0.7 + c.p.a.phy * 0.3)) * 0.03) * dv('tackle'), 0.04, 0.75);
   if (rnd() >= p) { rate(c.id, 0.05); return; }
-  if (rnd() < 0.2) {
+  if (!M.practice && rnd() < 0.2) {
     if (rnd() < 0.15) card('o', d.id, false);
     if (inBox(c)) { say(`${pname(d.p)} lægger ${pname(c.p)} ned. Straffespark!`, 'big'); flash('Straffespark!'); return restartAs('pen', c.id); }
     if (c.y < 30) { say(`${pname(d.p)} laver frispark på ${pname(c.p)}. Frispark på et farligt sted.`, 'key'); return restartAs('fk'); }
@@ -848,7 +853,7 @@ function end(kind, who) {
   }[kind];
   H.res = { kind, who, text: txt[1] };
   H.banner = txt[0];
-  gradeMoment(kind);
+  if (M.practice) practiceScore(); else gradeMoment(kind);
   if (kind !== 'goal') { if (H.lastPasser && (kind === 'intercepted' || kind === 'offside')) rate(H.lastPasser, -0.12); if (who && who.side === 'd') rate(who.id, kind === 'saved' ? 0.35 : 0.15); if (kind === 'tackled' && H.ball.owner) rate(H.ball.owner.id, -0.12); if (kind === 'miss' && sh) rate(sh.id, -0.08); }
   if (G3.active && (kind === 'goal' || kind === 'saved')) g3Fx(kind === 'goal' ? 'goal' : 'save');
   if (kind === 'goal') { SFX.net(); SFX.roar(true); } else if (kind === 'saved') SFX.thud(); else if (kind === 'miss') SFX.roar(false);

@@ -712,6 +712,21 @@ td.nm .fc{float:left;margin:0 12px 0 0}
   .match.mom #mui{display:none}
   .match.mom .camctl{top:auto;right:auto;bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left))}
 }
+.drills{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:12px 0}
+.drills .btn{display:grid;gap:4px;padding:12px 6px}.drills small{color:#25634a}
+.practiceBar{display:flex;align-items:center;justify-content:center;gap:12px;padding:5px max(8px,env(safe-area-inset-left));background:#122c22}
+.practiceBar strong{margin-right:auto}.practiceBar span{color:var(--yel)}
+.practiceTip{padding:4px 8px;text-align:center;font-size:14px}
+.practicePitch{position:relative;flex:1;min-height:0;display:grid;place-items:center}
+.practicePitch .cvwrap{max-width:calc((100dvh - 112px) * 1.4)}
+.practice .mpanel{text-align:center}.practice .row{justify-content:center}
+@media (orientation:landscape) and (max-height:560px){
+.practicePitch .cvwrap{position:absolute;inset:0;max-width:none}
+.practicePitch #mcv{aspect-ratio:auto;height:100%}
+.practice .camctl{top:auto;bottom:6px;left:8px;right:auto}
+.practiceBar .btn{min-height:38px}
+}
+@media(max-width:600px){.practiceBar{gap:5px;font-size:13px;flex-wrap:wrap}.practiceBar strong{display:none}.practiceBar .btn{padding:8px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -735,6 +750,7 @@ td.nm .fc{float:left;margin:0 12px 0 0}
 <script src="js/player.js"></script>
 <script src="js/hl3d.js"></script>
 <script src="js/rules.js"></script>
+<script src="js/practice.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/recruitment.js"></script>
 <script src="js/assistant.js"></script>

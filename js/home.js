@@ -58,7 +58,7 @@ function homeBuildings() {
       sub: cards.length ? `${cards.length} kort at spille` : 'Ingen kort på hånden',
       lines: [`Ugens fokus: ${FOCUS[u.train.focus][0]}, ${['let', 'normal', 'hård'][u.train.int]} intensitet`]
         .concat(groups.slice(0, 3).map(g => `${TIER[g.c.v]} · ${CARD_T[g.c.t].n(g.c.k)} ${CARD_T[g.c.t].val(g.c.v)}${g.n > 1 ? ' ×' + g.n : ''}`)),
-      acts: [[cards.length ? 'Spil kort' : 'Læg træningen', 'nav', 'training']] },
+      acts: [[cards.length ? 'Spil kort' : 'Læg træningen', 'nav', 'training'], ['Træningsbane', 'practice', '']] },
     { id: 'dressing', name: 'Omklædningsrum', x: 51.7, y: 66, badge: out.length ? String(out.length) : '', tone: out.length ? 'urgent' : '', title: 'Omklædningsrum',
       sub: out.length ? `${out.length} fra din startellever kan ikke spille` : `${u.tac.formation} · holdets moral er ${morale >= 75 ? 'høj' : morale >= 50 ? 'god' : 'lav'}`,
       lines: hurt.length ? hurt.slice(0, 3).map(p => `${pname(p)} ${p.inj ? `er skadet: cirka ${p.inj} ${p.inj > 1 ? 'uger' : 'uge'}` : `er karantæneramt i ${p.ban} ${p.ban > 1 ? 'kampe' : 'kamp'}`}`) : ['Alle er klar og til rådighed'],

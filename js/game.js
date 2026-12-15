@@ -217,7 +217,10 @@ function clubLineup(cid) {
     const slots = FORMATIONS[S.u.tac.formation];
     return { lineup: S.u.xi.map((id, i) => ({ p: P(id), pos: slots[i][0], side: slotSide(slots[i][1]) })).filter(x => x.p), tac: S.u.tac, fam: S.u.fam, bench: S.u.bench.map(P) };
   }
-  const c = clubById(cid);
+  return opponentLineup(clubById(cid));
+}
+function opponentLineup(c) {
+  const cid = c.id;
   const r = bestXI(clubPlayers(cid), c.formation), slots = FORMATIONS[c.formation];
   return { lineup: r.xi.map((id, i) => ({ p: P(id), pos: slots[i][0], side: slotSide(slots[i][1]) })).filter(x => x.p), tac: { formation: c.formation, mentality: c.mentality, ...clubStyle(c) }, fam: c.fam, bench: r.bench.map(P) };
 }

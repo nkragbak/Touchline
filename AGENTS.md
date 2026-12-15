@@ -12,7 +12,7 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i Danmark, England, Sv
    - Ingen bundler, intet npm og ingen frameworks.
    - Scripts indlæses med almindelige `<script>`-tags i `index.html`.
    - Alt deler globalt scope.
-   - Rækkefølgen af `<script>`-tags betyder noget: core, international, face, sfx, game, people, matchups, situations, match, three.min, hl, player, hl3d, rules, ui, recruitment, assistant, career, report, home, home3d, cloud.
+   - Rækkefølgen af `<script>`-tags betyder noget: core, international, face, sfx, game, people, matchups, situations, match, three.min, hl, player, hl3d, rules, practice, ui, recruitment, assistant, career, report, home, home3d, cloud.
 2. **Korrekt, naturligt dansk i al tekst, spilleren ser.** Kode, kommentarer og commit-beskeder må være på engelsk.
    - Skriv kort og konkret.
    - Brug danske talformater: `6,8` og `81 %`.
@@ -108,6 +108,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+
+### 2026-12-15 · Codex · Træningsbane med fem øvelser
+- js/practice.js indlæses før ui.js. Åbn fra Træning eller træningsbygningen. initMatch opretter en midlertidig kamp, og hl.js sender resultatet til practiceScore og practiceResult uden karriereafvikling. Rekord i træk pr. øvelse ligger i tl.practice.* i browseren. Kun hovedstød tæller i indlægsøvelsen. tools/check_career.py tester fem øvelser, genstart, rekorder og uændret karriere i Chromium ved 1400×900 og 844×390. Desuden prøvet Tre mod to i 3D med emuleret touch. Ingen fysisk telefon testet. Afvent feedback før næste batch med interaktiv introduktion.
 
 ### 2026-12-15 · Codex · Regn, storm og sne i 3D
 - js/hl3d.js og docs/vejr/. g3Weather gemmer faste startdata i instanceMatrix og flytter nedbøren i vertex-shaderen. Vindstød, varierende fnug, ujævnt snedække og tydeligere linjer. g3StepWeather opdaterer tid og kameracentrum. Ingen ændring af kampfysik. node --check og tools/check_career.py bestået. Chromium med 22 spillere i regn og sne samt video med alle tre vejrtyper. Isolerede JavaScript-tider i docs/vejr/. Samlet FPS, RAM og GPU-tid ikke målt. Sidste planlagte grafikbatch, afvent brugerens vurdering.

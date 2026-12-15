@@ -498,7 +498,7 @@ function vTraining() {
   const cards = Object.entries(FOCUS).map(([k, [l, d]]) => `<button class="fcard ${u.train.focus === k ? 'on' : ''}" data-act="focus" data-k="${k}"><b>${l}</b><span>${d}</span></button>`).join('');
   const dev = u.devLog.slice(0, 14).map(d => { const p = P(d.pid); return p ? `<li class="${d.up ? 'up' : 'down'}"><b>${esc(pname(p))}</b> ${ATTR_N[d.k]} ${d.up ? '↑' : '↓'} ${d.v} <small>S${d.s} uge ${d.w}</small></li>` : ''; }).join('');
   const tired = clubPlayers(u.club).sort((a, b) => a.fit - b.fit).slice(0, 8).map(p => `<li><span>${esc(pname(p))}</span>${bar(p.fit, 100, p.fit < 70 ? 'warn' : '')}<b>${Math.round(p.fit)} %</b></li>`).join('');
-  return `<div class="vhead"><h2>Træning <small>Gælder hver uge</small></h2></div>
+  return `<div class="vhead"><h2>Træning <small>Gælder hver uge</small></h2><button class="btn go" data-act="practice">Træningsbane</button></div>
   ${cardsPanel()}
   <div class="cols tr"><div><h3>Fokus</h3><div class="fgrid">${cards}</div>
     <h3>Intensitet</h3><div class="seg">${['Let', 'Normal', 'Hård'].map((l, i) => `<button class="${u.train.int === i ? 'on' : ''}" data-act="int" data-v="${i}">${l}</button>`).join('')}</div>
@@ -1003,6 +1003,8 @@ function toast(t) { const e = document.getElementById('toast'); e.textContent = 
 
 /* ---------- actions ---------- */
 const ACT = {
+  practice: practiceMenu, drill: d => practiceStart(d.v), retryDrill: practiceTry,
+  drills: () => practiceExit(true), drillExit: () => practiceExit(false),
   cover: d => {
     if (M?.phase !== 'cover') return;
     const {best,A,D}=M.cover, ok=best===+d.i;

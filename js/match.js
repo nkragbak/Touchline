@@ -6,9 +6,20 @@ const SPEEDS = [800, 500, 330, 160, 60], SPEED_N = ['½×', '¾×', '1×', '2×'
 const speedPref = () => { const v = Store.getJSON('tl.speed'); return Number.isInteger(v) && v >= 0 && v < SPEEDS.length ? v : 2; };
 
 function startMatch(fix) {
-  const u = U(), home = fix.h === u.club, opp = home ? fix.a : fix.h;
   fixLineup();
-  const slots = FORMATIONS[u.tac.formation], Lo = clubLineup(opp);
+  const u = U(), opp = fix.h === u.club ? fix.a : fix.h;
+  initMatch(fix, u, clubLineup(opp));
+  const home = M.home;
+  const oc = clubById(opp);
+  say(`Kampen er i gang, ${home ? 'hjemme mod' : 'ude mod'} ${oc.name}. ${u.tac.formation} for os, ${M.tac.o.formation} for dem.`, 'big');
+  { const w = weatherNow(); say(`${w.icon} ${w.name}${w.note ? '. ' + w.note : '.'}`); }
+  muReadapt(oc.name);
+  renderMatch(); SFX.whistle(1, true);
+  loop();
+}
+function initMatch(fix, u, Lo) {
+  const home = fix.h === u.club, opp = home ? fix.a : fix.h;
+  const slots = FORMATIONS[u.tac.formation];
   M = {
     fix, home, opp, min: 0, stop: ri(1, 4), g: { u: 0, o: 0 }, phase: 'run', speed: speedPref(),
     on: { u: u.xi.map((id, i) => ({ id, pos: slots[i][0], side: slotSide(slots[i][1]) })).filter(x => x.id != null), o: Lo.lineup.map(x => ({ id: x.p.id, pos: x.pos, side: x.side })) },
@@ -29,12 +40,6 @@ function startMatch(fix) {
     for (const x of M.on[s]) { M.played[s][x.id] = x.pos; M.rat[x.id] = 6.2; }
     for (const id of [...M.on[s].map(x => x.id), ...M.bench[s]]) M.fit[id] = P(id).fit;
   }
-  const oc = clubById(opp);
-  say(`Kampen er i gang, ${home ? 'hjemme mod' : 'ude mod'} ${oc.name}. ${u.tac.formation} for os, ${M.tac.o.formation} for dem.`, 'big');
-  { const w = weatherNow(); say(`${w.icon} ${w.name}${w.note ? '. ' + w.note : '.'}`); }
-  muReadapt(oc.name);
-  renderMatch(); SFX.whistle(1, true);
-  loop();
 }
 function say(t, cls = '') { M.log.unshift({ m: M.min, t, cls }); if (M.log.length > 120) M.log.pop(); renderFeed(); }
 function sideLineup(s) { return M.on[s].map(x => ({ p: P(x.id), pos: x.pos, side: x.side })); }

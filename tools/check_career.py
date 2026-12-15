@@ -34,6 +34,30 @@ def check(browser, url, width, height):
 
     run("HM.off=true; G3.off=true")
     click("begin")
+    nav("training")
+    click("practice")
+    run("""
+      const before=JSON.stringify(S);
+      for(const key of ['pen','one','three','fk','air']){
+        practiceStart(key);
+        if(key==='three' && H.ents.length!==6) throw Error('three vs two');
+        H.wait=false;
+        shoot(H.ball.owner,{x:34,z:1},false,0);
+        for(let i=0;i<600&&!H.over;i++) hlUpdate(1/120);
+        practiceTry();
+        if(key==='air'){
+          end('goal');
+          if(M.practice.streak) throw Error('header required');
+          practiceTry(); H.shotInfo={header:true};
+        }
+        end('goal');
+        if(!drillBest(key)) throw Error('practice record');
+        practiceTry(); end('miss');
+        if(M.practice.streak) throw Error('streak reset');
+        practiceExit(false);
+        if(before!==JSON.stringify(S)) throw Error('practice changed career');
+      }
+    """)
     nav("tactics")
     click("autopick")
     team = run("return U().xi.concat(U().bench)")
