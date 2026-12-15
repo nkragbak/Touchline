@@ -783,12 +783,54 @@ function g3OutlineMat() {
   m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(normal) * ' + (G3.olw || 0.012).toFixed(4) + ';'); };
   return m;
 }
-function g3Model(look) {
+// Fixed per player, independent of club, age and saved game. No match RNG.
+function g3BuildType(id) {
+  const roll = (Math.imul(id, 0x9e3779b1) >>> 0) / 4294967296;
+  return roll < 0.25 ? 0 : roll < 0.8 ? 1 : 2;
+}
+const G3_BUILDS = [
+  // torso, arm, thigh and calf radial changes in the model's rest pose
+  [-0.15, -0.22, 0.10, 0.09],
+  [-0.08, -0.14, 0.23, 0.19],
+  [ 0.04, -0.05, 0.34, 0.28]
+];
+const g3BuildCache = new WeakMap();
+function g3BuildGeometry(src, type) {
+  let variants = g3BuildCache.get(src);
+  if (!variants) g3BuildCache.set(src, variants = []);
+  if (variants[type]) return variants[type];
+  // Share indices, skin weights and normals. Only positions vary, once per build.
+  const geo = new THREE.BufferGeometry(), pos = src.attributes.position.clone();
+  geo.setIndex(src.index);
+  for (const [name, attr] of Object.entries(src.attributes)) geo.setAttribute(name, attr);
+  geo.setAttribute('position', pos);
+  const [torso, arm, thigh, calf] = G3_BUILDS[type];
+  const fade = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), w = Math.abs(x);
+    if (y < 0.12 || y > 1.56) continue;
+    // Legs taper into boots and knees. Blend into the pelvis across the shorts.
+    const hip = fade(y, 0.72, 0.88);
+    const leg = calf * fade(y, 0.13, 0.32) * (1 - fade(y, 0.35, 0.51))
+      + thigh * fade(y, 0.45, 0.63) * (1 - hip);
+    const upper = fade(y, 0.85, 1.27);
+    const sleeve = fade(w, 0.16, 0.26) * upper;
+    const trunk = (0.32 * thigh * hip * (1 - upper) + torso * upper)
+      * (1 - fade(y, 1.44, 1.56)) * (1 - sleeve);
+    const reach = arm * sleeve * (1 - fade(w, 0.55, 0.78));
+    const axis = 0.045 - 0.06 * fade(y, 0.35, 0.62);
+    pos.setXYZ(i, x + Math.sign(x) * (w - 0.094) * leg + x * trunk,
+      y + (y - 1.435) * reach, z + (z - axis) * leg + z * trunk + (z - 0.068) * reach);
+  }
+  return variants[type] = geo;
+}
+function g3Model(look, type) {
   // g turns to face the run; lean tilts the body into it (forward with speed, sideways into turns)
   const g = new THREE.Group(), lean = new THREE.Group(), body = THREE.cloneSkinned(G3.tpl); body.rotation.y = Math.PI; g.add(lean); lean.add(body);
   const meshes = [], outl = [];
   body.traverse(m => {
     if (!m.isMesh || m.userData.outline) return;
+    if (m.isSkinnedMesh && type != null && !['Hair', 'Eyes', 'Boots'].includes(m.material.name)) m.geometry = g3BuildGeometry(m.geometry, type);
     m.frustumCulled = false; m.castShadow = true;
     const names = Array.isArray(m.material) ? m.material.map(x => x.name) : [m.material.name];
     m.userData.cols = names.map(n => look[n] || '#ff00ff');
@@ -875,7 +917,7 @@ function g3SyncMen(list, dt, adt = dt) {
     if (!r) {
       const pp = P(it.id), hair = pp ? faceOf(it.id, pp.age).hc : HAIR[(it.id * 7) % HAIR.length];
       const K = it.kit, shirt = K[2] && KIT_GLSL[K[2]] ? K[0] + '|' + K[1] + '|' + K[2] : K[0];
-      r = G3.tpl ? g3Model({ Shirt: shirt, Shorts: K[3] || K[1], Socks: K[4] || K[0], Trim: K[1], Skin: it.skin, Hair: hair, Eyes: '#1a1a22', Boots: BOOTS[(it.id * 3) % BOOTS.length] })
+      r = G3.tpl ? g3Model({ Shirt: shirt, Shorts: K[3] || K[1], Socks: K[4] || K[0], Trim: K[1], Skin: it.skin, Hair: hair, Eyes: '#1a1a22', Boots: BOOTS[(it.id * 3) % BOOTS.length] }, g3BuildType(it.id))
         : g3Man(it.kit[0], it.kit[1], it.skin, hair);
       r.sig = sig; r.px = it.x; r.py = it.y; r.ph = 0; G3.men.set(it.key, r);
     }

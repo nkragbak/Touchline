@@ -172,7 +172,7 @@ function hmMen() {
   const ours = [shirt, k[3], k[4], k[1]];
   const keep = G3.scene; G3.scene = HM.scene; HM.men = [];
   try {
-    const add = (lk, o) => { const r = g3Model(lk); r.ring.visible = false; r.team.visible = false; Object.assign(r, o); const a = r.mixer.clipAction(G3.clips[o.clip]); a.play(); a.time = Math.random() * 2; HM.men.push(r); return r; };
+    const add = (lk, o) => { const r = g3Model(lk, g3BuildType(HM.men.length)); r.ring.visible = false; r.team.visible = false; Object.assign(r, o); const a = r.mixer.clipAction(G3.clips[o.clip]); a.play(); a.time = Math.random() * 2; HM.men.push(r); return r; };
     for (let i = 0; i < 8; i++) add(look(ours, i), { clip: 'Jog', lap: 'train', s: (i >> 1) * 0.25 + (i & 1) * 0.004, lane: (i & 1) * 1.4, v: 4.2 });
     add(look(gkKit(true).concat(['#1a1a1a', '#f2c200']).slice(0, 4), 9), { clip: 'KeeperReady', at: [-128.5, 52], face: Math.PI / 2 });
     add(look(['#2d3640', '#2d3640', '#2d3640', '#ffffff'], 10), { clip: 'Idle', at: [-96, 46], face: 0 });
