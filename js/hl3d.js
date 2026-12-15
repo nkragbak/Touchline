@@ -625,6 +625,90 @@ function g3Board(x, y, len, rot, tex) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.9, 0.12), [back, back, back, back, face, back]);
   m.position.set(x - 34, 0.45, y); m.rotation.y = rot; G3.boards.add(m);
 }
+// Along the clear touchline, facing the pitch. One batch of boxes per shelter.
+function g3Dugout(z) {
+  const parts = [], trim = [];
+  function box(x, h, offset, depth, height, width, color, tilt = 0) {
+    if (!color) trim.push(parts.length);
+    parts.push([x, h, offset, depth, height, width, color, tilt]);
+  }
+  const steel = '#9eafb9', frame = '#233445', shade = '#172634';
+  box(0, 0.045, 0, 2.15, 0.09, 7.3, frame);
+  box(0.91, 0.74, 0, 0.09, 1.36, 7.14, shade);
+  box(0.8, 1.61, 0, 0.09, 0.55, 7.14, '#455f71', 0.45);
+  box(0.44, 1.99, 0, 0.1, 0.65, 7.14, '#607987', 1.05);
+  box(-0.49, 2.17, 0, 1.35, 0.1, 7.32, frame, 0.03);
+  box(-1.16, 2.14, 0, 0.075, 0.18, 7.34, null);
+  box(-1.17, 2.04, 0, 0.07, 0.035, 7.34, steel);
+  for (const a of [-3.6, 3.6]) {
+    box(0.91, 0.74, a, 0.11, 1.4, 0.095, steel);
+    box(0.8, 1.61, a, 0.12, 0.57, 0.095, steel, 0.45);
+    box(0.44, 1.99, a, 0.12, 0.67, 0.095, steel, 1.05);
+    box(-0.48, 2.17, a, 1.43, 0.12, 0.095, steel, 0.03);
+    box(-0.97, 1.06, a, 0.065, 2.04, 0.065, steel);
+    box(-0.04, 0.42, a, 1.92, 0.69, 0.08, frame);
+    box(-0.04, 0.79, a, 1.92, 0.06, 0.09, steel);
+  }
+  box(0.08, 0.32, 0, 0.25, 0.24, 6.96, shade);
+  for (let i = -4; i <= 4; i++) {
+    const a = i * 0.77;
+    box(-0.02, 0.5, a, 0.61, 0.14, 0.65, null);
+    box(0.3, 0.85, a, 0.17, 0.81, 0.63, null, -0.16);
+    box(0.385, 1.31, a, 0.18, 0.24, 0.44, frame, -0.16);
+    box(0.265, 1.14, a, 0.05, 0.045, 0.29, '#e3eaf0');
+  }
+  // Insulated drinks chest and handle at the end nearest the halfway line.
+  const end = z < 52.5 ? 4.12 : -4.12;
+  box(-0.53, 0.23, end, 0.53, 0.45, 0.76, '#e65120');
+  box(-0.53, 0.49, end, 0.56, 0.09, 0.8, '#fafafa');
+  box(-0.806, 0.31, end, 0.03, 0.08, 0.24, frame);
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(), g3Mat('#ffffff'), parts.length);
+  const dummy = new THREE.Object3D();
+  parts.forEach(([x, h, a, d, height, w, color, tilt], i) => {
+    dummy.position.set(x, h, a); dummy.scale.set(d, height, w); dummy.rotation.z = tilt;
+    dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); m.setColorAt(i, new THREE.Color(color || frame));
+  });
+  m.position.set(39, 0, z); m.userData.trim = trim; G3.scene.add(m);
+  return m;
+}
+function g3TechnicalAreas() {
+  const points = [];
+  function dash(x, z, dx, dz) {
+    points.push(x, 0.016, z, x + dx, 0.016, z + dz, x + dx, 0.016, z,
+      x, 0.016, z, x, 0.016, z + dz, x + dx, 0.016, z + dz);
+  }
+  for (const bench of G3.dugouts) {
+    const z = bench.position.z;
+    for (let i = 0; i < 16; i++) dash(35, z - 4.65 + i * 0.6, 0.075, 0.36);
+    for (const end of [-4.65, 4.65]) for (let i = 0; i < 9; i++) dash(35 + i * 0.6, z + end, 0.36, 0.075);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  G3.scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#edf0dc' })));
+}
+function g3CornerFlags() {
+  const pole = new THREE.CylinderGeometry(0.022, 0.025, 1.55, 6);
+  const flag = new THREE.PlaneGeometry(0.5, 0.34, 8, 2);
+  const pos = flag.attributes.position, colors = [];
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i) + 0.25;
+    pos.setXYZ(i, u, pos.getY(i) - 0.24 * u * u, 0.058 * Math.sin(14 * u));
+  }
+  // Separate face colours at the centre seams keep the checks crisp.
+  const cloth = flag.toNonIndexed(), p = cloth.attributes.position;
+  for (let i = 0; i < p.count; i += 6) {
+    const color = new THREE.Color(((i / 6) % 8 < 4) === (i < 48) ? '#ff4625' : '#ffdc27');
+    for (let j = 0; j < 6; j++) colors.push(color.r, color.g, color.b);
+  }
+  cloth.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  cloth.computeVertexNormals();
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: '#251000' });
+  for (const x of [0, 68]) for (const y of [0, 105]) {
+    mesh(pole, g3Mat('#f4f4f4'), x, y, 0.775);
+    const f = mesh(cloth, mat, x, y, 1.36);
+    f.rotation.y = (x ? 0 : Math.PI) + (x ? 1 : -1) * (y ? -0.58 : 0.58);
+  }
+}
 function g3Build() {
   const S = G3.scene;
   S.background = new THREE.Color('#cfe0ea');
@@ -646,9 +730,7 @@ function g3Build() {
   grass.rotation.x = -Math.PI / 2; grass.position.set(0, 0, 52.5); grass.receiveShadow = true; S.add(grass);
   const path = new THREE.Mesh(new THREE.PlaneGeometry(96, 3), g3Mat('#b9ad98')); path.rotation.x = -Math.PI / 2; path.position.set(0, -0.01, -7.5); S.add(path);
   g3Goal(0, 1); g3Goal(105, -1);
-  // corner flags
-  const pole = new THREE.CylinderGeometry(0.025, 0.025, 1.5, 6), flag = new THREE.PlaneGeometry(0.45, 0.32);
-  for (const x of [0, 68]) for (const y of [0, 105]) { mesh(pole, g3Mat('#f4f4f4'), x, y, 0.75); const f = mesh(flag, g3Mat('#ffd23f', { side: THREE.DoubleSide }), x + 0.22, y, 1.32); f.rotation.y = 0.4; }
+  g3CornerFlags();
   G3.boards = new THREE.Group(); S.add(G3.boards);
   // the ground: a two-tier main stand with boxes on the far touchline, big single tiers behind both goals,
   // a stand behind the camera, open corners with the floodlight pylons
@@ -659,8 +741,8 @@ function g3Build() {
     g3Stand({ at: [34, 115], face: 'y+', L: 80, tiers: [{ rows: 22 }], fascia: 'sponsor', roofOver: 3, away: [-40, -12] })
   ];
   try { g3Crowd(); } catch (e) { console.warn("Crowd unavailable", e); G3.crowd = null; }
-  // dugouts
-  for (const y of [40, 65]) { const d = mesh(new THREE.BoxGeometry(1.6, 2, 5), g3Mat('#2c3e50'), -6.5, y, 1); d.rotation.y = 0; }
+  G3.dugouts = [g3Dugout(42), g3Dugout(63)];
+  g3TechnicalAreas();
   // floodlights
   for (const [x, y] of [[-11, -11], [79, -11], [-11, 116], [79, 116]]) {
     mesh(new THREE.CylinderGeometry(0.22, 0.42, 34, 8), g3Mat('#9aa1a6'), x, y, 17);
@@ -729,6 +811,11 @@ function g3Prep() {
   const away = M.home ? oppClub() : myClub(), texs = {};
   const seats = (rows, isAway) => texs[rows + (isAway ? 'a' : 'h')] || (texs[rows + (isAway ? 'a' : 'h')] = isAway ? texSeats(rows, away.c1, away.c2, '#7d838a', 0) : texSeats(rows, home.c1, home.c2, home.c1, 0));
   g3CrowdDress(home, away);
+  G3.dugouts.forEach((bench, i) => {
+    const color = new THREE.Color(kit(i === 0 ? M.home : !M.home)[0]);
+    for (const index of bench.userData.trim) bench.setColorAt(index, color);
+    bench.instanceColor.needsUpdate = true;
+  });
   for (const st of G3.stands) {
     for (const r of st.rakes) swap(r, seats(r.userData.rows, r.userData.away));
     st.g.traverse(m => { if (m.userData && m.userData.club) m.material = g3Mat(home.c1); });
@@ -1210,6 +1297,8 @@ function g3View(dt, snap) {
   const fov = G3.FOV + (G3_WIDE - G3.FOV) * (G3.sk > 0.002 ? G3.sk * G3.sk * (3 - 2 * G3.sk) : 0);
   if (Math.abs(G3.cam.fov - fov) > 0.01) { G3.cam.fov = fov; G3.cam.updateProjectionMatrix(); }
   if (fx.shake > 0) { const a = fx.shake * fx.shake * 0.35, t = performance.now() / 1000; pos.x += Math.sin(t * 53) * a; pos.y += Math.sin(t * 61 + 1) * a * 0.7; look.x += Math.sin(t * 47 + 2) * a * 0.5; }
+  // Remove the shelter in the foreground when the camera moves behind it.
+  for (const bench of G3.dugouts) bench.visible = pos.x < 37.7 || pos.y > 2.5 + (pos.x - 37.7) * 0.7;
   G3.cam.position.copy(pos); G3.cam.lookAt(look); G3.cam.updateMatrixWorld();
   if (G3.sun) { G3.sun.target.position.copy(look); G3.sun.position.copy(look).add(G3.lightOffset); G3.sun.target.updateMatrixWorld(); }
 }

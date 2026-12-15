@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Bænke, tekniske områder og hjørneflag
+- js/hl3d.js og docs/sidelinje/. g3Dugout tegner hver bænk med ét InstancedMesh. Begge er flyttet til den frie sidelinje. g3View skjuler dem fra lave vinkler bag bænkene. g3TechnicalAreas og g3CornerFlags tegner opmærkning og foldede flag. node --check og tools/check_career.py bestået. Kameravinkler og holdfarver testet ved 1400×900 og 844×390 i Chromium. Tre ekstra tegnekald i billedet ved bænkene. FPS og RAM ikke målt. Afvent vurdering.
+
 ### 2026-12-15 · Codex · Mål og net i 3D
 - js/hl3d.js og docs/maal/. g3Net samler fire paneler pr. mål. g3StepNet animerer bagnettet lokalt efter boldens dybde ved scoring og i genudsendelser. Målbedømmelse og boldfysik uændret. Testet med node --check, tools/check_career.py, træf i begge sider, faste kanter og nulstilling. I den viste stadionvinkel uden spillere faldt tegnekald fra 48 til 43 og trekanter steg fra 58.872 til 59.992. FPS og RAM ikke målt. Afvent vurdering.
 
