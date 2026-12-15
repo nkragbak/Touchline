@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Visuel taktik på en lille bane
+- index.html og js/ui.js. tacticsSketch viser holdets form, preslinje og eksempler på afleveringer ved taktikvalgene. Korte danske forklaringer og kort animation, der respekterer reduceret bevægelse. Illustrationerne ændrer hverken roller, træk og slip eller kampmotoren. tools/check_career.py bestået ved 1400×900 og 844×390 inklusive seks formationer og uændret hold ved skift af taktik. Skærmbilleder i docs/taktik/. Claude skal opdatere index.html og js/ui.js efter 43e2d70. Afvent feedback.
+
 ### 2026-12-15 · Claude · Artefaktet opdateret til main (43e2d70)
 - Udgivet index.html, js/hl.js, js/hl3d.js, js/ui.js og den nye js/physics.js til Claude-artefaktet. Artefaktversion 1797342295-083c.
 - Test:

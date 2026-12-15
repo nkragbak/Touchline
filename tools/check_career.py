@@ -104,6 +104,27 @@ def check(browser, url, width, height):
       }
     """)
     nav("tactics")
+    run("""
+      const original=U().tac, team=JSON.stringify([U().xi,U().bench]);
+      for(const formation in FORMATIONS){
+        for(const v of [0,1,2]){
+          const box=document.createElement('div');
+          box.innerHTML=tacticsSketch({...original,formation,press:v,width:v,mentality:2*v-2,style:v},'style');
+          const dots=box.querySelectorAll('.tacDot');
+          if(dots.length!==11 || [...dots].some(p=>p.cx.baseVal.value<5 || p.cx.baseVal.value>95 ||
+            p.cy.baseVal.value<5 || p.cy.baseVal.value>125)) throw Error('sketch bounds');
+        }
+      }
+      window.beforeTactics={team,tac:{...original}};
+    """)
+    for key in ["press", "width", "style", "mentality"]:
+        for value in [0, 2]:
+            page.locator(f'.tctl [data-k="{key}"][data-v="{value}"]').click()
+            assert run(f"return U().tac.{key}==={value} && !!document.querySelector('.tacSketch strong')")
+    run("""
+      if(JSON.stringify([U().xi,U().bench])!==beforeTactics.team) throw Error('changed XI');
+      Object.assign(U().tac,beforeTactics.tac); renderView();
+    """)
     click("autopick")
     team = run("return U().xi.concat(U().bench)")
     for _ in range(5):

@@ -94,11 +94,11 @@ function renderHub() {
   renderView();
 }
 function ordinal(n) { return n + '.'; }
-function renderView() {
+function renderView(tacticFocus) {
   const v = $('#view'); if (!v) return;
   const f = { home: vHome, inbox: vInbox, squad: vSquad, tactics: vTactics, training: vTraining, transfers: vTransfers, staff: vStaff, league: vLeague, club: vClub, prematch: vPrematch, rules: vRules }[VIEW] || vInbox;
   if (VIEW !== 'tactics') guideStep = 0;
-  v.innerHTML = (guideStep ? guideBar() : '') + f();
+  v.innerHTML = (guideStep ? guideBar() : '') + (VIEW === 'tactics' ? f(tacticFocus) : f());
   if (VIEW === 'club') drawBalance();
   if (VIEW === 'home' && typeof home3DMount === 'function') home3DMount();
 }
@@ -321,7 +321,77 @@ function submitRenew(id) {
 }
 
 /* ---------- tactics ---------- */
-function vTactics() {
+// A tactical sketch. Keep display coordinates separate from slotSide and ratings.
+function tacticsSketch(tac, focus = 'formation') {
+  const { formation, mentality = 0, press = 1, style = 1, width = 1 } = tac;
+  const tips = {
+    formation: [formation, 'Vi angriber opad. Prøv at ændre pres eller bredde, og se holdet flytte sig.'],
+    press: [
+      ['Lavt pres', 'Vi venter tæt på eget mål. Modstanderen får tid til at bygge op.'],
+      ['Mellempres', 'Vi møder modstanderen omkring midten af banen.'],
+      ['Højt pres', 'Vi jagter bolden tæt på deres mål. Det koster kræfter.']
+    ][press],
+    width: [
+      ['Smal', 'Vi står tæt i midten. Modstanderen får mere plads på kanterne.'],
+      ['Normal bredde', 'Vi fordeler spillerne mellem midten og kanterne.'],
+      ['Bred', 'Vi bruger begge kanter. Så er der længere mellem spillerne i midten.']
+    ][width],
+    mentality: [
+      ['Bussen', 'Vi beskytter eget mål og får færre chancer.'],
+      ['Forsigtig', 'Vi holder flere spillere tilbage for at hjælpe forsvaret.'],
+      ['Balance', 'Vi vægter angreb og forsvar lige højt.'],
+      ['Offensiv', 'Vi sender flere frem og giver plads til kontraangreb.'],
+      ['Alt frem', 'Vi satser på at score og efterlader store huller bagude.']
+    ][mentality+2],
+    style: [
+      ['Korte afleveringer', 'Vi spiller gennem flere fødder. Højt pres kan gøre det svært.'],
+      ['Blandede afleveringer', 'Vi skifter mellem korte og lange bolde.'],
+      ['Direkte spil', 'Vi spiller hurtigt frem og kan springe deres pres over.']
+    ][style]
+  };
+  const [title, tip] = tips[focus];
+  const points = FORMATIONS[formation].map(([pos,x,y]) => {
+    if (pos === 'GK') return [50,119];
+    const depth = (93-y)/74;
+    return [50+(x-50)*(1+(width-1)*0.25)*0.83,
+      115-depth*(81+(press-1)*13) - mentality*3.5 - (press-1)*4];
+  });
+  const slots = FORMATIONS[formation];
+  const first = pos => slots.findIndex(s=>s[0]===pos);
+  const central = pos => slots.reduce((best,[role,x],i) =>
+    role === pos && Math.abs(x-50) < Math.abs(slots[best][1]-50) ? i : best,first(pos));
+  const route = [[first('DF'),central('DF'),central('MF'),first('MF'),first('FW')],
+    [first('DF'),central('MF'),10],[first('DF'),10]][style];
+  const path = route.map(i=>points[i].join(',')).join(' ');
+  const line = [77,56,29][press];
+  return `<div class="tacSketch">
+    <svg viewBox="0 0 100 130" aria-hidden="true">
+      <g fill="none" stroke="#ffffff75"><rect x="3" y="3" width="94" height="124"/><path d="M3 65H97 M27 3V20H73V3 M27 127V110H73V127"/><circle cx="50" cy="65" r="13"/></g>
+      ${focus==='press' ? `<path d="M4 ${line}h92v-16H4Z" fill="#ffcf3933"/><path d="M4 ${line}h92" stroke="#ffdc60" stroke-width="2" stroke-dasharray="5 3"/>` : ''}
+      ${focus==='style' ? `<polyline points="${path}" fill="none" stroke="#ffdc60" stroke-width="2.5" stroke-dasharray="4 2"/>` : ''}
+      ${points.map(([x,y],i)=>`<circle class="tacDot" cx="${x}" cy="${y}" r="4.3" stroke="#102b21" stroke-width="1.4" fill="${i?'white':'#ffdc60'}"/>`).join('')}
+    </svg>
+    <div role="status"><strong>${title}</strong><div>${tip}</div></div></div>`;
+}
+function showTactic(d) {
+  const old = [...document.querySelectorAll('.tacDot')].map(dot=>[dot.cx.baseVal.value,dot.cy.baseVal.value]);
+  U().tac[d.k] = +d.v;
+  renderView(d.k);
+  const current = document.querySelector('.tacSketch');
+  const button = document.querySelector(`.tctl [data-k="${d.k}"][data-v="${d.v}"]`);
+  button.focus({preventScroll:true});
+  if (button.closest('.seg').previousElementSibling.getBoundingClientRect().top < current.getBoundingClientRect().bottom)
+    button.scrollIntoView({block:'center'});
+  if (current.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    current.querySelector('polyline')?.animate([{strokeDashoffset:24},{strokeDashoffset:0}],{duration:900});
+    current.querySelectorAll('.tacDot').forEach((dot,i)=>{
+      const x = old[i][0]-dot.cx.baseVal.value, y = old[i][1]-dot.cy.baseVal.value;
+      if (x || y) dot.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:320,easing:'ease-out'});
+    });
+  }
+}
+
+function vTactics(focus) {
   const u = U(), slots = FORMATIONS[u.tac.formation];
   const capId = spPick('cap', u.xi.filter(x => x != null));
   const tok = (id, pos, key, extra = '', sd) => {
@@ -348,10 +418,12 @@ function vTactics() {
     <div class="panel tctl">
       <label class="fld"><span>Formation</span><select id="formation" data-act="formation">${Object.keys(FORMATIONS).map(f => `<option ${f === u.tac.formation ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
       <div class="fam"><span>Fortrolighed med ${u.tac.formation}</span>${bar(u.fam, 100)}<b>${Math.round(u.fam)} %</b></div>
+      <div class="tacChoices">${tacticsSketch(u.tac,focus)}
       <h4>Mentalitet</h4>${seg('mentality', [[-2, 'Bussen'], [-1, 'Forsigtig'], [0, 'Balance'], [1, 'Offensiv'], [2, 'Alt frem']])}
       <h4>Pres</h4>${seg('press', [[0, 'Lavt'], [1, 'Mellem'], [2, 'Højt pres']])}
       <h4>Afleveringer</h4>${seg('style', [[0, 'Korte'], [1, 'Blandede'], [2, 'Direkte']])}
       <h4>Bredde</h4>${seg('width', [[0, 'Smal'], [1, 'Normal'], [2, 'Bred']])}
+      </div>
       ${rolesPanel()}
       <div class="rat">${[['Angreb', r.att], ['Midtbane', r.mid], ['Forsvar', r.def]].map(([l, v]) => `<div><span>${l}</span>${bar(v - 30, 50)}<b>${Math.round(v)}</b></div>`).join('')}</div>
       <p class="muted small">Offensiv mentalitet skaber flere chancer, men efterlader huller. Pres, afleveringer og bredde giver kun noget, når de rammer en svaghed hos modstanderen (se Taktiske fordele). Højt pres trætter benene. Et skift af formation nulstiller fortroligheden; træn Taktisk for at opbygge den.</p>
@@ -1099,7 +1171,7 @@ const ACT = {
     toast(before.length === after.length && after.every((id,i)=>before[i]===id)
       ? 'Jeg holder fast i holdet.' : 'Holdet er valgt efter position, side, kondition og moral.');
   },
-  tac: d => { U().tac[d.k] = +d.v; renderView(); },
+  tac: showTactic,
   csel: d => { CSEL = CSEL === d.k ? null : d.k; CK = null; renderView(); },
   cattr: d => { CK = d.v; renderView(); },
   cprev: d => {
