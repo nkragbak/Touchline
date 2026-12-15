@@ -67,6 +67,26 @@ def check(page):
         for(let i=0;i<12 && H.shot&&!H.over;i++) ballStep(1/120);
         check(block ? H.rebound && b.vy>0 : H.res?.kind==='goal','live defender');
       }
+      // Compare a curling, bouncing shot to the live 120 Hz flight.
+      const curved={x:34,y:12,z:0.6,vx:1,vy:-19,vz:-4,curl:6};
+      const forecast=keeperCrossing(curved,1);
+      check(curved.y===12 && forecast?.z>0,'keeper reads bounce without moving ball');
+      const live={...curved};
+      while(live.y>1 && live.vy<0) integrate(live,1/120);
+      check(Math.abs(live.x-forecast.x)<0.06 && Math.abs(live.z-forecast.z)<0.06,'keeper forecast');
+      b=reset();
+      const keeper=H.all.find(e=>e.gk);
+      Object.assign(keeper,{x:34,y:1,vx:0,vy:0});
+      Object.assign(b,{owner:null,x:35,y:11,z:0,vx:0,vy:-21,vz:0,curl:0});
+      H.shot={react:H.t};
+      readShot(keeper);
+      check(!keeper.dive && keeper.tx>34,'step before diving');
+      H.t+=0.1; b.y=4;
+      readShot(keeper);
+      const dive=keeper.dive;
+      check(dive?.side===1 && !dive.high,'low dive');
+      b.x=32; H.t+=0.1; readShot(keeper);
+      check(keeper.dive===dive && dive.side===1,'committed dive');
       for(const near of [true,false]){
         b=reset('pen');
         shoot(b.owner,{x:34,z:1},false,0);

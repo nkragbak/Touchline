@@ -641,24 +641,47 @@ function frameImpact(hit) {
   looseBall(null);
 }
 
-// React to the ball as it is now. Once a keeper has launched he cannot
-// change direction in mid-air. A penalty guess is a direction, never a save.
+// Follow the same curl, drag and bounces as the live ball. Sample only
+// until it reaches the keeper, without moving the ball or reading the aim.
+function keeperCrossing(b, y) {
+  const q = { x:b.x, y:b.y, z:b.z, vx:b.vx, vy:b.vy, vz:b.vz, curl:b.curl };
+  const dt = 1/30;
+  for (let i=0; i<36 && q.vy<0; i++) {
+    const x0=q.x, y0=q.y, z0=q.z;
+    integrate(q,dt);
+    if (q.y <= y) {
+      const f = clamp((y0-y)/(y0-q.y || 1),0,1);
+      return { t:(i+f)*dt, x:x0+(q.x-x0)*f, z:z0+(q.z-z0)*f };
+    }
+  }
+  return null;
+}
+// Adjust with the feet while there is time. A dive commits to one side.
 function readShot(gk) {
   const s = H.shot, b = H.ball;
-  if (H.t < s.react || gk.dive || b.vy >= 0) return;
-  const t = clamp((b.y-gk.y)/-b.vy, 0, 1.25);
-  const px = b.x + b.vx*t + (b.curl || 0)*t*t*0.38;
-  const pz = b.z + b.vz*t - G*t*t/2;
+  if (H.t < s.react || gk.dive || b.vy >= 0 || b.y < gk.y) return;
   const skill = gk.p.a.gk;
-  const dx = s.guess == null ? px-gk.x : s.guess*2.7;
-  if (t > 0.52) {
-    gk.tx = gk.x + clamp(dx,-0.75,0.75); gk.ty = gk.y; gk.run = 0.95;
-    return;
-  }
-  if (Math.abs(dx) < 0.36 && pz < 1.8) return;
+  const pen = s.guess != null;
+  // Sample at most 20 times/sec until the final approach.
+  if (H.t < s.nextLook) return;
+  const p = keeperCrossing(b,gk.y);
+  s.nextLook = H.t + (!p || p.t > 0.3 ? 0.05 : 0);
+  if (!p) return;
+  const dx = pen ? s.guess*2.7 : p.x-gk.x;
+  const speed = (3.25 + skill*0.085)*dv('gk');
+  const high = p.z > 1.05;
+  // Allow for the time to plant the foot and extend the arms. An
+  // approaching goalkeeper has less ground left to cover than one turning.
+  const closing = Math.sign(dx)*gk.vx;
+  const lead = clamp((Math.abs(dx)-0.25)/speed + 0.13 - closing*0.025, high ? 0.34 : 0.22, 0.52);
+  if (!pen) {
+    gk.tx = gk.x + clamp(dx,-0.75,0.75);
+    gk.ty = gk.y; gk.run = 0.95;
+    if (p.t > lead || (Math.abs(dx)<0.4 && p.z<1.85)) return;
+  } else if (p.t > 0.52 || (!s.guess && p.z < 1.8)) return;
   const side = Math.sign(dx);
   gk.dive = { t0: H.t, k: 0, side, tx: gk.x + side*clamp(Math.abs(dx)-0.25,0,1.9),
-    speed: (3.25 + skill*0.085)*dv('gk'), high: pz > 1.05, live: true };
+    speed, high, live: true };
 }
 function aiBallStep(dt, canWin) {
   const b = H.ball;

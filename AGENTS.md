@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Målmandens fodarbejde og reaktion på skud
+- js/hl.js bruger keeperCrossing med integrate til at læse skru, farttab og opspring efter reaktionstiden. Målmanden tager små skridt før afsæt og vælger tidspunkt ud fra sidebevægelse, skudhøjde, afstand og evner. Straffespark har stadig valg af side. tools/check_physics.py dækker opspring, fodarbejde og fastholdt springretning. 120 skud pr. øvelse gav direkte mål før/efter på straffe 98/98, alene 48/49, tre mod to 19/19 og frispark 6/4. Separat serie på 600 frispark gav 22/22. tools/check_career.py bestået ved 1400×900 og 844×390. Ingen ændring i gemmeformat. Ikke testet på fysisk telefon eller i Claude-artefaktet.
+
 ### 2026-12-15 · Codex · Stikninger med tryk og bredere måljubel
 - js/hl.js, js/hl3d.js, index.html, js/practice.js, js/rules.js og js/ui.js. Tryk på græsset spiller en flad bold i rummet. Gul ring og kort slowmotion giver tid til at trække en medspiller hen til målet for afleveringen. Løbet kan også tegnes først. Brugeren valgte udelukkende dribling med fuldt træk til grøn pil, også ved løb i mål. Ved egne spilbare 3D-kampmål zoomer kameraet ud under jubelen og viser genudsendelsen efter 3,4 sekunder. Se docs/kampraad/maaljubel.png fra en opstillet situation. Testet med tools/check_physics.py, tools/check_career.py og Chromium med mus og emuleret touch. Ingen ændring af gemmeformat eller simulerede kampe. Ikke testet på fysisk telefon eller i Claude-artefaktet.
 
