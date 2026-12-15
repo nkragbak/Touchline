@@ -31,7 +31,7 @@ function vRules() {
     ['Målmandsspil', 'Målmandens vurdering: sænker modstanderens chance for at score på hvert skud.', 'Deres målmands reaktioner, rækkevidde og hurtighed i flugten afgør dine skud. Din målmand afgør friløbere og straffespark mod dig.']
   ].map(([n, a, b]) => `<tr><td><b>${n}</b></td><td>${a}</td><td>${b}</td></tr>`).join('');
   const traits = Object.entries(TRAITS).map(([k, v]) => `<li><b>${esc(TRAIT_N[k] || k)}</b>: ${esc(v)}${k === 'Big-game player' ? ' Lidt bedre afleveringer, afslutninger og tacklinger i de situationer, du styrer.' : k === 'Leader' ? ' Op til to ledere på banen løfter hver især hele holdet en smule.' : ''}</li>`).join('');
-  return `<div class="vhead"><h2>Sådan spiller du</h2></div>
+  return `<div class="vhead"><h2>Sådan spiller du</h2><button class="btn go" data-act="guideStart">Prøv guiden</button></div>
   <div class="rulesdoc">
   <p class="lead">Hver spiller har syv egenskaber vurderet fra 1 til 20. De tæller to gange: i den simulerede kamp, gennem holdets styrke, og i de nøglesituationer, du selv spiller.</p>
   <h3>Den simulerede kamp</h3>

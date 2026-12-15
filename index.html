@@ -712,6 +712,9 @@ td.nm .fc{float:left;margin:0 12px 0 0}
   .match.mom #mui{display:none}
   .match.mom .camctl{top:auto;right:auto;bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left))}
 }
+.guideBar{display:flex;align-items:center;gap:10px;background:#e4f5ea;color:#123629;padding:12px;border-radius:12px;margin-bottom:12px;flex-wrap:wrap}
+.guideBar>div{flex:1 1 270px}.guideBar+.vhead [data-act=autopick]{outline:3px solid #228353}
+@media(max-height:500px){.guideBar{padding:7px;font-size:14px;gap:6px}}
 .drills{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:12px 0}
 .drills .btn{display:grid;gap:4px;padding:12px 6px}.drills small{color:#25634a}
 .practiceBar{display:flex;align-items:center;justify-content:center;gap:12px;padding:5px max(8px,env(safe-area-inset-left));background:#122c22}

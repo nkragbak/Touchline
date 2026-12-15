@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-15 · Codex · Frivillig introduktion til nye spillere
+- js/practice.js, ui.js, rules.js, hl.js, hl3d.js og index.html. Første nye karriere i browseren tilbyder guiden (tl.guideShown). Kan gentages fra Sådan spiller du. Assistenten vælger og gemmer den rigtige opstilling ved aktivt valg. Straffespark bruger træningsbanens rekord og dynamiske råd. Ingen automatisk ugeafvikling. tools/check_career.py bestået ved 1400×900 og 844×390 i Chromium. Desuden afprøvet træk og tryk i 2D med emuleret mobil. Afvent feedback før næste batch.
+
 ### 2026-12-15 · Codex · Træningsbane med fem øvelser
 - js/practice.js indlæses før ui.js. Åbn fra Træning eller træningsbygningen. initMatch opretter en midlertidig kamp, og hl.js sender resultatet til practiceScore og practiceResult uden karriereafvikling. Rekord i træk pr. øvelse ligger i tl.practice.* i browseren. Kun hovedstød tæller i indlægsøvelsen. tools/check_career.py tester fem øvelser, genstart, rekorder og uændret karriere i Chromium ved 1400×900 og 844×390. Desuden prøvet Tre mod to i 3D med emuleret touch. Ingen fysisk telefon testet. Afvent feedback før næste batch med interaktiv introduktion.
 

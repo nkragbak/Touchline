@@ -34,6 +34,17 @@ def check(browser, url, width, height):
 
     run("HM.off=true; G3.off=true")
     click("begin")
+    click("guideStart")
+    click("autopick")
+    assert run("return guideStep") == 2
+    click("guideKick")
+    run("end('miss'); H.overReal=1")
+    click("guideFinish")
+    click("close")
+    assert run("return VIEW==='home' && !M && !guideStep && S.week===0")
+    nav("rules")
+    click("guideStart")
+    click("guideStop")
     nav("training")
     click("practice")
     run("""

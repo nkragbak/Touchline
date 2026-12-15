@@ -1423,7 +1423,7 @@ function g3Gesture(t, e) {
   return G3.gest;
 }
 document.addEventListener('keydown', e => {
-  if (H && H.aim && e.key === 'Escape') { H.aim = null; H.ptr = null; e.preventDefault(); return; }
+  if (H && H.aim && e.key === 'Escape') { H.aim = null; H.ptr = null; if (M?.practice?.guided) guideShotTip(); e.preventDefault(); return; }
   if (MO && MO.type === 'rep' && (e.key === 'Escape' || e.key === ' ')) { oppRepEnd(); e.preventDefault(); return; }
   if (!G3.active || !MO || (e.target && e.target.matches && e.target.matches('input,textarea,select'))) return;
   const k = e.key.toLowerCase(), m = { q: 'left', e: 'right', '+': 'in', '=': 'in', '-': 'out', r: 'reset' }[k];

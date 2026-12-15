@@ -1006,6 +1006,7 @@ function pullRelease(p) {
   const u = pullOf(p); if (!u) return;
   if (u.drib) { dribGo(u.c || H.ball.owner, kickPlan(u).T); return; }
   H.aim = { u, ct: { x: 0, y: 0 } };
+  if (M.practice?.guided) guideShotTip();
 }
 /* the push: strike the ball */
 function strike(ct) {
@@ -1056,6 +1057,7 @@ function hlPointer(type, e) {
       const w = strikeWidget();
       if (Math.hypot(X - w.x, Y - w.y) <= w.r * 1.15) { H.ptr = { down: true, sx: X, sy: Y, x: X, y: Y, path: [[X, Y]], mode: 'push' }; H.aim.ct = contactAt(X, Y, w); return; }
       H.aim = null; // pressing anywhere else starts a new pull
+      if (M.practice?.guided) guideShotTip();
     }
     const shotCam = G3.active && g3ShotCam(), k = kicker(), m = shotCam ? null : pickMate(X, Y);
     let mode = k && (shotCam || !m || m === k) ? 'sling' : m && m.side === 'a' ? 'mate' : 'free';

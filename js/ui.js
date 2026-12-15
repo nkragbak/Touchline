@@ -97,7 +97,8 @@ function ordinal(n) { return n + '.'; }
 function renderView() {
   const v = $('#view'); if (!v) return;
   const f = { home: vHome, inbox: vInbox, squad: vSquad, tactics: vTactics, training: vTraining, transfers: vTransfers, staff: vStaff, league: vLeague, club: vClub, prematch: vPrematch, rules: vRules }[VIEW] || vInbox;
-  v.innerHTML = f();
+  if (VIEW !== 'tactics') guideStep = 0;
+  v.innerHTML = (guideStep ? guideBar() : '') + f();
   if (VIEW === 'club') drawBalance();
   if (VIEW === 'home' && typeof home3DMount === 'function') home3DMount();
 }
@@ -1003,6 +1004,10 @@ function toast(t) { const e = document.getElementById('toast'); e.textContent = 
 
 /* ---------- actions ---------- */
 const ACT = {
+  guideStart: () => { guideStep = 1; ACT.nav({ v: 'tactics' }); },
+  guideStop: () => { guideStep = 0; renderView(); },
+  guideKick: () => { practiceStart('pen', true); if (M?.practice) guideStep = 0; },
+  guideFinish,
   practice: practiceMenu, drill: d => practiceStart(d.v), retryDrill: practiceTry,
   drills: () => practiceExit(true), drillExit: () => practiceExit(false),
   cover: d => {
@@ -1019,7 +1024,9 @@ const ACT = {
     const tgt = NEWSLOT ?? firstFree() ?? SLOT, m = slotMeta(tgt);
     if (m && !d.sure) return modal(`<h2>Erstat en karriere?</h2><p>Alle pladser er optaget. Starter du her, slettes <b>${esc(m.club)}</b> (sæson ${m.season}) på plads ${tgt}. Tag en sikkerhedskopi først, hvis du måske vil have den igen.</p><div class="row"><button class="btn danger" data-act="begin" data-sure="1">Erstat den</button><button class="btn" data-act="exportslot" data-v="${tgt}">Sikkerhedskopiér først</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
     const n = ($('#mgr') ? $('#mgr').value : '').trim(); closeModal();
-    useSlot(tgt); NEWSLOT = null; startCareer(pickClub, n); S.u.diff = START_DIFF; VIEW = 'home'; save(); renderHub(); },
+    useSlot(tgt); NEWSLOT = null; startCareer(pickClub, n); S.u.diff = START_DIFF; VIEW = 'home'; save(); renderHub();
+    if (!Store.get('tl.guideShown')) { offerGuide(); Store.set('tl.guideShown', '1'); }
+  },
   loadgame: () => { S = loadSave(); VIEW = 'home'; renderHub(); },
   loadslot: d => { const s = loadSave(+d.v); if (!s || !s.u) return toast('Den gemte karriere kunne ikke læses.'); useSlot(+d.v); S = s; VIEW = 'home'; HSEL = null; PICK = null; renderHub(); },
   newslot: d => { NEWSLOT = +d.v; renderStart(); document.querySelector('.setup')?.scrollIntoView({ behavior: 'smooth' }); },
@@ -1086,6 +1093,7 @@ const ACT = {
   sel: d => { const id = tacGet(d.k); if (id != null && P(id)) showPlayer(id); else toast('Træk en spiller hertil for at sætte ham ind.'); },
   autopick: () => {
     const u = U(), before = u.xi.concat(u.bench);
+    if (guideStep) guideStep = 2;
     autoPick(); SEL = null; save(); renderView();
     const after = u.xi.concat(u.bench);
     toast(before.length === after.length && after.every((id,i)=>before[i]===id)
