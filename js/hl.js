@@ -1058,6 +1058,10 @@ function screenTarget(X, Y) {
   const mate = pickMate(X, Y, H.wait && H.kind === 'fk');
   if (mate && mate !== kicker()) return { mode: 'mate', x: mate.x, y: mate.y, mate };
   const g = unGround(X, Y), gp = unGoal(X, Y);
+  if (g && !(H.wait && H.kind === 'fk')) {
+    const k = kicker(), near = H.all.filter(a => a.side === 'a' && !a.gk && !a.ownGk && a !== k && d2(a, g) < 2.2).sort((a, b) => d2(a, g) - d2(b, g))[0];
+    if (near) return { mode: 'mate', x: near.x, y: near.y, mate: near };
+  }
   const nearGoal = gp.x > GL - 3 && gp.x < GR + 3 && gp.z > -0.6 && gp.z < BAR + 2.4;
   if (nearGoal && (!g || g.y < 2 || (gp.t != null && g.t != null && gp.t < g.t))) return { mode: 'goal', x: gp.x, z: Math.max(0.1, gp.z) };
   if (!g || g.x < 0 || g.x > 68 || g.y < 0 || g.y > 105) return null;
@@ -1308,7 +1312,7 @@ function hlPointer(type, e) {
 /* Dribbling rides on the pull, as in NSM: pull past full power and he runs with the ball, away from the pull (move
    the finger to steer). Come back inside full power and the game stands still again with the kick arrow; bring the
    finger right back to him and the arrow goes, so you can think again. Letting go while he runs stops him on the ball. */
-const PULL_FULL = 90, DRIB_IN = PULL_FULL + 24, DRIB_OUT = PULL_FULL + 10;
+const PULL_FULL = 72, DRIB_IN = PULL_FULL + 20, DRIB_OUT = PULL_FULL + 8;
 function slingTick() {
   const p = H.ptr; if (!p || !p.down || p.mode !== 'sling') return;
   const c = H.ball.owner, ok = c && c.side === 'a' && !H.wait && !H.windup && !H.over, drag = Math.hypot(p.x - p.sx, p.y - p.sy);
@@ -1378,7 +1382,18 @@ function drawControls() {
   hudLabel(`${kickName(pl)} · ${Math.round(pl.P * 100)}%${pl.P >= 0.97 && !u.first && !H.wait ? ' · træk længere for at løbe' : ''} · slip, og spark så til bolden`);
 }
 /* the arrow of a pull: the main direction of the ball */
-function kickArrow(pl, col) { g3Arrow(pl.from, pl.kind === 'shot' ? { x: pl.aim.x, y: 0, z: pl.aim.z } : pl.T, col, null); }
+/* the arrow of a pull shows power, not where the ball ends up: it points the way the ball goes and grows with the pull
+   (about 2.5 m soft, 10 m at full power). A pass aimed at a team-mate rings him at his feet. */
+function kickArrow(pl, col) {
+  const to = pl.kind === 'shot' ? { x: pl.aim.x, y: 0 } : pl.T, dx = to.x - pl.from.x, dy = to.y - pl.from.y, L = Math.hypot(dx, dy) || 1;
+  const len = Math.min(L, 2.5 + pl.P * 7.5);
+  g3Arrow(pl.from, { x: pl.from.x + dx / L * len, y: pl.from.y + dy / L * len }, col, null);
+  if (pl.mate && !pl.space) mateRing(pl.mate, col);
+}
+function mateRing(m, col) {
+  const p = proj(m.x, m.y, 0.03); if (!p) return;
+  cx.strokeStyle = col; cx.lineWidth = 3; cx.beginPath(); cx.ellipse(p[0], p[1], Math.max(10, p[2] * 0.75), Math.max(4, p[2] * 0.28), 0, 0, 7); cx.stroke();
+}
 function kickName(pl) {
   if (pl.kind === 'shot') return pl.first ? 'Direkte afslutning' : pl.finesse ? 'Placeret skud' : 'Hårdt skud';
   const who = pl.mate ? ' til ' + pl.mate.p.ln : ' ud i rummet', run = pl.space ? ' ind i ' + pl.mate.p.ln + 's løb' : who;
@@ -1667,7 +1682,8 @@ function drawAim(tgt) {
   if (tgt && tgt.mode === 'mate' && !H.aim && !H.windup) {
     // hovering a team-mate: the simple pass
     const k = kicker(); if (!k || k === tgt.mate) return;
-    const T = leadFor(tgt.mate), lbl = `Tryk: aflever til ${tgt.mate.p.ln}`;
+    const T = { x: tgt.mate.x, y: tgt.mate.y }, lbl = `Tryk: aflever til ${tgt.mate.p.ln}`;
+    mateRing(tgt.mate, '#ffd23f');
     if (G3.active) return g3Arrow(k, T, '#ffd23f', lbl);
     const a = proj(k.x, k.y, 0.1), L = proj(T.x, T.y, 0); if (!a || !L) return;
     cx.strokeStyle = '#ffd23f'; cx.lineWidth = 3; cx.setLineDash([7, 6]); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(L[0], L[1]); cx.stroke(); cx.setLineDash([]); return hudLabel(lbl);

@@ -110,6 +110,12 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · Kraftpil i stedet for destinationspil, præcis sigtning på medspillere
+- Brugerens ønske: pilen bliver unødigt lang, før den bliver grøn. Trækket skal vise kraft, ikke hvor bolden ender. Peger man på en medspiller, skal pilen ende præcis ved hans fødder.
+- `kickArrow`: under trækket peger pilen i boldens retning, og længden viser kraften (2,5 m blødt, 10 m ved fuld kraft). Den går ikke længere helt ud til destinationen. En aflevering til en medspiller markeres med en ring om hans fødder (`mateRing`). Den bøjede banepil efter trykket på bolden er uændret.
+- Kortere træk: `PULL_FULL` er sat fra 90 til 72. Løbet starter ved +20 og stopper ved +8.
+- Peger man på en medspiller (hover eller tryk), går pilen til hans fødder (før `leadFor`, et punkt foran ham), og han får en ring. `screenTarget` tæller nu også et punkt på græsset under 2,2 m fra en medspiller som at pege på ham. Det gælder ikke ved frispark, hvor man venter.
+
 ### 2026-12-16 · Claude · GitHub bygger EXE'en (Actions)
 - Brugeren kunne ikke hente EXE'en fra chatten, og Claude-sessionen må ikke oprette GitHub-releases. Derfor bygger GitHub nu selv EXE'en.
 - `.github/workflows/build-exe.yml` ("Build Windows EXE") startes manuelt fra fanen Actions med "Run workflow". Workflowet:
