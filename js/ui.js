@@ -7,6 +7,9 @@ const TF = { pos: '', max: 0, age: 0, q: '', free: false, loan: false, n: 20 }; 
 const TF_STEP = 20;
 const VIEWS = [['home', 'Klub'], ['inbox', 'Beskeder'], ['squad', 'Trup'], ['tactics', 'Taktik'], ['training', 'Træning'], ['transfers', 'Transfers'], ['staff', 'Stab'], ['league', 'Liga'], ['club', 'Kontor'], ['rules', 'Sådan spiller du']];
 
+/* a club or player name that opens its card */
+const clink = (c, txt) => c ? `<button class="clk" data-act="club" data-id="${c.id}">${txt ?? esc(c.name)}</button>` : esc(txt ?? '');
+const plink = (p, txt) => p ? `<button class="clk" data-act="player" data-id="${p.id}">${txt ?? esc(pname(p))}</button>` : esc(txt ?? '');
 function crest(c, sz = 34) {
   return `<svg class="crest" width="${sz}" height="${sz * 1.15}" viewBox="0 0 40 46" aria-hidden="true"><path d="M20 1 L38 7 V22 C38 34 29 41 20 45 C11 41 2 34 2 22 V7 Z" fill="${c.c1}" stroke="${c.c2}" stroke-width="2.5"/><path d="M20 3 V44 C29 40 36 33 36 22 V8 Z" fill="${c.c2}" opacity=".28"/><text x="20" y="27" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="12" fill="${c.c2}">${esc(c.short)}</text></svg>`;
 }
@@ -191,7 +194,7 @@ function showPlayer(id, card) {
   if(p.buyout) acts+=`<small>Frikøb · ${money(p.buyout)}</small>`;
   if(p.sellTo!=null) acts+=`<small>20 % af salget til ${esc(clubById(p.sellTo).name)}</small>`;
   modal(`<div class="pcard">
-    <div class="phead"><span class="fc lgf">${face(p, 104)}<span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></span><div><h2>${esc(fullname(p))}</h2><p>${roleLong(p)} · ${p.age} år · ${c ? esc(c.name) : 'Klubløs'}${lo ? (ourLoan ? ' (lejet fra os)' : ` (lejet fra ${esc(clubById(lo.from).name)})`) : ''}${p.trait ? ` · <span title="${esc(TRAITS[p.trait])}">${TRAIT_N[p.trait]}</span>` : ''}</p></div><div class="big ov ${ovrCls(ovr(p))}">${rating}</div></div>
+    <div class="phead"><span class="fc lgf">${face(p, 104)}<span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></span><div><h2>${esc(fullname(p))}</h2><p>${roleLong(p)} · ${p.age} år · ${c ? clink(c) : 'Klubløs'}${lo ? (ourLoan ? ' (lejet fra os)' : ` (lejet fra ${esc(clubById(lo.from).name)})`) : ''}${p.trait ? ` · <span title="${esc(TRAITS[p.trait])}">${TRAIT_N[p.trait]}</span>` : ''}</p></div><div class="big ov ${ovrCls(ovr(p))}">${rating}</div></div>
     ${p.trait ? `<p class="muted small">${esc(TRAIT_N[p.trait])}: ${esc(TRAITS[p.trait])}</p>` : ''}
     ${mine ? storyPanel(p) : ''}
     <div class="pgrid"><div class="attrs">${attr}</div>
@@ -206,6 +209,31 @@ function showPlayer(id, card) {
       ${ours ? '' : `<dt>Spejdet</dt><dd>${bar(f.k, 100)} ${Math.round(f.k)} %</dd>`}
     </dl></div>
     ${historyPanel(p)}<p class="muted">${specialties(p).map(k=>SIGNATURES[k]).join('<br>')}</p><div class="row acts">${acts}</div></div>`);
+  if (!card) document.getElementById('modal').dataset.re = 'p:' + id;
+}
+
+/* ---------- club card: any club, from the league, fixtures, analysis or a player card ---------- */
+function showClub(cid) {
+  const c = clubById(cid); if (!c) return;
+  const mine = cid === S.u.club, t = table(c.div), row = t.find(r => r.id === cid), pos = t.indexOf(row) + 1, st = clubStyle(c);
+  const chip = x => `<span class="schip">${esc(x)}</span>`;
+  const sq = clubPlayers(cid).slice().sort((a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos) || ovr(b) - ovr(a));
+  const lvl = p => { if (mine) return ovr(p); const f = fuzz(p); return f.err === 0 ? ovr(p) : `${f.lo}–${f.hi}`; };
+  const fx = S.fixtures[c.div].flat().filter(f => (f.h === cid || f.a === cid) && f.hg != null).slice(-5).reverse();
+  const res = fx.map(f => { const h = f.h === cid, o = clubById(h ? f.a : f.h), gf = h ? f.hg : f.ag, ga = h ? f.ag : f.hg;
+    return `<li><span>${h ? 'H' : 'U'} · ${clink(o)}</span><b class="${gf > ga ? 'posv' : gf < ga ? 'neg' : ''}">${gf}–${ga}</b></li>`; }).join('');
+  const nx = nextFix(), vsUs = !mine && nx && (nx.h === cid || nx.a === cid);
+  modal(`<div class="clubcard"><div class="phead">${crest(c, 84)}<div><h2>${esc(c.name)}</h2>
+      <p>${c.div}. division${row && row.p ? ` · nr. ${pos} · ${row.pts} point` : ''}${row && row.form.length ? ' · form ' + formTxt(row.form.slice(-5)) : ''}</p>
+      <p class="styles">${chip(c.formation)}${chip(STYLE_N.press[st.press])}${chip(STYLE_N.style[st.style])}${chip(STYLE_N.width[st.width])}</p></div></div>
+    ${vsUs ? `<p class="note">Vores næste modstander${nx.cup ? ' i pokalen' : ''}.</p>` : ''}
+    <div class="pgrid"><div><h4>Trup <small class="muted">${sq.length} spillere${mine ? '' : ' · niveau efter spejdernes viden'}</small></h4>
+      <div class="scroll"><table class="tbl compact"><thead><tr><th>Pos.</th><th>Spiller</th><th class="num">Alder</th><th class="num">Mål</th><th class="num">Niv.</th></tr></thead>
+      <tbody>${sq.map(p => `<tr><td><span class="pos ${p.pos}">${roleOf(p)}</span></td><td>${plink(p, esc(fullname(p)))}</td><td class="num">${p.age}</td><td class="num">${p.gls || ''}</td><td class="num">${lvl(p)}</td></tr>`).join('')}</tbody></table></div></div>
+    <dl class="facts"><dt>Omdømme</dt><dd>${c.rep}</dd><dt>Stadion</dt><dd>${(c.cap || 0).toLocaleString('da-DK')} pladser</dd>
+      ${row && row.p ? `<dt>Mål</dt><dd>${row.gf} for, ${row.ga} imod</dd>` : ''}
+      <dt>Seneste</dt><dd>${res ? `<ul class="kv">${res}</ul>` : 'Ingen kampe endnu.'}</dd></dl></div></div>`);
+  document.getElementById('modal').dataset.re = 'c:' + cid;
 }
 
 /* ---------- loans ---------- */
@@ -658,7 +686,7 @@ const leagueTabs = d => `<div class="seg">${[1, 2].map(x => `<button class="${d 
 function vCup() {
   ensureCup();
   const cu = S.cup, me = S.u.club, run = cupRun();
-  const tie = f => { const w = f.hg != null ? cupWinner(f) : null, nm = id => `<span class="${w === id ? 'w' : w != null ? 'l' : ''}">${esc(clubById(id).name)}<small>${clubById(id).div}. div.</small></span>`;
+  const tie = f => { const w = f.hg != null ? cupWinner(f) : null, nm = id => `<span class="${w === id ? 'w' : w != null ? 'l' : ''}">${clink(clubById(id))}<small>${clubById(id).div}. div.</small></span>`;
     return `<li class="${f.h === me || f.a === me ? 'me' : ''}">${nm(f.h)}<b>${f.hg != null ? f.hg + '–' + f.ag : '–'}${f.pens ? `<small>${f.pens[0]}–${f.pens[1]} str.</small>` : f.et ? '<small>e.f.</small>' : ''}</b>${nm(f.a)}</li>`; };
   const rounds = cu ? cu.rounds.map((r, k) => `<section class="panel"><h3>${esc(cu.names[k])} <small>uge ${cu.weeks[k]}${r.done ? '' : S.week > cu.weeks[k] ? '' : ' · skal spilles'}</small></h3><ul class="fx cupfx">${r.ties.map(tie).join('')}</ul>${k === 0 && cu.byes.length ? `<p class="muted small">Direkte videre til ${esc(cupDef(cu.names[1]))}: ${cu.byes.map(id => esc(clubById(id).short)).join(', ')}</p>` : ''}</section>`).reverse().join('') : '';
   const next = cu ? cu.weeks.map((w, k) => !cu.rounds[k] ? `<li>${esc(cu.names[k])}<b>uge ${w}</b></li>` : '').join('') : '';
@@ -676,11 +704,11 @@ function vLeague() {
   if (d === 'cup') return vCup();
   const t = table(d);
   const half = S.split && S.split[d] ? t.length / 2 : 0;
-  const rows = t.map((r, i) => { const cl = clubById(r.id); const zone = d === 1 ? (i === 0 ? 'champ' : i >= t.length - 2 ? 'rel' : '') : (i < 2 ? 'promo' : ''); const gh = half && (i === 0 || i === half) ? `<tr class="grp"><td colspan="9">${groupName(d, i === 0)}</td></tr>` : ''; return gh + `<tr class="${r.id === c.id ? 'me' : ''} ${zone}"><td class="num">${i + 1}</td><td class="nm">${crest(cl, 18)} ${esc(cl.name)}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td><td class="num">${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td class="num"><b>${r.pts}</b></td><td class="frm">${r.form.slice(-5).map(x => `<i class="${x}">${FORM_N[x]}</i>`).join('')}</td></tr>`; }).join('');
+  const rows = t.map((r, i) => { const cl = clubById(r.id); const zone = d === 1 ? (i === 0 ? 'champ' : i >= t.length - 2 ? 'rel' : '') : (i < 2 ? 'promo' : ''); const gh = half && (i === 0 || i === half) ? `<tr class="grp"><td colspan="9">${groupName(d, i === 0)}</td></tr>` : ''; return gh + `<tr class="${r.id === c.id ? 'me' : ''} ${zone}"><td class="num">${i + 1}</td><td class="nm">${crest(cl, 18)} ${clink(cl)}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td><td class="num">${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td class="num"><b>${r.pts}</b></td><td class="frm">${r.form.slice(-5).map(x => `<i class="${x}">${FORM_N[x]}</i>`).join('')}</td></tr>`; }).join('');
   const wk = clamp(S.week || 1, 1, seasonWeeks());
   const show = [wk - 1, wk].filter(w => w >= 1 && w <= seasonWeeks() && S.fixtures[d][w - 1]);
-  const fx = show.map(w => `<h4>Uge ${w}</h4><ul class="fx">${S.fixtures[d][w - 1].map(f => `<li class="${f.h === c.id || f.a === c.id ? 'me' : ''}"><span>${esc(clubById(f.h).name)}</span><b>${f.hg != null ? f.hg + '–' + f.ag : '–'}</b><span>${esc(clubById(f.a).name)}</span></li>`).join('')}</ul>`).join('');
-  const ts = topScorers(d).map(p => `<li><span>${esc(pname(p))} <small>${esc(clubById(p.club).short)}</small></span><b>${p.gls}</b></li>`).join('');
+  const fx = show.map(w => `<h4>Uge ${w}</h4><ul class="fx">${S.fixtures[d][w - 1].map(f => `<li class="${f.h === c.id || f.a === c.id ? 'me' : ''}"><span>${clink(clubById(f.h))}</span><b>${f.hg != null ? f.hg + '–' + f.ag : '–'}</b><span>${clink(clubById(f.a))}</span></li>`).join('')}</ul>`).join('');
+  const ts = topScorers(d).map(p => `<li><span>${plink(p)} <small>${clink(clubById(p.club), esc(clubById(p.club).short))}</small></span><b>${p.gls}</b></li>`).join('');
   const hist = S.history.slice(-5).reverse().map(h => `<li>Sæson ${h.season}: ${esc(h.champ1)} (1. div.), ${esc(h.champ2)} (2. div.)</li>`).join('');
   return `<div class="vhead"><h2>${d}. division</h2>${leagueTabs(d)}</div>
   <div>${internationalPanel()}</div><div class="cols lg"><div><div class="scroll"><table class="tbl league"><thead><tr><th>#</th><th>Klub</th><th title="Kampe">K</th><th title="Vundne">V</th><th title="Uafgjorte">U</th><th title="Tabte">T</th><th title="Målforskel">MF</th><th>Point</th><th>Form</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -793,7 +821,7 @@ function vPrematch() {
   if (!page) return `<div class="day">
     <header><button class="btn" data-act="nav" data-v="home">‹ Klubben</button><strong>Touchline</strong><span>Uge ${S.week}</span></header>
     <section class="matchup"><strong>${esc(competition)} · ${fx.neutral ? 'Neutral bane' : home ? 'Hjemmebane' : 'Udebane'}</strong>
-      <div class="teams">${crest(first,74)}<b>${esc(first.name)}</b><i>VS</i><b>${esc(second.name)}</b>${crest(second,74)}</div></section>
+      <div class="teams">${crest(first,74)}<b>${clink(first)}</b><i>VS</i><b>${clink(second)}</b>${crest(second,74)}</div></section>
     <div class="duo"><section class="panel"><h2>Dit hold</h2><b>${u.tac.formation} · ${mentality}</b>
       <p>${status ? esc(status) : 'Alle 11 er klar til kamp.'}</p>
       <button class="btn" data-act="dayPage" data-v="team">Se hold og taktik ›</button></section>
@@ -1110,9 +1138,18 @@ function fsExit() {
 function modal(html, locked, cls = '') {
   const m = document.getElementById('modal');
   m.innerHTML = `<div class="mbox ${cls}" role="dialog" aria-modal="true">${locked ? '' : '<button class="x" data-act="close" aria-label="Luk">×</button>'}${html}</div>`;
-  m.hidden = false; m.dataset.locked = locked ? '1' : '';
+  m.hidden = false; m.dataset.locked = locked ? '1' : ''; m.dataset.re = '';
 }
-function closeModal() { const m = document.getElementById('modal'); m.hidden = true; m.innerHTML = ''; }
+function closeModal() { const m = document.getElementById('modal'); m.hidden = true; m.innerHTML = ''; MSTACK = []; }
+/* player and club cards opened from another card (or the match analysis) get a back button to it */
+let MSTACK = [];
+function cardReopen(re) { const [k, id] = re.split(':'); if (k === 'an') showAnalysis(ANR); else if (k === 'p') showPlayer(+id); else if (k === 'c') showClub(+id); }
+function cardBack() { if (!MSTACK.length) return; const b = document.querySelector('#modal .mbox'); if (b && !b.querySelector('.mback')) b.insertAdjacentHTML('afterbegin', '<button class="btn sm mback" data-act="mback">‹ Tilbage</button>'); }
+function openCard(fn) {
+  const m = document.getElementById('modal'), from = !m.hidden && m.dataset.re;
+  const stack = from ? [...MSTACK, from] : [];
+  fn(); MSTACK = stack; cardBack();
+}
 function toast(t) { const e = document.getElementById('toast'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
 
 /* ---------- actions ---------- */
@@ -1174,7 +1211,9 @@ const ACT = {
     else if (p) p.morale = clamp(p.morale - (p.trait === 'Ambitious' ? 12 : 3), 0, 100);
     save(); renderHub();
   },
-  player: d => showPlayer(+d.id),
+  player: d => openCard(() => showPlayer(+d.id)),
+  club: d => openCard(() => showClub(+d.id)),
+  mback: () => { const st = MSTACK.slice(0, -1), re = MSTACK[MSTACK.length - 1]; if (!re) return; cardReopen(re); MSTACK = st; cardBack(); },
   close: () => { const m = document.getElementById('modal'); if (m.dataset.locked) return; closeModal(); },
   sqsort: d => { SQSORT = d.k; renderView(); },
   renew: d => renewDialog(+d.id), submitrenew: d => submitRenew(+d.id),

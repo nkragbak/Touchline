@@ -112,7 +112,7 @@ function clubStandings(c) {
   const from = clamp(rank-2,0,Math.max(0,rows.length-5));
   const list = rows.slice(from,from+5).map((r,i)=>{
     const team = clubById(r.id), gd = r.gf-r.ga;
-    return `<div class="standing ${r.id===c.id?'mine':''}"><span>${from+i+1}</span>${crest(team,22)}<b>${esc(team.name)}</b><span>${r.p}</span><span>${gd>0?'+':''}${gd}</span><b>${r.pts}</b></div>`;
+    return `<div class="standing ${r.id===c.id?'mine':''}"><span>${from+i+1}</span>${crest(team,22)}<b>${clink(team)}</b><span>${r.p}</span><span>${gd>0?'+':''}${gd}</span><b>${r.pts}</b></div>`;
   }).join('');
   return `<section class="panel standings"><h3>${from?'Stillingen':'Top 5'} <small>${c.div}. division</small></h3>
     <div class="standing key"><span></span><span></span>Klub<span title="Kampe">K</span><span title="Målforskel">+/−</span>Pt</div>${list}</section>`;
@@ -127,7 +127,7 @@ function clubForm(c) {
     const home=f.h===c.id, rival=clubById(home?f.a:f.h);
     const [gf,ga]=home?[f.hg,f.ag]:[f.ag,f.hg];
     if (!upcoming) { if (gf>ga) wins++; else if (gf===ga) draws++; }
-    return `<div title="${esc(rival.name)}">${crest(rival,30)}<small>${esc(rival.short)}</small>
+    return `<div title="${esc(rival.name)}"><button class="clk" data-act="club" data-id="${rival.id}" aria-label="${esc(rival.name)}">${crest(rival,30)}</button><small>${esc(rival.short)}</small>
       <b class="${upcoming?'':gf>ga?'win':gf<ga?'loss':'draw'}">${upcoming?home?'Hjemme':'Ude':gf+'–'+ga}</b></div>`;
   }).join('');
   return `<section class="panel"><h3>${upcoming?'Kampprogram':'Holdets form'} <small>${upcoming?'De første ligakampe':'Seneste ligakampe'}</small></h3>

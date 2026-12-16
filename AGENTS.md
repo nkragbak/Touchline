@@ -110,6 +110,13 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · Klikbare klubber og spillere, nyt klubkort
+- Brugerens ønske: man skal kunne klikke på andre klubber og spillere, fx på Liga-siden, eller når kampens spiller er fra modstanderen.
+- Nyt klubkort `showClub(cid)` i ui.js: division, placering, point og form, formation og spillestil, trup med niveau efter spejdernes viden (`fuzz`), omdømme, stadion og seneste fem resultater. Kortet siger til, hvis klubben er næste modstander.
+- Klikbare navne laves med `clink(club, tekst?)` og `plink(player, tekst?)` i ui.js. De giver `<button class="clk">` med `data-act="club"`/`"player"`. (`playerLink` i recruitment.js er en anden, ældre knap, så navnene må ikke genbruges.)
+- Klikbare steder: Liga-tabel, kampprogram, topscorere og pokalopgør; kampdagens holdnavne og "Farligste mand"; Klub-sidens stilling og formstribe; klubnavnet på spillerkortet; analysens resultatlinje, spillerlisterne for begge hold og linjen "Kampens spiller" for modstanderen. Kamprapporten gemmer nu `cid: {u, o}`. Ældre rapporter uden det viser almindelig tekst.
+- Tilbage-knap: når et kort åbnes fra et andet kort eller fra analysen, husker `MSTACK` det forrige (`#modal[data-re]` = `an`, `p:id` eller `c:id`), og "‹ Tilbage" (`ACT.mback`) åbner det igen. `closeModal` tømmer stakken. Spillerkort i kampen (`showPlayer(id, card)`) bliver ikke husket.
+
 ### 2026-12-16 · Claude · Arbejdsgang: artefaktet til iteration, gemte karrierer må gå i stykker
 - Brugeren afprøver og melder fejl via Claude-artefaktet i browseren. EXE og APK bygges kun efter ønske. Gamle gemte karrierer må gå i stykker under udviklingen. Se Principper punkt 6 og Arbejdsgang.
 - Artefaktet opdateret til 817c649 (design 0.2.0–0.2.2, uden defensive valg og 2D-knap). Artefaktversion 1797425375-f7a4. Siden starter i artefaktets viser uden fejl ud over manglende WebGL i testviseren.

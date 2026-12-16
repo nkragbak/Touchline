@@ -42,6 +42,7 @@ function matchReport() {
     sl: sl.map(x => ({ s: x.s, m: x.m, n: name(x.p), xg: x.xg, d: x.d, off: x.off, h: x.h, out: x.out })),
     ev: M.ev.map(e => ({ s: e.s, m: e.min, n: name(e.p), a: e.ast ? name(e.ast) : null })),
     pl: { u: players('u'), o: players('o') },
+    cid: { u: c.id, o: o.id },
     plan: M.plan ? { k: M.plan.k, mark: M.plan.mark != null ? name(M.plan.mark) : null } : null,
     mu: Object.entries(M.muMin || {}).map(([k, m]) => ({ s: k[0], n: M.muInfo[k].n, e: M.muInfo[k].e, m })).sort((a, b) => b.m - a.m)
   };
@@ -106,7 +107,8 @@ let ANR = null;
 function analysisHTML(R) {
   const c = R.col, nm = R.name, H_ = R.home ? 'u' : 'o', A_ = R.home ? 'o' : 'u';
   const sw = s => `<i class="sw" style="background:${c[s]}"></i>`;
-  const score = `${esc(R.full[H_])} ${R.g[H_]}–${R.g[A_]} ${esc(R.full[A_])}`;
+  const tn = s => R.cid ? clink(clubById(R.cid[s]), esc(R.full[s])) : esc(R.full[s]);
+  const score = `${tn(H_)} ${R.g[H_]}–${R.g[A_]} ${tn(A_)}`;
   const res = R.pens ? (R.pens.u > R.pens.o ? 'Vundet efter straffespark' : 'Tabt efter straffespark') : R.g.u > R.g.o ? 'Sejr' : R.g.u === R.g.o ? 'Uafgjort' : 'Nederlag';
   // xG race: cumulative expected goals, minute by minute
   const W = 560, Hh = 190, pl = 30, pb = 22, pt = 10, len = R.len;
@@ -157,10 +159,10 @@ function analysisHTML(R) {
   // ratings
   const all = [...R.pl.u, ...R.pl.o], motm = all.slice().sort((a, b) => b.r - a.r)[0];
   const rcls = r => (r >= 7.5 ? 'hi' : r >= 6.5 ? 'ok' : r >= 5.8 ? 'mid' : 'lo');
-  const rrow = p => `<li class="${p === motm ? 'motm' : ''}"><span class="pos ${p.pos}">${POS_N[p.pos]}</span><b>${esc(p.n)}${p === motm ? ' <em title="Kampens spiller">★</em>' : ''}</b><span class="why">${p.why.map(w => `<i class="${w.k}">${esc(w.t)}</i>`).join('')}</span><span class="rt ${rcls(p.r)}">${dec(p.r)}</span></li>`;
+  const rrow = p => `<li class="${p === motm ? 'motm' : ''}"><span class="pos ${p.pos}">${POS_N[p.pos]}</span><b>${plink(P(p.id), esc(p.n))}${p === motm ? ' <em title="Kampens spiller">★</em>' : ''}</b><span class="why">${p.why.map(w => `<i class="${w.k}">${esc(w.t)}</i>`).join('')}</span><span class="rt ${rcls(p.r)}">${dec(p.r)}</span></li>`;
   const theirBest = R.pl.o.slice().sort((a, b) => b.r - a.r)[0];
   const rat = `<section class="dcard"><h4>Vores karakterer <small>${theirBest ? `deres bedste: ${esc(theirBest.n)} ${dec(theirBest.r)}` : ''}</small></h4><ul class="anrat">${R.pl.u.map(rrow).join('')}</ul>
-    ${motm && R.pl.o.includes(motm) ? `<p class="dsub">Kampens spiller: ${esc(motm.n)} (${esc(nm.o)}), ${dec(motm.r)}</p>` : ''}</section>`;
+    ${motm && R.pl.o.includes(motm) ? `<p class="dsub">Kampens spiller: ${plink(P(motm.id), esc(motm.n))} (${R.cid ? clink(clubById(R.cid.o), esc(nm.o)) : esc(nm.o)}), ${dec(motm.r)}</p>` : ''}</section>`;
   const tips = `<section class="dcard antips"><h4>Assistentens vurdering</h4><ul>${R.tips.map(t => `<li class="${t.tone}"><i aria-hidden="true">${t.tone === 'g' ? '▲' : t.tone === 'b' ? '▼' : '•'}</i><span>${esc(t.t)}</span></li>`).join('') || '<li class="n"><i>•</i><span>Intet skilte sig ud. En helt almindelig eftermiddag.</span></li>'}</ul></section>`;
   const mus = R.mu ? `<section class="dcard anmu"><h4>Taktiske fordele <small>minutter i kraft</small></h4>${R.mu.length ? `<ul>${R.mu.map(x => `<li class="${x.s === 'u' ? 'g' : 'b'}"><i aria-hidden="true">${x.s === 'u' ? '▲' : '▼'}</i><span><b>${esc(x.n)}</b> for ${esc(nm[x.s])} · ${esc(x.e)}</span><em>${x.m} min.</em></li>`).join('')}</ul>` : '<p class="dsub">Ingen af holdene havde en taktisk fordel i kampen.</p>'}</section>` : '';
   const goals = R.ev.length ? `<p class="angoals">${R.ev.map(e => `${sw(e.s)}${esc(e.n)} ${e.m}′${e.a ? ` <small>(${esc(e.a)})</small>` : ''}`).join(' · ')}</p>` : '';
@@ -170,7 +172,7 @@ function analysisHTML(R) {
 function showAnalysis(R) {
   if (!R) return;
   ANR = R;
-  modal(analysisHTML(R), false, 'an');
+  modal(analysisHTML(R), false, 'an'); document.getElementById('modal').dataset.re = 'an';
   const box = document.querySelector('#modal .mbox'), tip = box.querySelector('.antip');
   const show = (txt, e) => { tip.hidden = false; tip.textContent = txt; const b = box.getBoundingClientRect(); let x = e.clientX - b.left + box.scrollLeft + 14, y = e.clientY - b.top + box.scrollTop + 14; if (x + 220 > box.clientWidth) x -= 240; tip.style.left = x + 'px'; tip.style.top = y + 'px'; };
   box.addEventListener('pointermove', e => {

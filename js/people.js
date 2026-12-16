@@ -112,7 +112,7 @@ function opponentPanel(fx, o) {
   const opts = Object.entries(PLANS).map(([key, v]) => `<button class="plan ${k === key ? 'on' : ''}" data-act="plan" data-k="${key}" aria-pressed="${k === key}"><b>${key === 'mark' && dm ? `Mandsopdæk ${esc(pname(dm))}` : esc(v.n)}${key === adv ? ' <em>Assistentens valg</em>' : ''}</b><small>${esc(v.d)}</small></button>`).join('');
   return `<section class="panel oprep"><h3>Rapport om modstanderen</h3>
     <p class="styles">${chip(o.formation)}${chip(STYLE_N.press[os.press])}${chip(STYLE_N.style[os.style])}${chip(STYLE_N.width[os.width])}</p>
-    ${dm ? `<p class="dman"><span class="fc">${face(dm, 40)}</span><span><b>Farligste mand: ${esc(fullname(dm))}</b><small>${roleOf(dm)} · ${dm.gls} mål i sæsonen · fart ${dm.a.pac}, afslutning ${dm.a.sho}, dribling ${dm.a.dri}</small></span></p>` : ''}
+    ${dm ? `<p class="dman"><span class="fc">${face(dm, 40)}</span><span><b>Farligste mand: ${plink(dm, esc(fullname(dm)))}</b><small>${roleOf(dm)} · ${dm.gls} mål i sæsonen · fart ${dm.a.pac}, afslutning ${dm.a.sho}, dribling ${dm.a.dri}</small></span></p>` : ''}
     <h4>Kampplan</h4><div class="plans">${opts}</div></section>`;
 }
 

@@ -198,6 +198,12 @@ button{cursor:pointer}
 .facts dt{color:var(--mut)}.facts dd{margin:0;font-weight:600}
 .acts{gap:8px}
 .lnk{border:0;background:none;color:var(--g2);text-decoration:underline;padding:0}
+.clk{border:0;background:none;color:inherit;font:inherit;padding:0;margin:0;cursor:pointer;text-align:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 30%,transparent);text-underline-offset:3px}
+.clk:hover{text-decoration-color:currentColor}.teams .clk,button.clk:has(svg),button.clk:has(img){text-decoration:none}
+.mback{margin:0 0 10px}.clubcard .phead{display:flex;gap:16px;align-items:center;margin-bottom:10px}.clubcard .phead p{margin:2px 0}
+.clubcard .facts{align-content:start}.clubcard .styles{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.clubcard .pgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}.clubcard .scroll{max-height:52vh;overflow:auto}
+@media (max-width:760px),(orientation:landscape) and (max-height:560px){.clubcard .pgrid{grid-template-columns:1fr}.clubcard .scroll{max-height:none}}
 
 /* tactics */
 .tac{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
