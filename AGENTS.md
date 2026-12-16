@@ -110,6 +110,20 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · Pauseskærmen på én skærm
+- Brugerens ønske: halvlegsskærmen skal fylde én skærm uden scroll.
+- `renderPanel` (gælder pause, forlænget spilletid, taktik under kampen og tvungen udskiftning) bruger nu `.pbox.live`:
+  - Øverst står overskriften, og knappen "Start 2. halvleg" ligger til højre.
+  - Peptalken er én række med fire knapper.
+  - Derunder er der tre kolonner: På banen, Bænk og Taktik. Taktikkolonnen har mentalitet øverst, derefter pres, afleveringer og bredde i et gitter og til sidst kortet med taktiske fordele.
+  - Spillerrækkerne fylder 11 lige store pladser. Bænken bruger samme rækkehøjde.
+- Skærmhøjde ≤ 820 px: rækkerne er 34 px.
+- Skærmhøjde ≤ 560 px (mobil i landskab):
+  - Alt er strammet op.
+  - Resultattavlen (`.sbar`) skjules, mens panelet er åbent, fordi scoren står i overskriften.
+  - Kortet med taktiske fordele erstattes af `muBrief()`, én linje med fordele og effekter.
+- Kontrolleret uden scroll ved 1920×1080, 1400×900, 1366×768 og 844×390. Slutskærmen (`ft`) er uændret.
+
 ### 2026-12-16 · Claude · Kraftpil i stedet for destinationspil, præcis sigtning på medspillere
 - Brugerens ønske: pilen bliver unødigt lang, før den bliver grøn. Trækket skal vise kraft, ikke hvor bolden ender. Peger man på en medspiller, skal pilen ende præcis ved hans fødder.
 - `kickArrow`: under trækket peger pilen i boldens retning, og længden viser kraften (2,5 m blødt, 10 m ved fuld kraft). Den går ikke længere helt ud til destinationen. En aflevering til en medspiller markeres med en ring om hans fødder (`mateRing`). Den bøjede banepil efter trykket på bolden er uændret.

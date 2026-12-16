@@ -979,14 +979,22 @@ function renderPanel() {
   const bn = M.bench.u.map(id => `<button class="rrow ${subOK ? '' : 'na'}" data-act="min" data-id="${id}"><span class="pos ${P(id).pos}">${POS_N[P(id).pos]}</span><b>${esc(pname(P(id)))}</b><i>${Math.round(ovr(P(id)))}</i></button>`).join('');
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${M.tac.u[k] === v ? 'on' : ''}" data-act="mtac" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const talk = M.phase === 'ht' && !M.talk ? `<div class="talk"><h3><span class="mgrav sm">${mgrFace(34)}</span>Peptalk <small>Assistenten foreslår: ${{ praise: 'ros', encourage: 'opmuntring', demand: 'kræv mere', hairdryer: 'hårtørreren' }[M.adv || (M.adv = talkAdvice())]}</small></h3><div class="opts four">${[['praise', 'Ros dem'], ['encourage', 'Opmuntr'], ['demand', 'Kræv mere'], ['hairdryer', 'Hårtørreren']].map(([k, l]) => `<button class="opt" data-act="talk" data-k="${k}"><b>${l}</b></button>`).join('')}</div></div>` : '';
-  e.innerHTML = `<div class="pbox"><h2>${M.phase === 'ht' ? 'Pause' : M.phase === 'et' ? 'Forlænget spilletid' : M.forceSub ? 'Skade: foretag en udskiftning' : 'Hold og taktik'} <small>${esc(scoreText())} · udskiftninger brugt ${M.subs.u}/5</small></h2>${talk}
-    ${subPanel()}<div class="cols subs"><div><h3>På banen</h3><div class="reslist">${onp}</div></div><div><h3>Bænk <small>${subOK ? (matchMedia('(pointer:coarse)').matches ? 'hold fingeren på en spiller, og træk ham over på den, der skal ud' : 'træk en spiller over på den, der skal ud') : 'ingen udskiftninger tilbage'}</small></h3><div class="reslist">${bn || '<p class="muted">Ingen udskiftere tilbage.</p>'}</div></div></div>
-    <h4>Mentalitet</h4>${seg('mentality', [[-2, 'Bussen'], [-1, 'Forsigtig'], [0, 'Balance'], [1, 'Offensiv'], [2, 'Alt frem']])}
-    <h4>Pres</h4>${seg('press', [[0, 'Lavt'], [1, 'Mellem'], [2, 'Højt pres']])}
-    <h4>Afleveringer</h4>${seg('style', [[0, 'Korte'], [1, 'Blandede'], [2, 'Direkte']])}
-    <h4>Bredde</h4>${seg('width', [[0, 'Smal'], [1, 'Normal'], [2, 'Bred']])}
-    ${muCard(muSide('u'), muSide('o'), { note: M.phase === 'ht' ? '' : `${esc(oppClub().name)} kan ændre deres spil i pausen.` })}
-    <div class="row end"><button class="btn go big" data-act="resume" ${M.forceSub ? 'disabled' : ''}>${M.phase === 'ht' ? 'Start 2. halvleg' : M.phase === 'et' ? 'Start forlænget spilletid' : 'Tilbage til kampen'}</button></div></div>`;
+  const title = M.phase === 'ht' ? 'Pause' : M.phase === 'et' ? 'Forlænget spilletid' : M.forceSub ? 'Skade: foretag en udskiftning' : 'Hold og taktik';
+  const go = `<button class="btn go big" data-act="resume" ${M.forceSub ? 'disabled' : ''}>${M.phase === 'ht' ? 'Start 2. halvleg' : M.phase === 'et' ? 'Start forlænget spilletid' : 'Tilbage til kampen'}</button>`;
+  // one screen, no page scroll: heading and the way back on top, then players, bench and tactics side by side
+  e.innerHTML = `<div class="pbox live"><div class="phd"><h2>${title} <small>${esc(scoreText())} · udskiftninger brugt ${M.subs.u}/5</small></h2>${go}</div>${talk}${subPanel()}
+    <div class="pcols"><div class="pcol"><h3>På banen</h3><div class="reslist">${onp}</div></div>
+    <div class="pcol"><h3>Bænk <small>${subOK ? (matchMedia('(pointer:coarse)').matches ? 'hold og træk ind over den, der skal ud' : 'træk ind over den, der skal ud') : 'ingen udskiftninger tilbage'}</small></h3><div class="reslist">${bn}</div></div>
+    <div class="pcol ptac"><div class="tgrid"><div><h4>Mentalitet</h4>${seg('mentality', [[-2, 'Bussen'], [-1, 'Forsigtig'], [0, 'Balance'], [1, 'Offensiv'], [2, 'Alt frem']])}</div>
+      <div><h4>Pres</h4>${seg('press', [[0, 'Lavt'], [1, 'Mellem'], [2, 'Højt pres']])}</div>
+      <div><h4>Afleveringer</h4>${seg('style', [[0, 'Korte'], [1, 'Blandede'], [2, 'Direkte']])}</div>
+      <div><h4>Bredde</h4>${seg('width', [[0, 'Smal'], [1, 'Normal'], [2, 'Bred']])}</div></div>
+    ${muCard(muSide('u'), muSide('o'), { note: M.phase === 'ht' ? '' : `${esc(oppClub().name)} kan ændre deres spil i pausen.` })}${muBrief()}</div></div></div>`;
+}
+/* the tactical advantages in one line of labels, for short screens where the full card does not fit */
+function muBrief() {
+  const list = matchups(muSide('u'), muSide('o'));
+  return `<div class="mubrief"><h4>Taktiske fordele</h4>${list.length ? list.map(x => `<span class="${x.s === 'u' ? 'good' : 'bad'}">${esc(x.n)} <b>${esc(muEffect(x, true))}</b></span>`).join('') : '<span>Ingen</span>'}</div>`;
 }
 /* during the match a tap shows the player, with how he is doing today instead of the club's actions */
 function mShowPlayer(id) {
