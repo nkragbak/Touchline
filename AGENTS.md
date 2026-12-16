@@ -110,6 +110,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · Luk-knap på startskærmen
+- `ui.js`: `.quitx` (✕) på startskærmen; Escape uden åben modal åbner samme dialog (ACT `quitgame`) med en påmindelse om at gemme. `quitnow` flusher Cloud (højst 3 s) og kalder `window.touchlineQuit` (EXE); i browseren forsøges `window.close()`, ellers en besked om at lukke fanen.
+- `native/windows/main.go`: binder `touchlineQuit` → `w.Terminate()` via Dispatch.
+
 ### 2026-12-16 · Claude · Hjælpetekster gennemgået
 - `rules.js`: trækket beskrives som kraftpil (farver, kort træk = fuld kraft, ring om medspillerens fødder), den buede flugtbane, grøn dribling. 2D-knappen er fjernet fra teksten (findes ikke længere). Nyt afsnit "Under kampen" (hastighed, Hold og taktik med formation/energi, Assistenten overtager, Deres mål, Lyd). Kampanalyse: fem seneste kampe (`u.reps` holder 5). Højde vælges på bolden, ikke med trækket. Klikbare klubber/spillere og managerens udseende nævnt.
 - `ui.js`: kamp-hjælpen og taktikboksen opdateret (fortrolighed gemmes pr. formation).

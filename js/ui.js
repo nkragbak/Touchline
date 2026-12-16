@@ -57,7 +57,7 @@ function renderStart() {
     const o = objectiveFor(c), st = Math.round(teamStrength(c.id));
     return `<button class="ccard ${c.id === pickClub ? 'on' : ''}" data-act="pickclub" data-id="${c.id}">${crest(c, 30)}<span><b>${esc(c.name)}</b><small>Trup ${st} · ${money(c.balance)} · mål: ${esc(objectiveText(o))}</small></span></button>`;
   };
-  app().innerHTML = `<div class="start"><div class="startbody">
+  app().innerHTML = `<div class="start"><button class="quitx" data-act="quitgame" title="Luk spillet (Esc)" aria-label="Luk spillet">✕</button><div class="startbody">
     <div class="hero">
       <div class="kicker">Fodboldmanager</div><h1>Touchline</h1>
       ${slotsPanel()}
@@ -1202,6 +1202,18 @@ const ACT = {
   loadgame: () => { S = loadSave(); VIEW = 'home'; renderHub(); },
   loadslot: d => { const s = loadSave(+d.v); if (!s || !s.u) return toast('Den gemte karriere kunne ikke læses.'); useSlot(+d.v); S = s; VIEW = 'home'; HSEL = null; PICK = null; renderHub(); },
   newslot: d => { NEWSLOT = +d.v; renderStart(); document.querySelector('.setup')?.scrollIntoView({ behavior: 'smooth' }); },
+  /* the X on the start screen (or Escape): a reminder about saving, then the game closes. The Windows app closes its
+     window; a browser tab usually cannot be closed by the page, so it says so instead. */
+  quitgame: () => modal(`<h2>Luk Touchline?</h2>
+    <p>Husk at gemme. Dine karrierer gemmes automatisk på denne enhed${typeof Cloud !== 'undefined' && Cloud.ok ? ' og på din Claude-konto' : ''}, så du kan fortsætte, hvor du slap.</p>
+    <p class="muted small">${storageOK() ? 'Har du en lang karriere, så tag en sikkerhedskopi en gang imellem: tryk ••• ved karrieren og vælg Sikkerhedskopi.' : '<b>Spillet kan ikke gemme på denne enhed.</b> Tag en sikkerhedskopi (•••) før du lukker, ellers går karrieren tabt.'}</p>
+    <div class="row"><button class="btn danger" data-act="quitnow">Luk spillet</button><button class="btn go" data-act="close">Bliv</button></div>`),
+  quitnow: async () => {
+    if (typeof Cloud !== 'undefined' && Cloud.ok) { Cloud.flush(); await Promise.race([Cloud.chain, new Promise(r => setTimeout(r, 3000))]); }
+    if (window.touchlineQuit) return window.touchlineQuit();
+    window.close();
+    setTimeout(() => { if (!window.closed) modal(`<h2>Klar til at lukke</h2><p>Alt er gemt. Browseren lader ikke siden lukke sig selv, så luk fanen eller vinduet som normalt.</p><button class="btn" data-act="close">OK</button>`); }, 300);
+  },
   slotmenu: d => {
     const n=+d.v, m=slotMeta(n);
     if (m) modal(`<h2>${esc(m.club)} <small>Plads ${n}</small></h2><div class="row"><button class="btn" data-act="exportslot" data-v="${n}">Sikkerhedskopi</button><button class="btn danger" data-act="delslot" data-v="${n}">Slet karrieren</button></div>`);
@@ -1367,7 +1379,7 @@ document.addEventListener('change', e => {
   else if (t.dataset.act === 'tf' && t.tagName === 'SELECT') { TF[t.dataset.k] = t.dataset.k === 'pos' ? t.value : +t.value; TF.n = TF_STEP; renderView(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'tf-q') { TF.q = e.target.value; TF.n = TF_STEP; clearTimeout(ACT._q); ACT._q = setTimeout(() => { renderView(); const i = $('#tf-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('modal').hidden) ACT.close(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!document.getElementById('modal').hidden) ACT.close(); else if (document.querySelector('.start .quitx')) { e.preventDefault(); ACT.quitgame(); } });
 
 function start(data) {
   if (data && data.clubs && data.u) S = data;

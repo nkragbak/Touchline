@@ -47,6 +47,7 @@ func main() {
 	fs := &fullscreen{}
 	hwnd := uintptr(w.Window())
 	fs.set(hwnd, true)
+	w.Bind("touchlineQuit", func() { w.Dispatch(func() { w.Terminate() }) })
 	w.Bind("touchlineFullscreen", func() { w.Dispatch(func() { fs.set(hwnd, !fs.on) }) })
 	w.Init(`addEventListener('keydown', e => { if (e.key === 'F11') { e.preventDefault(); window.touchlineFullscreen && window.touchlineFullscreen(); } }, true);`)
 	u := url.URL{Scheme: "file", Path: "/" + filepath.ToSlash(page)}
