@@ -117,7 +117,7 @@ function offers() {
 }
 function managerPanel() {
   const m=manager(),u=U(),r=myClub().records||{},f=Object.keys(m.styles).sort((a,b)=>m.styles[b]-m.styles[a])[0];
-  modal(`<h2>${u.sacked?'Du er blevet fyret':esc(u.name)}</h2>
+  modal(`<div class="mgrhead"><button class="mgrav big" data-act="lookEdit" title="Ret udseende">${mgrFace(96)}</button><div><h2>${u.sacked?'Du er blevet fyret':esc(u.name)}</h2><button class="btn sm" data-act="lookEdit">Ret udseende</button></div></div>
   <p>${m.clubs.map(id=>esc(clubById(id).name)).join(' → ')}</p>
   <p>Omdømme ${m.rep}/99 · ${m.games} kampe · ${Math.round(100*m.wins/(m.games||1))} % sejre · ${f||u.tac.formation}</p>
   <p>${m.up} oprykninger · ${m.down} nedrykninger · ${m.kids} talenter · største handel ${money(m.fees)}</p>
@@ -134,10 +134,35 @@ function changeClub(id) {
   S.inbox=[]; LOANC.clear();
   for(const k in talks)delete talks[k];
   startCareer(id,old.name,true);
-  Object.assign(U(),{diff:old.diff,duties:old.duties,auto:old.auto});
+  Object.assign(U(),{diff:old.diff,duties:old.duties,auto:old.auto,look:old.look});
   HSEL=null; PICK=null; VIEW='home';closeModal();save();renderHub();
 }
+/* the look editor: on the start screen and from the manager card. Every change shows at once. */
+function lookEditor() {
+  const L=myLook(), opt=(k,v,inner,lbl)=>`<button class="lopt ${L[k]===v?'on':''}" data-act="lookSet" data-k="${k}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${L[k]===v}" title="${esc(lbl)}">${inner}</button>`;
+  const mini=(k,v)=>mgrFace(46,{...L,[k]:v}), sw=c=>`<i class="lsw" style="background:${c}"></i>`;
+  const rows=[
+    ['Ansigt',FACES.map((_,i)=>opt('face',i,mini('face',i),'Ansigt '+(i+1)))],
+    ['Hudfarve',SKINS.map((c,i)=>opt('skin',c,sw(c),'Hudfarve '+(i+1)))],
+    ['Frisure',HAIRS.map((_,i)=>opt('hair',i,mini('hair',i),['Kort','Sideskilning','Fej','Helt kort','Fade','Skaldet'][i]))],
+    ['Hårfarve',LOOK_HAIRC.map(c=>opt('hc',c,sw(c),'Hårfarve'))],
+    ['Skæg',BEARDS.map((_,i)=>opt('beard',i,mini('beard',i),['Glatbarberet','Skægstubbe','Kort skæg','Overskæg'][i]))],
+    ['Briller',[false,true].map(v=>opt('glasses',v,mini('glasses',v),v?'Briller':'Uden briller'))],
+    ['Tøj',Object.entries(LOOK_KITS).map(([k,[l]])=>opt('kit',k,mini('kit',k),l))]
+  ];
+  modal(`<div class="lookedit"><div class="lprev">${mgrFace(150)}<div class="row"><button class="btn sm" data-act="lookRandom">Tilfældig</button><button class="btn go" data-act="lookDone">Færdig</button></div></div>
+    <div class="lrows"><h2>Din manager</h2>${rows.map(([t,o])=>`<div class="lrow"><span>${t}</span><div>${o.join('')}</div></div>`).join('')}</div></div>`, false, 'look');
+}
+function lookChanged() {
+  const box=document.querySelector('#modal .mbox'), top=box?box.scrollTop:0;
+  if (S && S.u) { save(); renderHub(); } else { const f=document.getElementById('startFace'); if (f) f.innerHTML=mgrFace(64); }
+  lookEditor(); const nb=document.querySelector('#modal .mbox'); if (nb) nb.scrollTop=top;
+}
 Object.assign(ACT,{
+  lookEdit:lookEditor,
+  lookSet:d=>{ myLook()[d.k]=JSON.parse(d.v); lookChanged(); },
+  lookRandom:()=>{ const kit=myLook().kit, L=lookFor(String(Math.random())); L.kit=kit; if (S && S.u) S.u.look=L; else START_LOOK=L; lookChanged(); },
+  lookDone:()=>{ if (S && S.u) managerPanel(); else closeModal(); },
   manager:managerPanel,
   job:d=>modal(`<h2>Tag jobbet i ${esc(clubById(+d.id).name)}?</h2><p>Du forlader din klub med det samme. Du beholder managerhistorikken. Stab, indbakke, kort og opgaver hører til klubben og nulstilles ved skift.</p><div class="row"><button class="btn go" data-act="acceptJob" data-id="${+d.id}">Tag jobbet</button><button class="btn" data-act="manager">Tilbage</button></div>`,true),
   acceptJob:d=>changeClub(+d.id)

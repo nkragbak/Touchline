@@ -110,6 +110,23 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · Manager-avatar
+- Brugerens ønske: en lille tilpasning, hvor man laver en grafisk udgave af sig selv som manager, som vises relevante steder.
+- face.js:
+  - `faceSVG` tager nu `who.look` i stedet for et id-genom.
+  - Kun for managere: frisure 5 (skaldet) og skæg 3 (overskæg). Spillere vælger stadig kun mellem de første fem frisurer og tre skæg, fordi `faceOf` bruger `n(5)` og 0–2.
+  - `LOOK_KITS` giver tøjet: mørkt jakkesæt, gråt jakkesæt, sort trøje eller klubtrøje.
+  - `lookFor(name)` giver et standardudseende ud fra navnet.
+  - `myLook()` returnerer karrierens `S.u.look`. På startskærmen returnerer den `START_LOOK`, som `startCareer` overtager.
+  - `mgrFace(size, look?)` tegner ansigtet.
+- career.js: redigeringsvinduet `lookEditor` (ACT `lookEdit`, `lookSet`, `lookRandom` og `lookDone`) med ansigt, hudfarve, frisure, hårfarve (inkl. to grå), skæg, briller og tøj. Hver ændring vises med det samme og gemmes med det samme i en karriere. `changeClub` tager `look` med.
+- Avataren vises:
+  - ved navnefeltet på startskærmen (tryk for at redigere)
+  - i topbaren ved klubmærket (tryk åbner managerkortet)
+  - stort på managerkortet med knappen "Ret udseende"
+  - ved peptalken i pausen
+- Gamle karrierer uden `look` får et standardudseende ud fra managerens navn.
+
 ### 2026-12-16 · Claude · Dribling som hold, bøjet pil ved spark
 - Brugerens ønske: driblingen var for omstændelig og skal ligne NSM. Spilleren løber modsat trækket, og resten af styringen bliver som før.
 - Ny dribling (hl.js `slingTick`, `dribDir`, `dribStart`, `dribSteer`):

@@ -63,7 +63,7 @@ function renderStart() {
       ${slotsPanel()}
     </div>
     <div class="setup"><h2 class="kicker">Ny karriere</h2>
-      <div class="row2"><label class="fld"><span>Managerens navn</span><input id="mgr" maxlength="28" value="${esc(manager ?? NAT().mgr)}" autocomplete="off"></label>
+      <div class="row2 mgrrow"><button class="mgrav start" id="startFace" data-act="lookEdit" title="Vælg dit udseende" aria-label="Vælg dit udseende">${mgrFace(64)}</button><label class="fld"><span>Managerens navn</span><input id="mgr" maxlength="28" value="${esc(manager ?? NAT().mgr)}" autocomplete="off"></label>
       <label class="fld"><span>Liga</span><select id="nation">${Object.entries(NATIONS).map(([k, n]) => `<option value="${k}" ${k === S.nation ? 'selected' : ''}>${n.name}</option>`).join('')}</select></label></div>
       <div class="fld diffrow"><span>Sværhedsgrad <small class="muted">${esc(DIFF[START_DIFF].d)}</small></span>${diffPicker('sdiff', START_DIFF)}</div>
       <h2>Vælg din klub</h2>
@@ -92,7 +92,7 @@ function renderHub() {
   const unread = S.inbox.filter(m => !m.read).length;
   app().innerHTML = `<div class="hub">
     <header class="top"><strong class="wordmark">Touchline</strong>
-      <div class="who">${crest(c, 38)}<div><b>${esc(c.name)}</b><small>${esc(u.name)} · ${c.div}. division · ${S.week > 1 ? 'nr. ' + posOf(c.id) : 'opstart'}</small></div></div>
+      <div class="who">${crest(c, 38)}<button class="mgrav" data-act="manager" title="${esc(u.name)}" aria-label="Manager: ${esc(u.name)}">${mgrFace(38)}</button><div><b>${esc(c.name)}</b><small>${esc(u.name)} · ${c.div}. division · ${S.week > 1 ? 'nr. ' + posOf(c.id) : 'opstart'}</small></div></div>
       <div class="when"><b>Sæson ${S.season} · ${S.week === 0 ? 'Opstart' : 'Uge ' + S.week + ' af ' + seasonWeeks()}</b><small>${opp ? 'Næste: ' + esc(opp.name) + (fx.cup ? ` (${esc(cupName())}, ${fx.neutral ? 'neutral bane' : fx.h === c.id ? 'hjemme' : 'ude'})` : fx.h === c.id ? ' (hjemme)' : ' (ude)') : 'Ingen kamp i denne uge'}</small></div>
       <div class="bal"><small>Saldo</small><b class="${c.balance < 0 ? 'neg' : ''}">${money(c.balance)}</b></div>
       <button class="btn go big" data-act="continue">${opp ? 'Kampdag' : 'Fortsæt'}</button>
@@ -976,7 +976,7 @@ function renderPanel() {
   const onp = M.on.u.map(x => `<button class="rrow ${M.forceSub === x.id ? 'na' : ''}" data-act="msub" data-id="${x.id}"><span class="pos ${x.pos}">${POS_N[x.pos]}</span><b>${esc(pname(P(x.id)))}</b>${M.yc[x.id] ? '<span class="tag ctr">G</span>' : ''}<i>${Math.round(M.fit[x.id])} %</i></button>`).join('');
   const bn = M.bench.u.map(id => `<button class="rrow ${subOK ? '' : 'na'}" data-act="min" data-id="${id}"><span class="pos ${P(id).pos}">${POS_N[P(id).pos]}</span><b>${esc(pname(P(id)))}</b><i>${Math.round(ovr(P(id)))}</i></button>`).join('');
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${M.tac.u[k] === v ? 'on' : ''}" data-act="mtac" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
-  const talk = M.phase === 'ht' && !M.talk ? `<div class="talk"><h3>Peptalk <small>Assistenten foreslår: ${{ praise: 'ros', encourage: 'opmuntring', demand: 'kræv mere', hairdryer: 'hårtørreren' }[M.adv || (M.adv = talkAdvice())]}</small></h3><div class="opts four">${[['praise', 'Ros dem'], ['encourage', 'Opmuntr'], ['demand', 'Kræv mere'], ['hairdryer', 'Hårtørreren']].map(([k, l]) => `<button class="opt" data-act="talk" data-k="${k}"><b>${l}</b></button>`).join('')}</div></div>` : '';
+  const talk = M.phase === 'ht' && !M.talk ? `<div class="talk"><h3><span class="mgrav sm">${mgrFace(34)}</span>Peptalk <small>Assistenten foreslår: ${{ praise: 'ros', encourage: 'opmuntring', demand: 'kræv mere', hairdryer: 'hårtørreren' }[M.adv || (M.adv = talkAdvice())]}</small></h3><div class="opts four">${[['praise', 'Ros dem'], ['encourage', 'Opmuntr'], ['demand', 'Kræv mere'], ['hairdryer', 'Hårtørreren']].map(([k, l]) => `<button class="opt" data-act="talk" data-k="${k}"><b>${l}</b></button>`).join('')}</div></div>` : '';
   e.innerHTML = `<div class="pbox"><h2>${M.phase === 'ht' ? 'Pause' : M.phase === 'et' ? 'Forlænget spilletid' : M.forceSub ? 'Skade: foretag en udskiftning' : 'Hold og taktik'} <small>${esc(scoreText())} · udskiftninger brugt ${M.subs.u}/5</small></h2>${talk}
     ${subPanel()}<div class="cols subs"><div><h3>På banen</h3><div class="reslist">${onp}</div></div><div><h3>Bænk <small>${subOK ? (matchMedia('(pointer:coarse)').matches ? 'hold fingeren på en spiller, og træk ham over på den, der skal ud' : 'træk en spiller over på den, der skal ud') : 'ingen udskiftninger tilbage'}</small></h3><div class="reslist">${bn || '<p class="muted">Ingen udskiftere tilbage.</p>'}</div></div></div>
     <h4>Mentalitet</h4>${seg('mentality', [[-2, 'Bussen'], [-1, 'Forsigtig'], [0, 'Balance'], [1, 'Offensiv'], [2, 'Alt frem']])}

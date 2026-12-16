@@ -99,6 +99,7 @@ function startCareer(clubId, name, switching=false) {
     diff: 'normal', staff: {}, scoutQ: [], famMap: { '4-4-2': 70 }, known: {}, ledger: [], balHist: [], devLog: [], expand: 0, seasons: []
   };
   S.u = u;
+  if (!switching && START_LOOK) { u.look = START_LOOK; START_LOOK = null; }
   const c = myClub();
   c.formation = u.tac.formation;
   for (const role in STAFF_ROLES) {

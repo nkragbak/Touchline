@@ -50,14 +50,18 @@ const HAIRS = [
   // buzz cut
   ['', '<path d="M17 25Q16.5 10.5 32 10Q47.5 10.5 47 25Q45 15.5 32 14.8Q19 15.5 17 25Z" opacity=".85"/>'],
   // fade with a short textured top
-  ['', '<path d="M17 25Q16.5 11.5 32 11Q47.5 11.5 47 25Q45 16 32 15.5Q19 16 17 25Z" opacity=".55"/>' + [[22, 13.2], [26, 10.8], [30, 9.8], [34, 9.8], [38, 10.8], [42, 13.2], [28, 13], [36, 13], [32, 12.2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join('')]
+  ['', '<path d="M17 25Q16.5 11.5 32 11Q47.5 11.5 47 25Q45 16 32 15.5Q19 16 17 25Z" opacity=".55"/>' + [[22, 13.2], [26, 10.8], [30, 9.8], [34, 9.8], [38, 10.8], [42, 13.2], [28, 13], [36, 13], [32, 12.2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join('')],
+  // bald, short at the sides (managers only: players pick from the first five)
+  ['', '<path d="M16.4 31Q15.6 22.5 18.6 18.5Q18 25 19 31Z"/><path d="M47.6 31Q48.4 22.5 45.4 18.5Q46 25 45 31Z"/>'],
 ];
 const BEARDS = [
   '',
   // stubble
   '<path d="M18.5 33Q19.5 47.5 32 48Q44.5 47.5 45.5 33Q42 42 32 42.3Q22 42 18.5 33Z" opacity=".28"/>',
   // short trimmed beard along the jaw
-  '<path d="M18.5 32.5Q19.5 47.6 32 48.2Q44.5 47.6 45.5 32.5Q44.5 43.5 32 45.4Q19.5 43.5 18.5 32.5Z"/><path d="M28 38.9Q32 37.2 36 38.9" stroke-width="1.3" fill="none" stroke="currentColor" opacity=".9"/>'
+  '<path d="M18.5 32.5Q19.5 47.6 32 48.2Q44.5 47.6 45.5 32.5Q44.5 43.5 32 45.4Q19.5 43.5 18.5 32.5Z"/><path d="M28 38.9Q32 37.2 36 38.9" stroke-width="1.3" fill="none" stroke="currentColor" opacity=".9"/>',
+  // moustache (managers only)
+  '<path d="M26.8 39.2Q29 36.6 32 37.8Q35 36.6 37.2 39.2Q34.5 38.6 32 39.4Q29.5 38.6 26.8 39.2Z"/>'
 ];
 function faceRng(id) {
   let a = (id * 2654435761) >>> 0;
@@ -81,9 +85,9 @@ function shade(hex, k) {
 const FACE_CACHE = new Map();
 /* who: a player or a staff member; c1/c2: shirt colours (club kit, or grey for the unattached) */
 function faceSVG(who, size = 32, c1 = '#8a94a6', c2 = '#ffffff') {
-  const staff = !!who.role, key = `${who.id}|${who.age >= 45 ? who.age : 0}|${size}|${c1}|${c2}`;
+  const staff = !!who.role, key = `${who.look ? JSON.stringify(who.look) : who.id}|${who.age >= 45 ? who.age : 0}|${size}|${c1}|${c2}`;
   let s = FACE_CACHE.get(key); if (s) return s;
-  const f = faceOf(who.id, who.age, staff), [h, e, b, no, m] = FACES[f.face];
+  const f = who.look || faceOf(who.id, who.age, staff), [h, e, b, no, m] = FACES[f.face];
   const sk = f.skin, dk = shade(sk, 0.8), hair = HAIRS[f.hair];
   const ink = '#241a16', brow = f.hc === GREYS[1] ? '#7b8086' : shade(f.hc, f.hc === HAIRC[3] ? 0.75 : 1);
   s = `<svg class="face" width="${size}" height="${size}" viewBox="6 6 52 52" aria-hidden="true">`
@@ -105,4 +109,21 @@ function face(who, size = 32) {
   const cid = who.role ? S.u.club : who.club, c = cid != null ? S.clubs[cid] : null;
   const c1 = c ? (c.kit && c.kit.c1) || c.c1 : '#8a94a6', c2 = c ? (c.kit && c.kit.c2) || c.c2 : '#ffffff';
   return faceSVG(who, size, c1 === '#ffffff' || c1 === '#f8fafc' || c1 === '#f5f5f5' ? c2 : c1, c1 === '#ffffff' || c1 === '#f8fafc' || c1 === '#f5f5f5' ? '#ffffff' : c2);
+}
+
+/* ---------- the manager: a face you put together yourself ---------- */
+const LOOK_HAIRC = HAIRC.concat(GREYS);
+const LOOK_KITS = { suit: ['Mørkt jakkesæt', '#1d2a3c', '#ffffff'], grey: ['Gråt jakkesæt', '#5b6470', '#ffffff'], black: ['Sort trøje', '#17191c', '#3a3f45'], club: ['Klubtrøje', null, null] };
+let START_LOOK = null;
+function lookFor(name) {
+  let h = 7; for (const ch of String(name || 'Manager')) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
+  const f = faceOf(h % 100000, 44, true);
+  return { face: f.face, hair: f.hair, hc: f.hc, skin: f.skin, beard: f.beard, glasses: f.glasses, kit: 'suit' };
+}
+/* the look being worn: the career's, or the one picked on the start screen */
+function myLook() { return S && S.u ? (S.u.look ||= lookFor(S.u.name)) : (START_LOOK ||= lookFor('')); }
+function mgrFace(size = 40, look = myLook()) {
+  let [, c1, c2] = LOOK_KITS[look.kit] || LOOK_KITS.suit;
+  if (!c1) { const c = S && S.u ? myClub() : (typeof pickClub !== 'undefined' && pickClub != null && S ? clubById(pickClub) : null); c1 = c ? (c.kit && c.kit.c1) || c.c1 : '#8a94a6'; c2 = c ? (c.kit && c.kit.c2) || c.c2 : '#fff'; if (/^#f[0-9a-f]{5}$/i.test(c1)) [c1, c2] = [c2, '#ffffff']; }
+  return faceSVG({ id: 'mgr', age: 40, look }, size, c1, c2);
 }
