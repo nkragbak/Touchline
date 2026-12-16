@@ -47,20 +47,21 @@ function slotsPanel() {
     ${storageOK() ? '' : '<p class="note">Denne browser lader ikke Touchline gemme. Din karriere går tabt, når du lukker siden, medmindre du tager en sikkerhedskopi (Kontor → Gem og sikkerhedskopi).</p>'}</section>`;
 }
 function renderStart() {
+  const manager = document.getElementById("mgr")?.value;
   if (!S || S.u) genWorld(startNation);
   pickClub = pickClub ?? S.clubs.filter(c => c.div === 2).sort((a, b) => a.rep - b.rep)[4].id;
   const card = c => {
     const o = objectiveFor(c), st = Math.round(teamStrength(c.id));
     return `<button class="ccard ${c.id === pickClub ? 'on' : ''}" data-act="pickclub" data-id="${c.id}">${crest(c, 30)}<span><b>${esc(c.name)}</b><small>Trup ${st} · ${money(c.balance)} · mål: ${esc(objectiveText(o))}</small></span></button>`;
   };
-  app().innerHTML = `<div class="start">
+  app().innerHTML = `<div class="start"><div class="startbody">
     <div class="hero">
       <h1>Touchline</h1>
       <p>Styr en klub fra bænken til bestyrelseslokalet. Vælg holdet, læg taktikken, køb spillerne, og tag selv de store øjeblikke i hver kamp.</p>
       ${slotsPanel()}
     </div>
     <div class="setup">
-      <div class="row2"><label class="fld"><span>Managerens navn</span><input id="mgr" maxlength="28" value="${esc(NAT().mgr)}" autocomplete="off"></label>
+      <div class="row2"><label class="fld"><span>Managerens navn</span><input id="mgr" maxlength="28" value="${esc(manager ?? NAT().mgr)}" autocomplete="off"></label>
       <label class="fld"><span>Liga</span><select id="nation">${Object.entries(NATIONS).map(([k, n]) => `<option value="${k}" ${k === S.nation ? 'selected' : ''}>${n.name}</option>`).join('')}</select></label></div>
       <div class="fld diffrow"><span>Sværhedsgrad <small class="muted">${esc(DIFF[START_DIFF].d)}</small></span>${diffPicker('sdiff', START_DIFF)}</div>
       <h2>Vælg din klub</h2>
@@ -69,8 +70,9 @@ function renderStart() {
         <div><h3>1. division</h3>${S.clubs.filter(c => c.div === 1).sort((a, b) => b.rep - a.rep).map(card).join('')}</div>
         <div><h3>2. division</h3>${S.clubs.filter(c => c.div === 2).sort((a, b) => b.rep - a.rep).map(card).join('')}</div>
       </div>
-      <div class="startbar"><button class="btn ghost" data-act="reroll">Ny verden</button><span class="muted small">Gemmes på plads ${NEWSLOT ?? firstFree() ?? SLOT}${slotMeta(NEWSLOT ?? firstFree() ?? SLOT) ? ' (erstatter karrieren der)' : ''}</span><button class="btn go" data-act="begin">Tag jobbet</button></div>
-    </div></div>`;
+    </div></div>
+    <div class="startbar"><button class="btn ghost" data-act="reroll">Generér ny verden</button><span class="muted small">Gemmes på plads ${NEWSLOT ?? firstFree() ?? SLOT}${slotMeta(NEWSLOT ?? firstFree() ?? SLOT) ? ' (erstatter karrieren der)' : ''}</span><button class="btn go" data-act="begin">Tag jobbet</button></div>
+    </div>`;
 }
 
 /* ---------- hub ---------- */
@@ -1092,7 +1094,11 @@ const ACT = {
     if(M.phase==='run') MT=setTimeout(loop,SPEEDS[M.speed]);
   },
   defend:()=>{ U().defend=!U().defend; save(); renderView(); },
-  pickclub: d => { pickClub = +d.id; renderStart(); },
+  pickclub: d => {
+    pickClub = +d.id;
+    for (const card of document.querySelectorAll('.ccard[data-id]'))
+      card.classList.toggle('on', +card.dataset.id === pickClub);
+  },
   reroll: () => { S = null; pickClub = null; renderStart(); },
   begin: d => {
     const tgt = NEWSLOT ?? firstFree() ?? SLOT, m = slotMeta(tgt);
