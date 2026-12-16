@@ -841,15 +841,16 @@ td.nm .fc{float:left;margin:0 12px 0 0}
 }
 @media(max-width:600px){.practiceBar{gap:5px;font-size:13px;flex-wrap:wrap}.practiceBar strong{display:none}.practiceBar .btn{padding:8px}}
 /* Touchline visual system. Match surfaces and the 3D pitch retain their own geometry. */
-:root{color-scheme:dark;--bg:#0e1e22;--ink:#f5f8ee;--mut:#acc2c1;--panel:#192f34;--line:#344b50;--g1:#155344;--g2:#69d7a2;--acc:#ceff54;--red:#ff9684;--deep:#09191d;--focus:#2b463b;--cond:"Barlow Condensed",Barlow,sans-serif}
+/* Keep pitch overlays and match reports on their original dark palette. */
+:root,:root[data-theme=light] :is(.match,.practice,.mbox.an,.board,.matchup,.hero){--onAcc:#10221a;--hover:#28434a;color-scheme:dark;--bg:#0e1e22;--ink:#f5f8ee;--mut:#acc2c1;--panel:#192f34;--line:#344b50;--g1:#155344;--g2:#69d7a2;--acc:#ceff54;--red:#ff9684;--deep:#09191d;--focus:#2b463b;--cond:"Barlow Condensed",Barlow,sans-serif}
 *{scrollbar-color:#456168 var(--bg);scrollbar-width:thin}
 button,input,select,textarea{accent-color:var(--acc)}
 .btn,.seg,.diffpick,.fld input,.fld select,.filters select,.filters input:not([type=checkbox]),.fcard,.rrow,.mlist,.ccard,.career-slot,.hneed{border-radius:5px}
 .btn,.diffpick .dopt,.seg button{font-weight:600}
-.btn.go,.match .btn.go,.diffpick .dopt.on,.seg button.on,.nav em,.hmsg em,.mt.result,.tok.sel i b.rt,.pats .btn.on,.hbadge,.match .seg button.on{background:var(--acc);border-color:var(--acc);color:#10221a;font-weight:700}
+.btn.go,.match .btn.go,.diffpick .dopt.on,.seg button.on,.nav em,.hmsg em,.mt.result,.tok.sel i b.rt,.pats .btn.on,.hbadge,.match .seg button.on{background:var(--acc);border-color:var(--acc);color:var(--onAcc);font-weight:700}
 .btn.go:hover{filter:brightness(.93)}
 .btn.big{min-height:44px;font:700 18px Barlow,sans-serif;padding:9px 22px}
-.btn:not(.go):not(.danger):hover,.seg button:not(.on):hover,.dopt:not(.on):hover{background:#28434a;color:var(--ink)}
+.btn:not(.go):not(.danger):hover,.seg button:not(.on):hover,.dopt:not(.on):hover{background:var(--hover);color:var(--ink)}
 .seg,.diffpick{background:var(--deep);border-color:transparent}
 .panel,.mbox,.note,.board,.benchrow,.tacSketch,.hmapbox,.hmatch,.hticker,.bidhead{border-radius:6px}
 .panel{border-color:transparent}
@@ -1162,6 +1163,36 @@ button,input,select,textarea{accent-color:var(--acc)}
  .day .teams b{font-size:21px}
  .day header strong{margin:0;font-size:22px}
 }
+
+.themeSwitch{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid #ffffff55;background:#0d1d15cc;color:white}
+.themeSwitch:hover{border-color:var(--acc)}
+.start .themeSwitch{position:fixed;z-index:20;right:66px;top:12px;width:44px;height:44px}
+.themeSwitch[aria-pressed=false] .moon,.themeSwitch[aria-pressed=true] .sun{display:none}
+@media(max-height:500px){
+ .themeSwitch,.start .themeSwitch{top:6px;right:48px;width:34px;height:34px}
+}
+:root[data-theme=light]{
+ --bg:#edf3f3;--ink:#102e33;--mut:#49646a;--line:#c8d8da;--panel:#fff;--deep:#deebec;
+ --acc:#006650;--onAcc:white;--focus:#d3f4e4;--hover:#dceceb;--g2:#00734e;--red:#af302b;--yel:#885600;
+}
+:root[data-theme=light] :is(.matchup,.board){color:var(--ink)}
+:root[data-theme=light] :is(.top,.nav,.startbar,.themeSwitch){background:white;color:var(--ink);box-shadow:0 1px 5px #16363812}
+:root[data-theme=light] .themeSwitch{border-color:var(--line)}
+:root[data-theme=light] .nav button{color:var(--mut)}
+:root[data-theme=light] .nav button.on{background:var(--focus);color:var(--acc)}
+:root[data-theme=light] :is(.nav button,.ccard,.clubNews,.hneed,.rrow,.mrow):hover,
+:root[data-theme=light] .tbl tr.click:hover td{background:var(--hover);color:var(--ink)}
+:root[data-theme=light] :is(.panel,.ccard,.fcard,.mail,.mlist){box-shadow:0 2px 6px #173a410b}
+:root[data-theme=light] .tbl th{color:#254950;background:#dae8ea;border-color:var(--line)}
+:root[data-theme=light] :is(.tacSketch,.playerVoice,.coachTip,.guideBar,.formStrip .win){background:var(--focus)}
+:root[data-theme=light] .tacSketch{color:var(--ink)}
+:root[data-theme=light] .formStrip .loss{background:#ffe5de;color:var(--red)}
+:root[data-theme=light] .phead{background:linear-gradient(110deg,var(--focus),var(--panel))}
+:root[data-theme=light] .day .panel p{color:var(--mut)}
+:root[data-theme=light] :is(.pot,.o2){color:var(--yel)}
+:root[data-theme=light] .o1{color:var(--red)}
+:root[data-theme=light] .o3{color:var(--g2)}
+:root[data-theme=light] .o4{color:#006479}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

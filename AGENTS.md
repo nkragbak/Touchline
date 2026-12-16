@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-16 · Codex · Valgfrit lyst tema
+- `index.html` og `js/ui.js` ændret. Sol/måne ved luk-knappen og i klubbens topbjælke skifter tema uden genindlæsning. Mørkt er standard. Valget gemmes lokalt i touchline.theme på tværs af karrierer. Stadion, taktiktavle, kamp og øvelser beholder mørke flader.
+- Claude skal medtage begge filer i artefaktet. Temaskift, genindlæsning og tools/check_career.py testet i Chromium ved 1400×900 og 844×390. Ingen native builds.
+
 
 ### 2026-12-16 · Claude · Intet nedtællingsur i åbent spil
 - `hl.js`: `H.limit` og den gule "forsvaret løber hjem"-bjælke er fjernet. En situation slutter på konkrete hændelser (tackling, opsnapning, skud, ude, offside). `stalled()`: bolden båret/spillet tilbage forbi y 56 → `end('back')` ("Spillet tilbage"); sikkerhedsnet `MOMENT_MAX` = 45 s spilletid → `end('closed')` ("Gået i stå").

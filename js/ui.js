@@ -4,6 +4,16 @@ const $ = s => document.querySelector(s);
 const app = () => document.getElementById('app');
 let VIEW = 'home', SEL = null, LDIV = null, PICK = null, MS = { out: null };
 const TF = { pos: '', max: 0, age: 0, q: '', free: false, loan: false, n: 20 }; /* n: how many of the matches the list shows; 'Vis flere' adds TF_STEP */
+// A device preference shared by all careers, including the start screen.
+const themeRoot = document.documentElement;
+try { if (localStorage.getItem('touchline.theme') === 'light') themeRoot.dataset.theme = 'light'; } catch {}
+function themeSwitch() {
+  return `<button class="themeSwitch" data-act="theme" aria-label="Lyst tema" aria-pressed="${themeRoot.dataset.theme === 'light'}" title="Skift mellem lyst og mørkt tema">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+      <path class="moon" d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/>
+    </svg></button>`;
+}
 const TF_STEP = 20;
 const VIEWS = [['home', 'Klub'], ['inbox', 'Beskeder'], ['squad', 'Trup'], ['tactics', 'Taktik'], ['training', 'Træning'], ['transfers', 'Transfers'], ['staff', 'Stab'], ['league', 'Liga'], ['club', 'Kontor'], ['rules', 'Sådan spiller du']];
 
@@ -57,7 +67,7 @@ function renderStart() {
     const o = objectiveFor(c), st = Math.round(teamStrength(c.id));
     return `<button class="ccard ${c.id === pickClub ? 'on' : ''}" data-act="pickclub" data-id="${c.id}">${crest(c, 30)}<span><b>${esc(c.name)}</b><small>Trup ${st} · ${money(c.balance)} · mål: ${esc(objectiveText(o))}</small></span></button>`;
   };
-  app().innerHTML = `<div class="start"><button class="quitx" data-act="quitgame" title="Luk spillet (Esc)" aria-label="Luk spillet">✕</button><div class="startbody">
+  app().innerHTML = `<div class="start">${themeSwitch()}<button class="quitx" data-act="quitgame" title="Luk spillet (Esc)" aria-label="Luk spillet">✕</button><div class="startbody">
     <div class="hero">
       <div class="kicker">Fodboldmanager</div><h1>Touchline</h1>
       ${slotsPanel()}
@@ -95,7 +105,7 @@ function renderHub() {
       <div class="who">${crest(c, 38)}<button class="mgrav" data-act="manager" title="${esc(u.name)}" aria-label="Manager: ${esc(u.name)}">${mgrFace(38)}</button><div><b>${esc(c.name)}</b><small>${esc(u.name)} · ${c.div}. division · ${S.week > 1 ? 'nr. ' + posOf(c.id) : 'opstart'}</small></div></div>
       <div class="when"><b>Sæson ${S.season} · ${S.week === 0 ? 'Opstart' : 'Uge ' + S.week + ' af ' + seasonWeeks()}</b><small>${opp ? 'Næste: ' + esc(opp.name) + (fx.cup ? ` (${esc(cupName())}, ${fx.neutral ? 'neutral bane' : fx.h === c.id ? 'hjemme' : 'ude'})` : fx.h === c.id ? ' (hjemme)' : ' (ude)') : 'Ingen kamp i denne uge'}</small></div>
       <div class="bal"><small>Saldo</small><b class="${c.balance < 0 ? 'neg' : ''}">${money(c.balance)}</b></div>
-      <button class="btn go big" data-act="continue">${opp ? 'Kampdag' : 'Fortsæt'}</button>
+      ${themeSwitch()}<button class="btn go big" data-act="continue">${opp ? 'Kampdag' : 'Fortsæt'}</button>
     </header>
     <nav class="nav">${VIEWS.map(([k, l]) => `<button class="${(VIEW === 'grounds' ? 'home' : VIEW) === k ? 'on' : ''}" data-act="nav" data-v="${k}">${l}${k === 'inbox' && unread ? `<em>${unread}</em>` : ''}${k === 'training' && (S.u.cards || []).length ? `<em class="cd">${S.u.cards.length}</em>` : ''}</button>`).join('')}</nav>
     <main id="view" class="view"></main></div>`;
@@ -1357,6 +1367,13 @@ const ACT = {
   sodive: d => soKick(soAIZone(), +d.v),
   soend: () => soEnd(),
   hlskipall: () => stopHighlights(),
+  theme: (d, el) => {
+    const light = themeRoot.dataset.theme !== 'light';
+    themeRoot.dataset.theme = light ? 'light' : 'dark';
+    el.setAttribute('aria-pressed', String(light));
+    try { localStorage.setItem('touchline.theme', themeRoot.dataset.theme); }
+    catch { toast('Temaet gælder kun, så længe spillet er åbent.'); }
+  },
   sound: (d, el) => { const v = !SFX.on; SFX.set(v); SFX.init(); if (el) { el.classList.toggle('on', v); el.setAttribute('aria-pressed', v); el.textContent = 'Lyd: ' + (v ? 'til' : 'fra'); } },
   oprepset: (d, el) => { const v = !oppRepPref(); Store.setJSON('tl.oppRep', v); if (el) { el.classList.toggle('on', v); el.setAttribute('aria-pressed', v); el.textContent = 'Deres mål: ' + (v ? 'genudsendelse' : 'spring over'); } },
   hlcont: () => { if (H && H.cel) hlFinish(); },
