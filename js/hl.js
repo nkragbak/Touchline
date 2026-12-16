@@ -2,7 +2,7 @@
 /* ================= live highlights =================
    Real-time play seen from behind the attack. The ball carrier runs on his own; you
    decide what he does with the ball:
-     tap a team-mate  -> pass to feet         hold on him / full pull -> dribble while held
+     tap a team-mate  -> pass to feet         pull past full power -> he runs
      tap open grass   -> pass into space      swipe to a spot -> lofted ball / cross
      swipe into goal  -> placed, curled shot  (bend the swipe to bend the ball)
    Holding a finger or mouse button down slows time while you aim. While a pass is in
@@ -184,7 +184,7 @@ function hlLoop() {
     else if (H.over) { H.overReal += real; if (H.cel) { if (!H.replay) H.cel.t += real; if (!H.cel.auto && H.cel.t > 3.4 && G3.active) { H.cel.auto = true; g3Replay(); } else if (H.cel.t > (H.cel.auto ? 6 : 9)) return hlFinish(); } else if (H.overReal > (H.res.kind === 'goal' && G3.active ? 0.9 : 1.5)) { if (H.res.kind === 'goal' && G3.active) g3Celebrate(); else return hlFinish(); } }
     const o = H.ball.owner, down = (H.ptr && H.ptr.down) || !!H.aim;
     H.paused = !H.over && !H.wait && (!down || (H.ptr && (H.ptr.mode === 'mate' || H.ptr.mode === 'orbit'))) && !!o && o.side === 'a' && !H.dribT && !H.windup;
-    slingTick(real);
+    slingTick();
     const sc = H.replay || H.paused || H.aim ? 0 : H.cel ? 0.9 : H.over ? 0.9 : down ? (H.dribT ? (H.ptr?.drib ? 1.3 : 0.1) : 0) : H.kick?.space && H.t-H.kick.t0 < 0.22 ? 0.28 : H.slow > 0 ? 1 : 2.3;
     H.sc = sc;
     let sim = H.stop > 0 ? (H.stop -= real, 0) : real * sc;
@@ -1154,7 +1154,7 @@ function pullOf(p) {
   const vx = g0.x - g.x, vy = g0.y - g.y, L = Math.hypot(vx, vy), drag = Math.hypot(p.x - p.sx, p.y - p.sy);
   if (drag < 14 || L < 0.3) return null;
   const O = first ? (H.kick.land ? { x: H.kick.land.x, y: H.kick.land.y } : { x: c.x, y: c.y }) : { x: H.ball.x, y: H.ball.y };
-  return { c, first, O, ux: vx / L, uy: vy / L, P: clamp((drag - 10) / 150, 0.05, 1), drib: !!p.drib && !first && !H.wait };
+  return { c, first, O, ux: vx / L, uy: vy / L, P: clamp((drag - 10) / PULL_FULL, 0.05, 1), drib: !!p.drib && !first && !H.wait };
 }
 /* a pull plus a strike point (ct: x right, y up, within the unit circle) makes a kick */
 function kickPlan(u, ct) {
@@ -1255,12 +1255,13 @@ function hlPointer(type, e) {
       const ground = unGround(X, Y);
       if (!ground || d2(c, ground) > 16) mode = 'orbit';
     }
-    H.ptr = { down: true, sx: X, sy: Y, path: [[X, Y]], x: X, y: Y, mode, ent: m, onKicker: !!k && m === k, run: [], full: 0 };
+    H.ptr = { down: true, sx: X, sy: Y, path: [[X, Y]], x: X, y: Y, mode, ent: m, onKicker: !!k && m === k, run: [] };
   } else if (type === 'move') {
     const p = H.ptr;
     if (p?.mode === 'orbit') return;
     if (p && p.down) {
       p.x = X; p.y = Y; if (p.path.length < 120) p.path.push([X, Y]);
+      if (Math.hypot(X - p.sx, Y - p.sy) >= 14) p.far = true;
       if (p.mode === 'push' && H.aim) { const w = strikeWidget(); if (Math.hypot(X - w.x, Y - w.y) <= w.r) H.aim.ct = contactAt(X, Y, w); }
       if (p.mode === 'mate' && Math.hypot(X - p.sx, Y - p.sy) >= 14) {
         const g = unGround(X, Y);
@@ -1276,6 +1277,8 @@ function hlPointer(type, e) {
     if (p.mode === 'sling') {
       if (p.drib) { H.dribT = null; return; }
       if (moved >= 14 * (H.wait && H.kind === 'fk' ? UIS : 1)) return pullRelease(p);
+      // pulled and brought back to where it started: the pull is called off, nothing happens
+      if (p.far && moved < 14) { H.note = ''; renderMUI(); return; }
       // A drag still aims from anywhere behind the ball, even over a player.
       if (H.kind === 'fk' && H.wait) {
         const mate = pickMate(X, Y, true);
@@ -1302,17 +1305,15 @@ function hlPointer(type, e) {
     if (moved < 14) userAction('tap', screenTarget(X, Y));
   } else if (type === 'leave') { H.hover = null; }
 }
-/* Dribbling, as in a hold: press on the man on the ball and hold still (or hold a full pull until the arrow turns
-   green) and he runs with it for as long as the finger stays down, away from the pull: drag to steer him. Letting go
-   stops him on the ball, ready for the next pass or shot. */
-function slingTick(real) {
+/* Dribbling rides on the pull, as in NSM: pull past full power and he runs with the ball, away from the pull (move
+   the finger to steer). Come back inside full power and the game stands still again with the kick arrow; bring the
+   finger right back to him and the arrow goes, so you can think again. Letting go while he runs stops him on the ball. */
+const PULL_FULL = 90, DRIB_IN = PULL_FULL + 24, DRIB_OUT = PULL_FULL + 10;
+function slingTick() {
   const p = H.ptr; if (!p || !p.down || p.mode !== 'sling') return;
-  const c = H.ball.owner, ok = c && c.side === 'a' && !H.wait && !H.windup && !H.over;
-  if (p.drib) { if (ok) dribSteer(c, p); else { p.drib = false; H.dribT = null; } return; }
-  if (!ok) return;
-  const u = pullOf(p);
-  if (u && !u.first && u.P >= 0.97) { p.full += real; if (p.full > 0.6) dribStart(c, p); } else p.full = 0;
-  if (!u && p.onKicker && Math.hypot(p.x - p.sx, p.y - p.sy) < 14) { p.hold = (p.hold || 0) + real; if (p.hold > 0.3) dribStart(c, p); } else p.hold = 0;
+  const c = H.ball.owner, ok = c && c.side === 'a' && !H.wait && !H.windup && !H.over, drag = Math.hypot(p.x - p.sx, p.y - p.sy);
+  if (p.drib) { if (ok && drag > DRIB_OUT) dribSteer(c, p); else { p.drib = false; H.dribT = null; H.dribEnd = H.t; } return; }
+  if (ok && drag > DRIB_IN && pullOf(p)) dribStart(c, p);
 }
 /* which way he runs: away from the pull, or on towards goal until the finger moves */
 function dribDir(c, p) {
@@ -1322,7 +1323,8 @@ function dribDir(c, p) {
   const T = { x: clamp(c.x + p.dir.x * 8, 1, 67), y: clamp(c.y + p.dir.y * 8, 0.5, 58) };
   return T;
 }
-function dribStart(c, p) { p.drib = true; H.aim = null; dribGo(c, dribDir(c, p)); H.note = ''; renderMUI(); }
+// the burst off the mark only once a second, so going in and out of a run gives no free pace
+function dribStart(c, p) { p.drib = true; H.aim = null; if (H.t - (H.dribEnd ?? -9) > 1) dribGo(c, dribDir(c, p)); else dribSteer(c, p); H.note = ''; renderMUI(); }
 function dribSteer(c, p) { const T = dribDir(c, p); H.dribT = T.y <= 0.5 && T.x > GL && T.x < GR ? { x: T.x, y: -1 } : T; }
 function predictKick(c, pl) {
   const b = { x: pl.from.x, y: pl.from.y, z: 0, vx: 0, vy: 0, vz: 0, curl: 0 }, pts = [], ct = pl.ct || { x: 0, y: 0 };
@@ -1366,14 +1368,14 @@ function drawControls() {
   if (H.aim) return drawStrike();
   const p = H.ptr; if (!p || !p.down || p.mode !== 'sling') return;
   const c = kicker(); if (!c) return;
-  if (p.drib) { if (!G3.active && H.dribT) g3Arrow(c, H.dribT, '#46e07a', null); return hudLabel('Dribler · træk for at styre · slip for at stoppe'); }
+  if (p.drib) { if (!G3.active && H.dribT) g3Arrow(c, H.dribT, '#46e07a', null); return hudLabel('Løber med bolden · styr med fingeren · skub ind mod ham for at stoppe og sigte'); }
   const u = pullOf(p), cs = p.onKicker ? proj(c.x, c.y, 0.05) : [p.sx, p.sy];
   if (cs) { cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = 2; cx.setLineDash([4, 5]); cx.beginPath(); cx.moveTo(cs[0], cs[1]); cx.lineTo(p.x, p.y); cx.stroke(); cx.setLineDash([]); }
-  if (!u) return hudLabel(p.onKicker && !H.wait ? 'Hold for at drible · træk tilbage for at sigte' : 'Tryk på en medspiller for at aflevere · træk tilbage for at sigte');
-  const pl = kickPlan(u), col = pl.kind === 'drib' ? '#46e07a' : pl.P < 0.5 ? '#ffffff' : pl.P < 0.85 ? '#ffd23f' : '#ff5a36';
+  if (!u) return hudLabel(p.far ? 'Trækket er fortrudt · slip for at tænke dig om' : 'Tryk på en medspiller for at aflevere · træk tilbage for at sigte');
+  const pl = kickPlan(u), col = pl.kind === 'drib' ? '#46e07a' : pl.P < 0.5 ? '#ffe9a0' : pl.P < 0.97 ? '#ffd23f' : '#ff9f1c';
   if (pl.kind === 'drib') { g3Arrow(c, pl.T, col, null); return hudLabel('Drible · slip'); }
   kickArrow(pl, col);
-  hudLabel(`${kickName(pl)} · ${Math.round(pl.P * 100)}%${pl.P >= 0.97 && !u.first && !H.wait ? ' · hold for at drible' : ''} · slip, og spark så til bolden`);
+  hudLabel(`${kickName(pl)} · ${Math.round(pl.P * 100)}%${pl.P >= 0.97 && !u.first && !H.wait ? ' · træk længere for at løbe' : ''} · slip, og spark så til bolden`);
 }
 /* the arrow of a pull: the main direction of the ball */
 function kickArrow(pl, col) { g3Arrow(pl.from, pl.kind === 'shot' ? { x: pl.aim.x, y: 0, z: pl.aim.z } : pl.T, col, null); }

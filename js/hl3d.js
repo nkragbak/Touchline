@@ -1539,7 +1539,7 @@ function g3RenderHL() {
     for (let x = 0; x <= 68; x += 4) { const p = proj(x, ol, 0); if (!p) { st = false; continue; } st ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); st = true; }
     cx.stroke(); cx.setLineDash([]);
   }
-  if (H.dribT && c && c.side === 'a' && (!(aim && aim.live) || H.ptr?.drib)) g3Arrow(c, H.dribT, '#46e07a', 'Dribbling');
+  if (H.dribT && c && c.side === 'a' && (!(aim && aim.live) || H.ptr?.drib)) g3Arrow(c, H.dribT, '#46e07a', 'Dribling');
   // names only where they matter: the man on the ball, the one you are aiming at, and the one the ball is going to
   const named = new Set([c, tgt && tgt.mate, H.kick && H.kick.to, H.ptr && H.ptr.down && H.ptr.mode === 'mate' ? H.ptr.ent : null]);
   for (const e of H.all) {

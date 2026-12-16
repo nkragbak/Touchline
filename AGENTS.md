@@ -110,6 +110,18 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · Dribling på trækket (som NSM), kortere træk, to pilefarver
+- Brugerens ønske: når man trækker ud over fuld skudkraft, skal spilleren begynde at løbe. Skubber man ind igen, står spillet stille med skudpilen. Fører man fingeren helt tilbage til spilleren, forsvinder pilen, så man kan tænke sig om. Fuld kraft skal kræve et kortere træk, og pilen skal have én farve til skud og en anden til løb.
+- hl.js:
+  - `PULL_FULL = 90` lærredsenheder giver fuld kraft (før 150). Det svarer til cirka 70–90 px på en telefon.
+  - `DRIB_IN = PULL_FULL + 24` starter løbet, og `DRIB_OUT = PULL_FULL + 10` stopper det, så den ikke flimrer ved grænsen.
+  - `slingTick` styrer det hele ud fra trækkets længde.
+  - Fartspurten ved start (`dribGo`) kommer højst én gang i sekundet (`H.dribEnd`), så man ikke får gratis fart ved at gå ind og ud.
+- Fjernet: holdet på spilleren i 0,3 s og holdet på fuld kraft i 0,6 s.
+- Fører man fingeren tilbage til startpunktet efter et rigtigt træk (`p.far`), sker der intet, når man slipper. Det gælder også, hvis trykket startede på græsset.
+- Slipper man under et løb, stopper han med bolden som før.
+- Farver: skudpilen går fra lysegul over gul til orange ved fuld kraft (før hvid/gul/rød), og løbepilen er grøn. Teksten "Dribbling" i 3D er rettet til "Dribling".
+
 ### 2026-12-16 · Claude · Manager-avatar på kampdagssiden
 - På kampdagssiden (`vPrematch`) står vores hold nu med managerens avatar og navn under klubnavnet (`.tside`, `.mgrtag`). Et tryk åbner managerkortet. Modstanderen er uændret.
 
