@@ -82,6 +82,10 @@ function renderHub() {
   ensureCup();
   const fx = S.week > 0 ? nextFix() : null;
   const opp = fx ? clubById(fx.h === c.id ? fx.a : fx.h) : null;
+  if (VIEW === 'prematch' && fx) {
+    app().innerHTML = '<main id="view" class="dayView"></main>';
+    return renderView();
+  }
   const unread = S.inbox.filter(m => !m.read).length;
   app().innerHTML = `<div class="hub">
     <header class="top"><strong class="wordmark">Touchline</strong>
@@ -129,7 +133,9 @@ function vInbox() {
     body += `</article>`;
   }
   const news = S.news.slice(0, 8).map(n => `<li>${esc(n)}</li>`).join('');
-  return `<div class="cols inbox"><div class="mlist">${list || '<p class="muted pad">Ingen beskeder.</p>'}</div><div>${body}${news ? `<section class="panel"><h3>Nyt fra ligaerne</h3><ul class="news">${news}</ul></section>` : ''}</div></div>`;
+  const fx = S.week > 0 && nextFix();
+  const press = fx && fx.hg == null ? pressPanel(fx, clubById(fx.h === U().club ? fx.a : fx.h)) : '';
+  return `${press}<div class="cols inbox"><div class="mlist">${list || '<p class="muted pad">Ingen beskeder.</p>'}</div><div>${body}${news ? `<section class="panel"><h3>Nyt fra ligaerne</h3><ul class="news">${news}</ul></section>` : ''}</div></div>`;
 }
 
 /* ---------- squad ---------- */
@@ -777,22 +783,46 @@ function vPrematch() {
   u.xi.forEach((id, i) => { const p = P(id); if (!p) warn.push(`Pladsen som ${POS_N[slots[i][0]]} er tom.`); else { if (p.fit < 65) warn.push(`${pname(p)} har kun ${Math.round(p.fit)} % kondition.`); { const sd = slotSide(slots[i][1]); if (p.pos !== slots[i][0] || sideFit(p, sd) < 1) warn.push(`${pname(p)} spiller uden for sin position (${roleOf(p)} som ${roleOf(p, slots[i][0], sd)}).`); } } });
   if (changed.length) warn.unshift('Spillere, der ikke er til rådighed, er skiftet ud på din startellever.');
   const row = (l, a, b) => `<div class="cmp"><b>${Math.round(a)}</b><div class="cbar"><i class="us" style="width:${a / (a + b) * 100}%"></i></div><b>${Math.round(b)}</b><span>${l}</span></div>`;
-  return `<div class="prematch">
-    <div class="pmhead"><div class="pmt">${crest(home ? c : o, 54)}<b>${esc((home ? c : o).name)}</b></div><div class="vs">mod<small>${fx.cup ? `${esc(cupName())} · ${esc(cupRoundName(fx.rd))}${fx.neutral ? ' · neutral bane' : ''}` : `${c.div}. division · uge ${S.week}`}</small><small class="wx">${(w => `${w.icon} ${w.name}`)(WEATHER[weatherFor(fx)])}</small></div><div class="pmt">${crest(home ? o : c, 54)}<b>${esc((home ? o : c).name)}</b></div></div>
-    <div class="cols pm"><section class="panel"><h3>Assistentens rapport <small>${esc(u.staff.assistant.fn + ' ' + u.staff.assistant.ln)}</small></h3>
-      <div class="cmps">${cmp.map(x => row(...x)).join('')}</div>
-      <p>“${tip}”</p>${advicePanel(o,Lu,Lo)}
-      <button class="btn" data-act="defend">Defensive valg · ${u.defend ? "Til" : "Fra"}</button><p class="muted">Højst to situationer pr. kamp. Din taktik former også angrebene.</p>
-      <p class="muted small">${esc(o.name)}: ${tr && tr.p ? 'nr. ' + (ot.indexOf(tr) + 1) + ', ' + tr.pts + ' point' : 'ingen kampe endnu'} · formentlig ${esc(o.formation)} · form ${tr && tr.form.length ? formTxt(tr.form.slice(-5)) : 'ukendt'}</p></section>
+  const first = home ? c : o, second = home ? o : c;
+  const competition = fx.cup ? cupName() + ' · ' + cupRoundName(fx.rd) : c.div + '. division';
+  const wx = WEATHER[weatherFor(fx)];
+  const mentality = ['Bussen','Forsigtig','Balance','Offensiv','Alt frem'][u.tac.mentality + 2];
+  const status = warn.find(w => w.includes('tom.')) || warn.find(w => w.includes('kondition')) || warn[0];
+  const back = `<button class="btn" data-act="dayPage" data-v="">‹ Kampdag</button>`;
+  const page = $('#view').dataset.detail;
+  if (!page) return `<div class="day">
+    <header><button class="btn" data-act="nav" data-v="home">‹ Klubben</button><strong>Touchline</strong><span>Uge ${S.week}</span></header>
+    <section class="matchup"><strong>${esc(competition)} · ${fx.neutral ? 'Neutral bane' : home ? 'Hjemmebane' : 'Udebane'}</strong>
+      <div class="teams">${crest(first,74)}<b>${esc(first.name)}</b><i>VS</i><b>${esc(second.name)}</b>${crest(second,74)}</div></section>
+    <div class="duo"><section class="panel"><h2>Dit hold</h2><b>${u.tac.formation} · ${mentality}</b>
+      <p>${status ? esc(status) : 'Alle 11 er klar til kamp.'}</p>
+      <button class="btn" data-act="dayPage" data-v="team">Se hold og taktik ›</button></section>
+      ${dayAdvice(fx,o)}</div>
+    <footer><button class="btn" data-act="dayPage" data-v="more">Flere valg ›</button><em></em>
+      <button class="btn" data-act="kickoff" data-quick="1">Hurtig kamp</button>
+      <button class="btn go big" data-act="kickoff">Spil kamp →</button></footer></div>`;
+  if (page === 'team') return `<div class="prematch"><div class="row">${back}
+    <button class="btn go" data-act="nav" data-v="tactics">Ændr hold og taktik</button></div>
     <section class="panel"><h3>Dit hold <small>${u.tac.formation} · ${['Bussen', 'Forsigtig', 'Balance', 'Offensiv', 'Alt frem'][u.tac.mentality + 2]}</small></h3>
       <ul class="xi">${u.xi.map((id, i) => { const p = P(id); return p ? `<li><span class="pos ${slots[i][0]}">${POS_N[slots[i][0]]}</span><span>${esc(pname(p))}</span>${bar(p.fit, 100, p.fit < 70 ? 'warn' : '')}</li>` : ''; }).join('')}</ul>
-      ${warn.length ? `<ul class="warn">${warn.slice(0, 5).map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+      ${warn.length ? `<ul class="warn">${warn.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
     </section></div>
+`;
+  return `<div class="prematch">${back}
+    <section class="panel"><h3>Kampindstillinger · ${wx.icon} ${wx.name}</h3>
+    <div class="pmopts"><button class="btn" data-act="defend">Defensive valg · ${u.defend ? 'Til' : 'Fra'}</button>
+    <div class="diffrow"><span>Sværhedsgrad</span>${diffPicker('pdiff', diffKey())}</div></div>
+    <p>Du kan få op til to defensive valg. I hurtig kamp tager assistenten nøglesituationerne.</p></section>
+    <div class="cols pm">${opponentPanel(fx,o)}
+    <section class="panel"><h3>Assistentens rapport <small>${esc(u.staff.assistant.fn + ' ' + u.staff.assistant.ln)}</small></h3>
+      <div class="cmps">${cmp.map(x => row(...x)).join('')}</div>
+      <p>“${tip}”</p>
+
+      <p class="muted small">${esc(o.name)}: ${tr && tr.p ? 'nr. ' + (ot.indexOf(tr) + 1) + ', ' + tr.pts + ' point' : 'ingen kampe endnu'} · formentlig ${esc(o.formation)} · form ${tr && tr.form.length ? formTxt(tr.form.slice(-5)) : 'ukendt'}</p></section>
+    </div>
     ${muCard(Lu, Lo, { adapt: true, note: 'Fordelene regnes ud fra begge holds opstilling, spillere og taktik, og de er med i assistentens tal ovenfor. Modstanderen tilpasser sig ved kampstart og i pausen.' })}
-    <div class="cols pm">${opponentPanel(fx, o)}${pressPanel(fx, o)}</div>
-    <div class="pmopts"><label class="chk big"><input type="checkbox" id="automom" ${u.auto ? 'checked' : ''}> Lad min assistent tage nøglesituationerne (hurtig kamp)</label>
-    <div class="diffrow"><span class="muted small">Sværhedsgrad for de situationer, du spiller</span>${diffPicker('pdiff', diffKey())}</div></div>
-    <div class="row end"><button class="btn" data-act="nav" data-v="tactics">Ændr taktik</button><button class="btn go big" data-act="kickoff">Spark bolden i gang</button></div></div>`;
+    ${back}</div>`;
+
 }
 
 /* ---------- match screen ---------- */
@@ -1232,7 +1262,8 @@ const ACT = {
   kitreset: () => { delete myClub().kit; save(); renderView(); },
   ticket: d => { const u = U(); u.ticket = clamp(u.ticket + +d.v, 6, 60); renderView(); },
   expand: () => { const c = myClub(); if (c.balance < 1.5e6) return toast('Der er ikke penge nok til udvidelsen.'); book('exp', 'Tribuneudvidelse', -1.5e6); U().expand = 8; save(); renderHub(); },
-  kickoff: () => { const cb = $('#automom'); U().auto = !!(cb && cb.checked); const fx = nextFix(); const L = U().xi.filter(id => available(P(id))); if (L.length < 11) return toast('Du skal bruge elleve spilleklare spillere.'); fsEnter(); startMatch(fx); },
+  dayPage: d => { const v = $('#view'); v.dataset.detail = d.v; renderView(); v.scrollTop = 0; },
+  kickoff: d => { const fx = nextFix(); const L = U().xi.filter(id => P(id) && available(P(id))); if (L.length < 11) return toast('Du skal bruge elleve spilleklare spillere.'); U().auto = d.quick === '1'; fsEnter(); startMatch(fx); },
   rotskip: () => { document.body.classList.add('portrait-ok'); try { screen.orientation.unlock(); } catch (e) { /* ignore */ } },
   speed: d => {
     M.speed = +d.v; Store.setJSON('tl.speed', M.speed);
@@ -1271,8 +1302,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'automom') { U().auto=t.checked; save(); }
-  else if (t.id === 'formation') setFormation(t.value);
+  if (t.id === 'formation') setFormation(t.value);
   else if (t.name === 'sdiff' && DIFF[t.value]) { START_DIFF = t.value; const r = t.closest('.diffrow'); r.querySelectorAll('.dopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); r.querySelector('small').textContent = DIFF[t.value].d; }
   else if (t.name === 'pdiff' && DIFF[t.value]) { U().diff = t.value; save(); document.querySelectorAll('.diffpick .dopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); toast(`Sværhedsgrad: ${DIFF[t.value].n}. ${DIFF[t.value].d}`); }
   else if (t.id === 'nation') { startNation = t.value; S = null; pickClub = null; renderStart(); }

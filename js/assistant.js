@@ -80,13 +80,18 @@ Object.assign(ACT,{
   staffSub:()=>{staffSub();renderPanel();}
 });
 
-function advicePanel(o, lineup, opponents) {
-  const key=planAdvice(o), plan=PLANS[key];
-  const next={...lineup,tac:{...lineup.tac,...PLAN_TAC[key]}};
-  const relevant = { press:['press'], wide:['flank','air'], counter:['pace'] };
-  const edge=matchups(next,muOpp(next,opponents)).find(x=>x.s==='u' && relevant[key]?.includes(x.k));
-  const star=key==='mark' && dangerMan(o.id);
-  const reason=star ? fullname(star)+' har '+star.a.sho+' i afslutning. Mandsopdækning sænker deres angreb med 3,5 % og vores midtbane med 1,5 %.' : edge ? 'Vi har '+edge.why+'.' : '';
-  return `<p><b>${esc(plan.n)}</b> · ${esc(reason)} ${esc(plan.d)}</p>
-    <div class="row"><button class="btn go" data-act="plan" data-k="${key}">Brug anbefalingen</button><button class="btn" data-act="nav" data-v="tactics">Se taktik</button></div>`;
+function dayAdvice(fx,o) {
+  const active = curPlan(fx)?.k;
+  const applied = active && active !== 'none' && Object.entries(PLAN_TAC[active] || {}).every(([k,v])=>U().tac[k]===v);
+  const key = applied ? active : planAdvice(o);
+  const [title,reason] = {
+    none:['Hold planen','Jeg kan ikke se en bedre løsning med de spillere, vi har på banen.'],
+    mark:['Mandsopdækning',`Dæk ${dangerMan(o.id)?.ln || 'deres farligste spiller'} tæt. Det svækker deres angreb, men koster lidt på midtbanen.`],
+    press:['Pres højt','Pres deres forsvar, så vi kan vinde bolden tæt på mål. Pas på bolde i dybden.'],
+    counter:['Spil kontra','Stå dybt og spil hurtigt frem, så angriberne får plads til at løbe.'],
+    wide:['Brug kanterne','Spil bredt, så vores backs kan hjælpe med at skabe overtal på kanten.']
+  }[key];
+  return `<section class="panel"><h2>${applied ? 'Din kampplan' : 'Assistentens råd'}</h2><b>${title}</b><p>${esc(reason)}</p>
+    ${applied || key==='none' ? '<button class="btn" data-act="dayPage" data-v="more">Se kampplaner ›</button>' :
+    `<button class="btn" data-act="plan" data-k="${key}">Brug rådet +</button>`}</section>`;
 }

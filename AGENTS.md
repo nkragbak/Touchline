@@ -108,6 +108,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-16 · Codex · Kampdag 0.2.1
+- index.html, js/ui.js og js/assistant.js viser kamp, holdstatus og ét råd. Hold og flere valg ligger i separate paneler. Pressemødet ligger i indbakken. Hurtig kamp aktiverer U().auto, Spil kamp slår det fra.
+- native/android/AndroidManifest.xml er opdateret til versionCode 4. Begge kampstarter og navigation testet i Chromium. Android og Windows mangler fysisk enhedstest.
+
 
 ### 2026-12-16 · Codex · Touchline 0.2.0 · Nyt design til pc og mobil
 - Claude skal opdatere index.html (inkl. indlejret stadionfoto fra docs/jubel/hjemme.jpg), js/ui.js, js/home.js, js/recruitment.js og js/practice.js samlet. Ny petrolgrøn brugerflade med limegrønne valg, mindre rulning, gemmehandlinger under •••, ny kluboversigt med stilling, beskeder og fem ligaresultater. Den tidligere 3D-forside åbnes under Klub → Klubanlæg (grounds). Taktik viser planAdvice, og dødbolde samt spejderopgave kan foldes ud. Ingen ændring af gemmeformat eller kampmotor. native/android/AndroidManifest.xml versionCode 3. tools/check_career.py udvidet. Karriere- og fysiktest bestået, visuel kontrol i Chromium og genåbning af lokal karriere i den pakkede HTML. Windows x64 og APK bygget med native/build.sh, Android signeret med samme testcertifikat. Ikke testet på fysisk telefon, Windows eller i Claude-artefaktet.
