@@ -110,6 +110,18 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · Dribling som hold, bøjet pil ved spark
+- Brugerens ønske: driblingen var for omstændelig og skal ligne NSM. Spilleren løber modsat trækket, og resten af styringen bliver som før.
+- Ny dribling (hl.js `slingTick`, `dribDir`, `dribStart`, `dribSteer`):
+  - Driblingen starter, når man holder fingeren stille på manden med bolden i 0,3 s, eller når man holder et træk på fuld kraft i 0,6 s som før.
+  - Han dribler, så længe fingeren er nede, væk fra trækket. Træk for at styre ham. Indtil fingeren flytter sig, løber han mod mål.
+  - Slip stopper ham med bolden (`H.dribT = null`), og tiden står så stille som før til næste valg.
+  - Tiden kører med 1,3, mens man dribler (`H.sc`).
+  - Banneret "Tiden står stille" vises ikke under dribling.
+  - Hjælpeteksterne i regler, øvelse og kamp er opdateret.
+- Spark (trykket på den store bold): den prikkede boldlinje og den lige pil er erstattet af én pil, der følger boldens forudsagte bane og bøjer med skru og løft. Det er `g3CurveArrow` i hl3d.js, et bånd bygget pr. billede, fordi three.min.js ikke har `TubeGeometry` eller `CatmullRomCurve3`. Der er en 2D-reserve i `g3CurveArrow2D`. `drawFlight` er fjernet.
+- Testnote: i den langsomme headless-browser (cirka 10 billeder/s, `real` er maks. 0,1) kan holdet på 0,3 s nå at udløse, før et Playwright-træk med `steps` kommer frem. Send tryk og træk samlet via `hlPointer`.
+
 ### 2026-12-16 · Claude · Klikbare klubber og spillere, nyt klubkort
 - Brugerens ønske: man skal kunne klikke på andre klubber og spillere, fx på Liga-siden, eller når kampens spiller er fra modstanderen.
 - Nyt klubkort `showClub(cid)` i ui.js: division, placering, point og form, formation og spillestil, trup med niveau efter spejdernes viden (`fuzz`), omdømme, stadion og seneste fem resultater. Kortet siger til, hvis klubben er næste modstander.

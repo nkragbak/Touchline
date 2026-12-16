@@ -2,7 +2,7 @@
 /* ================= live highlights =================
    Real-time play seen from behind the attack. The ball carrier runs on his own; you
    decide what he does with the ball:
-     tap a team-mate  -> pass to feet         hold full pull -> dribble
+     tap a team-mate  -> pass to feet         hold on him / full pull -> dribble while held
      tap open grass   -> pass into space      swipe to a spot -> lofted ball / cross
      swipe into goal  -> placed, curled shot  (bend the swipe to bend the ball)
    Holding a finger or mouse button down slows time while you aim. While a pass is in
@@ -185,7 +185,7 @@ function hlLoop() {
     const o = H.ball.owner, down = (H.ptr && H.ptr.down) || !!H.aim;
     H.paused = !H.over && !H.wait && (!down || (H.ptr && (H.ptr.mode === 'mate' || H.ptr.mode === 'orbit'))) && !!o && o.side === 'a' && !H.dribT && !H.windup;
     slingTick(real);
-    const sc = H.replay || H.paused || H.aim ? 0 : H.cel ? 0.9 : H.over ? 0.9 : down ? (H.dribT ? 0.1 : 0) : H.kick?.space && H.t-H.kick.t0 < 0.22 ? 0.28 : H.slow > 0 ? 1 : 2.3;
+    const sc = H.replay || H.paused || H.aim ? 0 : H.cel ? 0.9 : H.over ? 0.9 : down ? (H.dribT ? (H.ptr?.drib ? 1.3 : 0.1) : 0) : H.kick?.space && H.t-H.kick.t0 < 0.22 ? 0.28 : H.slow > 0 ? 1 : 2.3;
     H.sc = sc;
     let sim = H.stop > 0 ? (H.stop -= real, 0) : real * sc;
     while (sim > 1e-6 && H) { const h = Math.min(sim, 1 / 120); hlUpdate(h); sim -= h; }
@@ -1274,6 +1274,7 @@ function hlPointer(type, e) {
     // the push: the boot meets the ball where the finger was last on it (pushing on through the ball keeps that point)
     if (p.mode === 'push') { if (H.aim) strike(H.aim.ct); return; }
     if (p.mode === 'sling') {
+      if (p.drib) { H.dribT = null; return; }
       if (moved >= 14 * (H.wait && H.kind === 'fk' ? UIS : 1)) return pullRelease(p);
       // A drag still aims from anywhere behind the ball, even over a player.
       if (H.kind === 'fk' && H.wait) {
@@ -1301,11 +1302,28 @@ function hlPointer(type, e) {
     if (moved < 14) userAction('tap', screenTarget(X, Y));
   } else if (type === 'leave') { H.hover = null; }
 }
+/* Dribbling, as in a hold: press on the man on the ball and hold still (or hold a full pull until the arrow turns
+   green) and he runs with it for as long as the finger stays down, away from the pull: drag to steer him. Letting go
+   stops him on the ball, ready for the next pass or shot. */
 function slingTick(real) {
-  const p = H.ptr; if (!p || !p.down || p.mode !== 'sling' || p.drib) return;
+  const p = H.ptr; if (!p || !p.down || p.mode !== 'sling') return;
+  const c = H.ball.owner, ok = c && c.side === 'a' && !H.wait && !H.windup && !H.over;
+  if (p.drib) { if (ok) dribSteer(c, p); else { p.drib = false; H.dribT = null; } return; }
+  if (!ok) return;
   const u = pullOf(p);
-  if (u && !u.first && !H.wait && u.P >= 0.97) { p.full += real; if (p.full > 0.6) p.drib = true; } else p.full = 0;
+  if (u && !u.first && u.P >= 0.97) { p.full += real; if (p.full > 0.6) dribStart(c, p); } else p.full = 0;
+  if (!u && p.onKicker && Math.hypot(p.x - p.sx, p.y - p.sy) < 14) { p.hold = (p.hold || 0) + real; if (p.hold > 0.3) dribStart(c, p); } else p.hold = 0;
 }
+/* which way he runs: away from the pull, or on towards goal until the finger moves */
+function dribDir(c, p) {
+  const u = pullOf(p);
+  if (u) p.dir = { x: u.ux, y: u.uy };
+  if (!p.dir) { const dx = (34 - c.x) * 0.25, dy = -8, L = Math.hypot(dx, dy); p.dir = { x: dx / L, y: dy / L }; }
+  const T = { x: clamp(c.x + p.dir.x * 8, 1, 67), y: clamp(c.y + p.dir.y * 8, 0.5, 58) };
+  return T;
+}
+function dribStart(c, p) { p.drib = true; H.aim = null; dribGo(c, dribDir(c, p)); H.note = ''; renderMUI(); }
+function dribSteer(c, p) { const T = dribDir(c, p); H.dribT = T.y <= 0.5 && T.x > GL && T.x < GR ? { x: T.x, y: -1 } : T; }
 function predictKick(c, pl) {
   const b = { x: pl.from.x, y: pl.from.y, z: 0, vx: 0, vy: 0, vz: 0, curl: 0 }, pts = [], ct = pl.ct || { x: 0, y: 0 };
   let dd, ground = false;
@@ -1323,23 +1341,6 @@ function predictKick(c, pl) {
     if (pl.kind === 'shot' ? b.y <= 0 : ground ? Math.hypot(b.x - x0, b.y - y0) >= dd : (i > 2 && b.z <= 0.001)) break;
   }
   return { pts, lofted: pl.kind !== 'shot' && !ground };
-}
-function drawFlight(f, col, land) {
-  const P = f.pts; if (P.length < 2) return;
-  const n = P.length;
-  // the ball's shadow on the grass for balls in the air, then the ball's own path as dots
-  if (f.lofted) { cx.fillStyle = 'rgba(0,0,0,.28)'; for (let i = 2; i < n; i += 3) { const p = proj(P[i][0], P[i][1], 0.02); if (p) { cx.beginPath(); cx.arc(p[0], p[1], Math.max(2, p[2] * 0.1), 0, 7); cx.fill(); } } }
-  for (let i = 2; i < n; i += 3) {
-    const q = P[i], p = proj(q[0], q[1], q[2] + G3.BR); if (!p) continue;
-    const r = Math.max(3, Math.min(8, p[2] * 0.16)), a = 0.95 - 0.4 * i / n;
-    cx.globalAlpha = a; cx.fillStyle = col; cx.strokeStyle = 'rgba(0,0,0,.45)'; cx.lineWidth = 1.2;
-    cx.beginPath(); cx.arc(p[0], p[1], r, 0, 7); cx.fill(); cx.stroke();
-  }
-  cx.globalAlpha = 1;
-  if (land) {
-    const e = P[n - 1], p = proj(e[0], e[1], 0.03); if (!p) return;
-    cx.strokeStyle = col; cx.lineWidth = 2.5; cx.beginPath(); cx.ellipse(p[0], p[1], Math.max(8, p[2] * 0.7), Math.max(3, p[2] * 0.25), 0, 0, 7); cx.stroke();
-  }
 }
 /* overlay for drags: sling arrow, run paths */
 function drawControls() {
@@ -1365,9 +1366,10 @@ function drawControls() {
   if (H.aim) return drawStrike();
   const p = H.ptr; if (!p || !p.down || p.mode !== 'sling') return;
   const c = kicker(); if (!c) return;
+  if (p.drib) { if (!G3.active && H.dribT) g3Arrow(c, H.dribT, '#46e07a', null); return hudLabel('Dribler · træk for at styre · slip for at stoppe'); }
   const u = pullOf(p), cs = p.onKicker ? proj(c.x, c.y, 0.05) : [p.sx, p.sy];
   if (cs) { cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = 2; cx.setLineDash([4, 5]); cx.beginPath(); cx.moveTo(cs[0], cs[1]); cx.lineTo(p.x, p.y); cx.stroke(); cx.setLineDash([]); }
-  if (!u) return hudLabel('Tryk på en medspiller for at aflevere · træk tilbage for at sigte');
+  if (!u) return hudLabel(p.onKicker && !H.wait ? 'Hold for at drible · træk tilbage for at sigte' : 'Tryk på en medspiller for at aflevere · træk tilbage for at sigte');
   const pl = kickPlan(u), col = pl.kind === 'drib' ? '#46e07a' : pl.P < 0.5 ? '#ffffff' : pl.P < 0.85 ? '#ffd23f' : '#ff5a36';
   if (pl.kind === 'drib') { g3Arrow(c, pl.T, col, null); return hudLabel('Drible · slip'); }
   kickArrow(pl, col);
@@ -1393,8 +1395,8 @@ function drawStrike() {
   let ct = A.ct;
   if (!(H.ptr && H.ptr.mode === 'push') && H.hover && Math.hypot(H.hover.x - w.x, H.hover.y - w.y) <= w.r) ct = contactAt(H.hover.x, H.hover.y, w);
   const pl = kickPlan(A.u, ct), col = '#ffd23f';
-  drawFlight(predictKick(A.u.c, pl), col, pl.kind === 'pass');
-  kickArrow(pl, 'rgba(255,255,255,.7)');
+  // one arrow that bends with the ball's flight, rather than a straight arrow plus a dotted path
+  g3CurveArrow(predictKick(A.u.c, pl).pts, col);
   if (!w.real) {
     // a big ball, lit from the top left
     cx.fillStyle = 'rgba(0,0,0,.28)'; cx.beginPath(); cx.ellipse(w.x + 4, w.y + w.r * 0.95, w.r * 0.8, w.r * 0.18, 0, 0, 7); cx.fill();
@@ -1653,7 +1655,7 @@ function hlRender2D() {
     cx.fillStyle = left < 0.3 ? '#ff5a36' : '#ffd23f'; cx.fillRect(CW - 174 * us, 14 * us, 160 * us * left, 8 * us);
   }
   if (H.paused) { cx.textAlign = 'right'; cx.font = `700 ${15 * us}px Barlow, sans-serif`; cx.fillStyle = '#fff'; cx.fillText('PAUSE · DIT TRÆK', CW - 14 * us, 42 * us); }
-  if (((H.ptr && H.ptr.down) || H.aim) && !H.over) { cx.textAlign = 'right'; cx.font = `700 ${15 * us}px Barlow, sans-serif`; cx.fillStyle = '#ffd23f'; cx.fillText('TIDEN STÅR STILLE', CW - 14 * us, 42 * us); }
+  if (((H.ptr && H.ptr.down && !H.ptr.drib) || H.aim) && !H.over) { cx.textAlign = 'right'; cx.font = `700 ${15 * us}px Barlow, sans-serif`; cx.fillStyle = '#ffd23f'; cx.fillText('TIDEN STÅR STILLE', CW - 14 * us, 42 * us); }
   if (H.over && H.banner) {
     cx.font = '800 56px "Barlow Condensed", Barlow, sans-serif'; cx.textAlign = 'center';
     cx.lineWidth = 8; cx.strokeStyle = 'rgba(0,0,0,.6)'; cx.strokeText(H.banner, CW / 2, CH / 2 - 20); cx.fillStyle = H.res.kind === 'goal' ? '#ffd23f' : '#fff'; cx.fillText(H.banner, CW / 2, CH / 2 - 20);

@@ -1539,7 +1539,7 @@ function g3RenderHL() {
     for (let x = 0; x <= 68; x += 4) { const p = proj(x, ol, 0); if (!p) { st = false; continue; } st ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); st = true; }
     cx.stroke(); cx.setLineDash([]);
   }
-  if (H.dribT && c && c.side === 'a' && !(aim && aim.live)) g3Arrow(c, H.dribT, '#46e07a', 'Dribbling');
+  if (H.dribT && c && c.side === 'a' && (!(aim && aim.live) || H.ptr?.drib)) g3Arrow(c, H.dribT, '#46e07a', 'Dribbling');
   // names only where they matter: the man on the ball, the one you are aiming at, and the one the ball is going to
   const named = new Set([c, tgt && tgt.mate, H.kick && H.kick.to, H.ptr && H.ptr.down && H.ptr.mode === 'mate' ? H.ptr.ent : null]);
   for (const e of H.all) {
@@ -1585,7 +1585,54 @@ function g3ArrowMesh() {
   g.userData = { shaft, head, mat }; g.visible = false; G3.scene.add(g);
   return g;
 }
-function g3ArrowsReset() { for (const a of G3.arrows) a.visible = false; G3.arrN = 0; }
+function g3ArrowsReset() { for (const a of G3.arrows) a.visible = false; G3.arrN = 0; if (G3.carrow) G3.carrow.visible = false; }
+/* a bent arrow along the ball's predicted flight (pts: [x, y, z] in pitch metres), so a curled or lifted kick shows
+   its bend in the arrow itself. A ribbon rebuilt each frame, with the straight arrow's head on the end. */
+function g3CurveArrow(pts, col) {
+  if (pts.length < 3) return;
+  if (!G3.active || !G3.scene) return g3CurveArrow2D(pts, col);
+  const V = q => new THREE.Vector3(q[0] - 34, Math.max(0.3, q[2] + 0.25), q[1]);
+  const n = pts.length, step = Math.max(1, Math.floor(n / 24)), vs = [];
+  for (let i = 0; i < n; i += step) vs.push(V(pts[i]));
+  if (vs.length < 2) return;
+  const k = clamp(G3.cam.position.distanceTo(vs[0]) / 55, 0.6, 1.9), hl = 1.7 * k;
+  // stop the tube where the head starts
+  const end = V(pts[n - 1]); let back = 0, j = vs.length - 1;
+  while (j > 0 && back < hl) { back += vs[j].distanceTo(vs[j - 1]); j--; }
+  const body = vs.slice(0, Math.max(2, j + 1)), base = body[body.length - 1];
+  if (body[0].distanceTo(end) < 1.5) return;
+  let g = G3.carrow;
+  if (!g) {
+    const mat = new THREE.MeshPhongMaterial({ color: '#fff', emissive: '#fff', emissiveIntensity: 0.4, shininess: 30, transparent: true, side: THREE.DoubleSide });
+    const head = g3ArrowMesh().userData.head.clone(); head.material = mat;
+    g = G3.carrow = new THREE.Group(); g.add(head); g.userData = { head, mat, tube: null };
+  }
+  if (g.parent !== G3.scene) G3.scene.add(g);
+  const { head, mat } = g.userData, cc = g3ArrowCol(col);
+  mat.color.set(cc.c); mat.emissive.set(cc.c); mat.opacity = cc.a; mat.depthWrite = cc.a > 0.9;
+  // the shaft: a flat ribbon, as wide as the straight arrow's, lying across the line of flight
+  if (g.userData.tube) { g.remove(g.userData.tube); g.userData.tube.geometry.dispose(); }
+  const w = 0.28 * k, pos = [], idx = [], up = new THREE.Vector3(0, 1, 0);
+  body.forEach((v, i) => {
+    const t = body[Math.min(i + 1, body.length - 1)].clone().sub(body[Math.max(i - 1, 0)]).normalize();
+    const side = new THREE.Vector3().crossVectors(t, up); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize().multiplyScalar(w);
+    pos.push(v.x + side.x, v.y + side.y, v.z + side.z, v.x - side.x, v.y - side.y, v.z - side.z);
+    if (i) { const q = i * 2; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); }
+  });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const tube = new THREE.Mesh(geo, mat);
+  tube.castShadow = true; g.add(tube); g.userData.tube = tube;
+  head.scale.set(1.5 * k, 0.24 * k, Math.max(0.3, base.distanceTo(end))); head.position.copy(base); head.lookAt(end);
+  g.visible = true;
+}
+function g3CurveArrow2D(pts, col) {
+  const P = pts.map(q => proj(q[0], q[1], q[2] + 0.05)).filter(Boolean); if (P.length < 2) return;
+  const b = P[P.length - 1], a = P[Math.max(0, P.length - 4)], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), s0 = 14;
+  cx.strokeStyle = col; cx.fillStyle = col; cx.lineWidth = 5; cx.lineCap = 'round'; cx.lineJoin = 'round';
+  cx.beginPath(); P.slice(0, -1).forEach((p, i) => (i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])));
+  cx.lineTo(b[0] - Math.cos(ang) * s0, b[1] - Math.sin(ang) * s0); cx.stroke(); cx.lineCap = 'butt'; cx.lineJoin = 'miter';
+  cx.beginPath(); cx.moveTo(b[0], b[1]); cx.lineTo(b[0] - Math.cos(ang - 0.5) * s0 * 1.3, b[1] - Math.sin(ang - 0.5) * s0 * 1.3); cx.lineTo(b[0] - Math.cos(ang + 0.5) * s0 * 1.3, b[1] - Math.sin(ang + 0.5) * s0 * 1.3); cx.closePath(); cx.fill();
+}
 function g3Arrow(from, to, col, label) {
   if (!G3.active || !G3.scene) return g3Arrow2D(from, to, col, label);
   const z0 = Math.max(0.35, from.z || 0), z1 = to.z != null ? Math.max(0.3, to.z) : 0.35;
@@ -1630,7 +1677,7 @@ function g3Hud() {
     cx.fillStyle = left < 0.3 ? '#ff5a36' : '#ffd23f'; cx.fillRect(CW - 175, 15, 160 * left, 8);
   }
   if (H.paused) { const y = 12 + 50 * G3.us, t = 'PAUSE · DIT TRÆK'; cx.textAlign = 'left'; cx.font = `700 ${15 * G3.us}px Barlow, sans-serif`; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.5)'; cx.strokeText(t, 14, y); cx.fillStyle = '#fff'; cx.fillText(t, 14, y); }
-  if (((H.ptr && H.ptr.down) || H.aim) && !H.over) { const y = 30 + 14 * G3.us; cx.textAlign = 'center'; cx.font = `700 ${15 * G3.us}px Barlow, sans-serif`; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.5)'; cx.strokeText('TIDEN STÅR STILLE', CW / 2, y); cx.fillStyle = '#ffd23f'; cx.fillText('TIDEN STÅR STILLE', CW / 2, y); }
+  if (((H.ptr && H.ptr.down && !H.ptr.drib) || H.aim) && !H.over) { const y = 30 + 14 * G3.us; cx.textAlign = 'center'; cx.font = `700 ${15 * G3.us}px Barlow, sans-serif`; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.5)'; cx.strokeText('TIDEN STÅR STILLE', CW / 2, y); cx.fillStyle = '#ffd23f'; cx.fillText('TIDEN STÅR STILLE', CW / 2, y); }
   if (H.over && H.banner && H.res.kind !== 'goal') {
     cx.font = '800 56px "Barlow Condensed", Barlow, sans-serif'; cx.textAlign = 'center';
     cx.lineWidth = 8; cx.strokeStyle = 'rgba(0,0,0,.55)'; cx.strokeText(H.banner, CW / 2, CH / 2 - 30); cx.fillStyle = '#fff'; cx.fillText(H.banner, CW / 2, CH / 2 - 30);
