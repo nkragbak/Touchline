@@ -30,7 +30,7 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i Danmark, England, Sv
      - `min-width:761px` for computer.
    - Canvas-tekst skaleres med `UIS` (match.js).
    - Tryk betyder "vis". Træk betyder "flyt/byt". På touch kræver rækker i rullelister et kort hold, før man kan trække.
-6. **Gemte karrierer må aldrig gå tabt.**
+6. **Gemte karrierer.** Under den aktive udvikling må gamle gemte karrierer gerne gå i stykker (brugerens beslutning 2026-12-16). Brug ikke tid på migrering eller bagudkompatibilitet nu. Reglerne nedenfor gælder igen før en offentlig udgivelse.
    - Gem-formatet har `SAVE_VER` (game.js).
    - Nye felter skal have fornuftige standardværdier, eller de skal tilføjes i `migrateSave`.
    - Gamle gemte spil skal kunne indlæses. Brug `?.` og `??` på data, der kan mangle i gamle gemte spil.
@@ -99,9 +99,8 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 - Commit direkte til `main`, med én commit pr. sammenhængende ændring.
 - Commit-beskeden skal kort sige, hvad der er ændret, og hvorfor.
-- **Brugeren spiller nu via Windows-EXE og Android-APK, ikke i browseren** (besluttet 2026-12-16). Byg dem med `native/build.sh` efter hver spilbar ændring, og hæv `versionCode` i `native/android/AndroidManifest.xml`.
-  - APK'en skal signeres med den samme testnøgle hver gang. Ellers skal appen afinstalleres, og så forsvinder de lokale karrierer. Nøglen ligger kun hos den agent, der har bygget de hidtidige APK'er (Codex), og må ikke i Git.
-  - Claude-artefaktet opdateres kun, når brugeren beder om det.
+- **Fejlrettelse og afprøvning sker i Claude-artefaktet i browseren**, fordi det er hurtigst (besluttet 2026-12-16). Claude opdaterer artefaktet efter hver spilbar ændring på `main`. Andre agenter skriver i deres post, hvilke filer der er ændret.
+- Windows-EXE og Android-APK (`native/build.sh`) bygges kun, når brugeren beder om det. Hæv da `versionCode` i `native/android/AndroidManifest.xml`. APK'en signeres med den samme testnøgle som de tidligere APK'er (ligger hos Codex, aldrig i Git).
 - Tilføj **øverst** under Seneste ændringer en post med:
   - dato
   - agent
@@ -110,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+
+### 2026-12-16 · Claude · Arbejdsgang: artefaktet til iteration, gemte karrierer må gå i stykker
+- Brugeren afprøver og melder fejl via Claude-artefaktet i browseren. EXE og APK bygges kun efter ønske. Gamle gemte karrierer må gå i stykker under udviklingen. Se Principper punkt 6 og Arbejdsgang.
+- Artefaktet opdateret til 817c649 (design 0.2.0–0.2.2, uden defensive valg og 2D-knap). Artefaktversion 1797425375-f7a4. Siden starter i artefaktets viser uden fejl ud over manglende WebGL i testviseren.
 
 ### 2026-12-16 · Claude · Defensive valg og 2D-knappen fjernet
 - Brugerens ønske: Defensive valg skal ikke være i spillet, og man skal ikke kunne skifte til 2D i kampvisningen.
