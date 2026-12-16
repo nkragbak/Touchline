@@ -110,6 +110,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · Hjælpetekster gennemgået
+- `rules.js`: trækket beskrives som kraftpil (farver, kort træk = fuld kraft, ring om medspillerens fødder), den buede flugtbane, grøn dribling. 2D-knappen er fjernet fra teksten (findes ikke længere). Nyt afsnit "Under kampen" (hastighed, Hold og taktik med formation/energi, Assistenten overtager, Deres mål, Lyd). Kampanalyse: fem seneste kampe (`u.reps` holder 5). Højde vælges på bolden, ikke med trækket. Klikbare klubber/spillere og managerens udseende nævnt.
+- `ui.js`: kamp-hjælpen og taktikboksen opdateret (fortrolighed gemmes pr. formation).
+- Fejl rettet: Delegér "Nøglesituationer" satte `u.auto`, som kickoff altid overskrev. Den er nu `u.duties.auto`, og kickoff bruger `quick || duties.auto`.
+
 ### 2026-12-16 · Claude · Assistent overtager, målbrøl, ny 3D-situation nulstiller, begge ben, formation i pausen
 - `ui.js`: knappen `massistBtn()` i kampens `.mctl` (ACT `massist`) slår `U().auto` til/fra for resten af kampen. Kickoff nulstiller den som før.
 - `sfx.js`: `SFX.roar(happy, size)`: vores mål lægger brøl, rumlen, skrig (LFO) og ~70 klap over ~6 s gennem en compressor. Redning mod modstanderen bruger `roar(true, 0.45)`.

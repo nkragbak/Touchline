@@ -10,7 +10,7 @@ const DUTIES = {
 };
 function dutiesPanel() {
   const u=U();
-  modal(`<h2>Arbejdsfordeling</h2><p>Vælg de opgaver, du vil overlade til staben. Du kan altid overtage igen.</p>${Object.entries(DUTIES).map(([k,v])=>`<p><button class="btn ${(k==='auto'?u.auto:u.duties?.[k])?'go':''}" data-act="duty" data-k="${k}">${(k==='auto'?u.auto:u.duties?.[k])?'Staben':'Mig'} · ${v}</button></p>`).join('')}<button class="btn" data-act="close">Færdig</button>`);
+  modal(`<h2>Arbejdsfordeling</h2><p>Vælg de opgaver, du vil overlade til staben. Du kan altid overtage igen.</p>${Object.entries(DUTIES).map(([k,v])=>`<p><button class="btn ${u.duties?.[k]?'go':''}" data-act="duty" data-k="${k}">${u.duties?.[k]?'Staben':'Mig'} · ${v}</button></p>`).join('')}<button class="btn" data-act="close">Færdig</button>`);
 }
 function prepareTeam(fx) {
   const u=U();
@@ -76,7 +76,7 @@ function liveAdvice() {
 }
 Object.assign(ACT,{
   duties:dutiesPanel,
-  duty:d=>{const u=U();u.duties||={};if(d.k==='auto')u.auto=!u.auto;else u.duties[d.k]=!u.duties[d.k];save();dutiesPanel();},
+  duty:d=>{const u=U();u.duties||={};u.duties[d.k]=!u.duties[d.k];save();dutiesPanel();},
   staffSub:()=>{staffSub();renderPanel();}
 });
 

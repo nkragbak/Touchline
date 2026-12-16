@@ -1,13 +1,13 @@
 /* ---------- how it works ---------- */
 function rulesControls() {
   return `<h3>Angreb</h3><ul class="rules">
-    <li><b>Spillet pauser</b>, hver gang din spiller har bolden, og venter på din ordre. Tiden står stille, mens du sigter og sparker.</li>
+    <li><b>Spillet pauser</b>, hver gang din spiller har bolden, og venter på din ordre. Tiden står stille, mens du sigter og sparker; den løber kun, mens du dribler.</li>
     <li><b>Tryk på en medspiller</b> for at aflevere til ham: en enkel bold i fødderne, eller lige foran hans løb, chippet over dem, der står i vejen. Mens en aflevering er på vej, kan du trykke på en anden medspiller, så modtageren spiller den direkte videre.</li>
     <li><b>Stikning</b> – tryk på græsset, og træk en medspiller hen til den gule ring. Du kan også tegne løbet først.</li>
     <li><b>Træk og tryk.</b> Indlæg, skud, dødbolde og afleveringer i rum fungerer på samme måde.</li>
-    <li><b>1. Træk:</b> træk baglæns fra manden med bolden eller fra et vilkårligt sted på græsset. Pilen peger den modsatte vej: dér går bolden hen. Sigt mod målet for at skyde, alle andre steder for at aflevere til en medspiller dér eller ud i rummet. Et langt træk sparker hårdere; et kort giver et placeret skud.</li>
-    <li><b>2. Tryk:</b> slip, og en stor bold dukker op. Tryk dér, hvor støvlen skal ramme den. Under bolden løfter den (en løftet aflevering, et indlæg, en chip, et stigende skud); gennem toppen holder den lav og hård; ud for midten skruer den den modsatte vej. Flugtbanen følger din finger; slip for at sparke. Skud ud for midten er lidt mindre præcise. Tryk et andet sted (eller Escape) for at trække igen.</li>
-    <li><b>Træk ud over fuld kraft</b> for at drible: han løber med bolden væk fra dit træk, og du styrer ham med fingeren. Skub ind mod ham igen, så står tiden stille, og skudpilen er tilbage. Før fingeren helt tilbage til ham, så forsvinder pilen, og du kan tænke dig om. Dribl mellem stolperne for at løbe bolden i mål.</li>
+    <li><b>1. Træk:</b> træk baglæns fra manden med bolden eller fra et vilkårligt sted på græsset. Bolden går den modsatte vej af dit træk. Pilen viser kraften: den vokser og skifter fra lysegul over gul til orange, og fuld kraft nås allerede ved et kort træk. Sigt mod målet for at skyde, alle andre steder for at aflevere til en medspiller dér (han får en ring om fødderne) eller ud i rummet. Mere kraft sparker hårdere og længere; et kort træk giver et placeret skud.</li>
+    <li><b>2. Tryk:</b> slip, og en stor bold dukker op. Tryk dér, hvor støvlen skal ramme den. Under bolden løfter den (en løftet aflevering, et indlæg, en chip, et stigende skud); gennem toppen holder den lav og hård; ud for midten skruer den den modsatte vej. Den buede pil viser flugtbanen og følger din finger; slip for at sparke. Skud ud for midten er lidt mindre præcise. Tryk et andet sted (eller Escape) for at trække igen.</li>
+    <li><b>Træk ud over fuld kraft</b> for at drible (pilen bliver grøn): han løber med bolden væk fra dit træk, og du styrer ham med fingeren. Skub ind mod ham igen, så står tiden stille, og skudpilen er tilbage. Før fingeren helt tilbage til ham, så forsvinder pilen, og du kan tænke dig om. Dribl mellem stolperne for at løbe bolden i mål.</li>
     <li><b>Træk i en medspiller</b> for at tegne det løb, han skal tage; spillet står stille, mens du tegner. Træk mod et punkt på et tegnet løb for at spille bolden ind i rummet foran ham.</li>
     <li><b>Mens en aflevering er i luften</b>, kan du trække fra modtageren for at gøre klar til et direkte skud eller en direkte aflevering, eller et hovedstød på et indlæg.</li>
     <li><b>Stærk og svag fod.</b> Hver spiller har et stærkt ben (se spillerkortet), nogle få er tobenede. Står han stille, sætter han sig til sit stærke ben. I fart falder en bold, der skal godt ud til højre, på venstrebenet og omvendt. Med det svage ben spredes skud og afleveringer mere, og skud har lidt mindre kraft. Dødbolde tages altid med det stærke ben.</li>
@@ -16,7 +16,12 @@ function rulesControls() {
     <li><b>Frispark og straffespark</b> starter bag bolden. Træk baglæns fra bolden for at sigte, og tryk så på selve bolden for at vælge sparket. Muren bliver gennemsigtig, mens du sigter. Ved frispark kan du også trykke på en medspiller for at aflevere.</li>
     <li><b>Hjørnespark:</b> træk hvor som helst for at sigte indlægget, og spark så under bolden for at løfte den ind, eller gennem midten for en kort bold langs jorden.</li></ul>
     <h3>Kamera</h3><ul class="rules">
-    <li>Stryg med én finger uden for boldholderens cirkel for at dreje kameraet. Start på en medspiller for at tegne en løberute. Du kan også dreje med to fingre, højre museknap, knapperne ↺ ↻ eller Q og E. Zoom med to fingre, musehjulet eller + og −. ⌂ eller R nulstiller. 2D skifter til den enkle visning.</li></ul>`;
+    <li>Stryg med én finger uden for boldholderens cirkel for at dreje kameraet. Start på en medspiller for at tegne en løberute. Du kan også dreje med to fingre, højre museknap, knapperne ↺ ↻ eller Q og E. Zoom med to fingre, musehjulet eller + og −. ⌂ eller R nulstiller.</li></ul>
+    <h3>Under kampen</h3><ul class="rules">
+    <li><b>Hastighed</b> styrer, hvor hurtigt den simulerede kamp løber mellem dine situationer.</li>
+    <li><b>Hold og taktik</b> sætter kampen på pause. Ændr mentalitet, pres, afleveringer og bredde, og foretag udskiftninger ved at trække en bænkspiller ind over den, der skal ud. På en stor skærm står dine elleve i formationen med deres energi i procent. Assistenten foreslår, hvem der trænger til at komme ud.</li>
+    <li><b>Assistenten overtager resten</b> lader ham spille kampens resterende chancer for dig. Tryk igen for at tage over selv. “Hurtig kamp” på kampdagen gør det fra start.</li>
+    <li><b>Deres mål</b> vælger, om du ser en genudsendelse, når modstanderen scorer, og <b>Lyd</b> slår publikum, spark og fløjt til og fra.</li></ul>`;
 }
 function vRules() {
   const pct = v => Math.round(v * 100) + '%';
@@ -43,12 +48,12 @@ function vRules() {
     <li><b>Kondition</b> kan sænke en vurdering med op til 28 %, og <b>moral</b> flytter den cirka 6 % op eller ned.</li>
     <li>Vurderingerne lægges sammen til holdets <b>angreb</b>, <b>midtbane</b> og <b>forsvar</b>. Mentalitet, pres, afleveringsstil og bredde flytter dem; fortrolighed med formationen og ledere løfter dem.</li>
     <li><b>Midtbane mod midtbane</b> afgør boldbesiddelsen, og hvor ofte chancerne kommer. <b>Angreb mod forsvar</b> afgør, hvor god hver chance er.</li>
-    <li>Din <b>assistent</b> forbedrer en smule de chancer, du lader ham spille.</li></ul>
+    <li>Din <b>assistent</b> forbedrer en smule de chancer, du lader ham spille: via “Hurtig kamp”, “Assistenten overtager resten” under kampen eller fast under Delegér (Nøglesituationer).</li></ul>
   <h3>Hver egenskab</h3>
   <div class="scroll"><table class="tbl compact stack"><thead><tr><th>Egenskab</th><th>Simuleret kamp</th><th>Situationer, du spiller</th></tr></thead><tbody>${att}</tbody></table></div>
   <h3>Træning og kort</h3><ul class="rules">
     <li><b>Kort</b> er måden, dine spillere bliver bedre på. Du får dem fra træning og resultater og spiller dem på en hvilken som helst spiller i truppen fra Træning-skærmen.</li>
-    <li><b>Træningsfokus</b> vælger evnen på ugens kort: Offensiv giver Afslutning, Aflevering eller Dribling; Defensiv giver Tackling, Målmandsspil eller Fysik; Fysisk giver Fart eller Fysik; Alsidig giver en vilkårlig evne; Taktisk giver et Valgfri evne-kort; Hvile giver et Friske ben-kort. Hård træning kan give et ekstra kort; let træning giver nogle gange intet. Bedre trænere giver flere sølv- og guldkort.</li>
+    <li><b>Træningsfokus</b> vælger evnen på ugens kort: Offensiv giver Afslutning, Aflevering eller Dribling; Defensiv giver Tackling, Målmandsspil eller Fysik; Fysisk giver Fart eller Fysik; Alsidig giver en vilkårlig evne; Taktisk giver et Valgfri evne-kort og øger fortroligheden med formationen mest; Hvile giver et Friske ben-kort. Hård træning kan give et ekstra kort; let træning giver nogle gange intet. Bedre trænere giver flere sølv- og guldkort.</li>
     <li><b>Kampe</b>: en sejr giver ofte et kort, rent bur giver nogle gange et tacklings- eller målmandskort, og mindst ét mål giver ét afslutningskort, også ved simulering. Klarer du en udfordring, får du i stedet dens kort én gang pr. kamp. Kampens spiller kan give et Valgfri evne-kort. Hver sæson slutter med en pakke på tre.</li>
     <li><b>Niveauer</b>: bronze +1, sølv +2, guld +3 til en egenskab (højst 20). Tre ens kort bliver til ét på næste niveau.</li>
     <li><b>Potentiale</b>: evnekort virker kun på en spiller under hans potentiale. Et potentialekort hæver det med 2, 4 eller 6. Friske ben giver kondition tilbage; Opmuntring løfter moralen.</li>
@@ -93,15 +98,17 @@ function vRules() {
     <li>Lej dine egne spillere ud (fra deres profil) til klubber, der vil give dem spilletid. Den anden klub betaler det meste af hans løn, og en ung spiller, der spiller fast, udvikler sig hurtigere, end han ville i dine reserver. Der kommer rapporter hver ottende uge, og du kan kalde ham tilbage efter fire.</li></ul>
   <h3>Kampanalyse</h3><ul class="rules">
     <li>Efter slutfløjtet viser “Kampanalyse” kapløbet om forventede mål (xG), begge holds skudkort, nøgletallene, hver spillers karakter med begrundelser, og din assistents vurdering af, hvad der afgjorde kampen. xG er chancen for, at et skud går ind: 0,76 for et straffespark, et par hundrededele for et langskud.</li>
-    <li>Analysen af dine tre seneste kampe kan åbnes igen fra resultatbeskeden i din indbakke.</li></ul>
+    <li>Analysen af dine fem seneste kampe kan åbnes igen fra resultatbeskeden i din indbakke.</li></ul>
   <h3>Genudsendelser</h3><ul class="rules">
     <li>Dine mål fra nøglesituationer vises straks igen i slowmotion. Mål mod dig vises også (slå det fra med “Deres mål: genudsendelse”). Efter slutfløjtet viser “Se målene” alle kampens mål.</li></ul>
   <h3>Godt at vide</h3><ul class="rules">
     <li>Nøglesituationer bruger spillerens rå egenskaber: kondition og moral ændrer dem ikke dér.</li>
-    <li>Kraften i dit træk vælger et placeret skud eller et kraftskud og dets højde; hvor hurtigt bolden flyver, afhænger af skyttens afslutning.</li>
-    <li>En ordre om at drible gør ikke en god dribler hurtigere; dribling hjælper ham med at beholde bolden i en duel.</li></ul>
+    <li>Kraften i dit træk vælger et placeret skud eller et kraftskud; højden vælger du med, hvor du rammer bolden. Hvor hurtigt bolden flyver, afhænger af skyttens afslutning, og om han bruger sit stærke ben.</li>
+    <li>Dribling gør ikke en spiller hurtigere med bolden; den hjælper ham med at tage imod og beholde bolden i en duel.</li></ul>
   <h3>Din karriere</h3><ul class="rules">
-    <li>På forsiden kan du delegere opgaver og se din managerprofil. Omdømmet stiger med fem point, når du når sæsonmålet, og falder med fire, hvis du misser. Førstepladsen giver seks ekstra. Højere omdømme åbner for større klubber.</li>
+    <li>Under Klub kan du delegere opgaver til staben (Delegér). Tryk på dit ansigt øverst for din managerprofil, hvor du også kan ændre dit udseende.</li>
+    <li>Tryk på en klub eller en spiller, fx i ligatabellen, kampprogrammet, topscorerlisten eller kamprapporten, for at se deres kort. ‹ Tilbage fører dig til det forrige kort.</li>
+    <li> Omdømmet stiger med fem point, når du når sæsonmålet, og falder med fire, hvis du misser. Førstepladsen giver seks ekstra. Højere omdømme åbner for større klubber.</li>
     <li>Brug Transfers til spejderopgaver. Følg en spiller fra hans profil. Ved køb kan du bytte en lavere pris for en del af næste salg eller en oprykningsbonus.</li>
     <li>Højt pres giver flere erobringer, bredde giver flere indlæg, og lavt pres med direkte spil giver flere kontraer. Taktiske fordele øger chancen for netop den situation. Se specialer på spillerkortet.</li>
     <li>Efter 100 registrerede kampe for samme klub bliver spilleren klublegende.</li></ul>

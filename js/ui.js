@@ -471,7 +471,7 @@ function vTactics(focus) {
       ${advice ? `<div class="coachTip"><strong>Assistentens råd mod ${esc(opponent.name)}</strong><b>${esc(advice.n)}</b> · ${esc(advice.d)}</div>` : ''}
       <details class="tMore"><summary>Anfører og dødbolde</summary>${rolesPanel()}</details>
       <div class="rat">${[['Angreb', r.att], ['Midtbane', r.mid], ['Forsvar', r.def]].map(([l, v]) => `<div><span>${l}</span>${bar(v - 30, 50)}<b>${Math.round(v)}</b></div>`).join('')}</div>
-      <details class="tMore"><summary>Sådan virker taktikken</summary><p class="muted small">Offensiv mentalitet skaber flere chancer, men efterlader huller. Pres, afleveringer og bredde giver kun noget, når de rammer en svaghed hos modstanderen (se Taktiske fordele). Højt pres trætter benene. Et skift af formation nulstiller fortroligheden; træn Taktisk for at opbygge den.</p></details>
+      <details class="tMore"><summary>Sådan virker taktikken</summary><p class="muted small">Offensiv mentalitet skaber flere chancer, men efterlader huller. Pres, afleveringer og bredde giver kun noget, når de rammer en svaghed hos modstanderen (se Taktiske fordele). Højt pres trætter benene. Hver formation har sin egen fortrolighed, og en ny starter lavt; træn Taktisk for at opbygge den.</p></details>
       ${(fx => { if (!fx) return ''; const o = clubById(fx.h === u.club ? fx.a : fx.h); return muCard(L, clubLineup(o.id), { adapt: true, note: `Mod næste modstander, ${esc(o.name)}.` }); })(nextFix())}
     </div></div>`;
 }
@@ -954,7 +954,7 @@ function renderMUI() {
     if (!H) { e.innerHTML = ''; return; }
     const c = H.ball.owner;
     const help = {
-      open: 'Tryk på en medspiller for at aflevere til ham. Tryk på græsset for at spille i rummet, og træk en medspiller hen til den gule ring. Til skud og indlæg trækker du baglæns fra manden med bolden (eller et vilkårligt sted på græsset): pilen viser, hvor bolden går hen, og et længere træk sparker hårdere. Slip, og tryk så på den store bold dér, hvor du vil ramme den: nedenunder løfter den, toppen holder den lav, siderne skruer den. Træk ud over fuld kraft for at drible, og skub ind igen for at stoppe og sigte. Dribl mellem stolperne for at løbe bolden i mål. Træk i en medspiller for at tegne hans løb. Tiden står stille, mens du sigter.',
+      open: 'Tryk på en medspiller for at aflevere til ham. Tryk på græsset for at spille i rummet, og træk en medspiller hen til den gule ring. Til skud og indlæg trækker du baglæns fra manden med bolden (eller et vilkårligt sted på græsset): bolden går den modsatte vej, og pilen viser kraften, der er fuld allerede efter et kort træk. Slip, og tryk så på den store bold dér, hvor du vil ramme den: nedenunder løfter den, toppen holder den lav, siderne skruer den. Træk ud over fuld kraft for at drible, og skub ind igen for at stoppe og sigte. Dribl mellem stolperne for at løbe bolden i mål. Træk i en medspiller for at tegne hans løb. Tiden står stille, mens du sigter.',
       fk: 'Tryk på en medspiller for at aflevere. Træk baglæns fra bolden for at sigte mod målet (eller en medspiller), og tryk så på bolden dér, hvor du vil ramme den: nedenunder løfter den over muren, siden skruer den.',
       corner: 'Træk hvor som helst for at sigte hjørnesparket, og tryk så på bolden: nedenunder løfter et indlæg ind, gennem midten spiller den kort langs jorden. Træk i medspillere for at bestemme deres løb. Mens indlægget er i luften, trækker du fra modtageren for et hovedstød.',
       pen: 'Træk baglæns fra bolden mod dit hjørne (et længere træk sparker hårdere), og tryk så på bolden: lavt holder den nede, nedenunder løfter den. Målmanden gætter på en side.'
@@ -1319,7 +1319,7 @@ const ACT = {
   expand: () => { const c = myClub(); if (c.balance < 1.5e6) return toast('Der er ikke penge nok til udvidelsen.'); book('exp', 'Tribuneudvidelse', -1.5e6); U().expand = 8; save(); renderHub(); },
   dayPage: d => { const v = $('#view'); v.dataset.detail = d.v; renderView(); v.scrollTop = 0; },
   massist: (d, b) => { const u = U(); u.auto = !u.auto; b.outerHTML = massistBtn(); toast(u.auto ? 'Assistenten spiller resten af kampen. Du kan tage over igen når som helst.' : 'Du tager selv chancerne igen fra næste situation.'); },
-  kickoff: d => { const fx = nextFix(); const L = U().xi.filter(id => P(id) && available(P(id))); if (L.length < 11) return toast('Du skal bruge elleve spilleklare spillere.'); U().auto = d.quick === '1'; fsEnter(); startMatch(fx); },
+  kickoff: d => { const fx = nextFix(); const L = U().xi.filter(id => P(id) && available(P(id))); if (L.length < 11) return toast('Du skal bruge elleve spilleklare spillere.'); U().auto = d.quick === '1' || !!U().duties?.auto; fsEnter(); startMatch(fx); },
   rotskip: () => { document.body.classList.add('portrait-ok'); try { screen.orientation.unlock(); } catch (e) { /* ignore */ } },
   speed: d => {
     M.speed = +d.v; Store.setJSON('tl.speed', M.speed);
