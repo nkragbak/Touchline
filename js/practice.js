@@ -13,7 +13,7 @@ function practiceMenu() {
   modal(`<h2>Træningsbanen</h2>
     <p>Øv dig med dit hold uden at bruge energi eller gå en uge frem. Hvor mange mål kan du score i træk?</p>
     <div class="drills">${Object.entries(DRILLS).map(([key, d]) => `<button class="btn" data-act="drill" data-v="${key}">${d.title}<small>Rekord · ${drillBest(key)}</small></button>`).join('')}</div>
-    <p class="muted small">Rekorder gemmes i denne browser. I den sidste øvelse tæller kun mål på hovedstød.</p>`);
+    <p class="muted small">Rekorder gemmes på denne enhed. I den sidste øvelse tæller kun mål på hovedstød.</p>`);
 }
 function practiceStart(key, guided = false) {
   if (M || !DRILLS[key]) return;
@@ -70,7 +70,7 @@ function practiceResult() {
   panel.innerHTML = `<div class="panel"><h2>${esc(title)}</h2>
     ${H.res.tip ? `<p>${esc(H.res.tip)}</p>` : ''}
     <p>${d.record ? 'Ny rekord! ' : ''}${d.streak} i træk · Rekord ${d.best}</p>
-    ${d.unsaved ? '<p>Rekorden kunne ikke gemmes i browseren.</p>' : ''}
+    ${d.unsaved ? '<p>Rekorden kunne ikke gemmes på enheden.</p>' : ''}
     <div class="row"><button class="btn go" data-act="retryDrill">Prøv igen</button>
     ${finish}</div></div>`;
   panel.hidden = false;

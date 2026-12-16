@@ -6,16 +6,16 @@ function playerLink(p) {
 }
 function searchPanel() {
   const u=U(), q=u.assignment, list=Object.keys(u.watch||{}).map(P).filter(Boolean);
-  return `<section class="panel"><h3>Ønskeliste · ${list.length}</h3>
+  return `<section class="scoutDesk"><details ${$('.scoutDesk details')?.open?'open':''}><summary>Ønskeliste (${list.length})</summary>
   <div class="row">${list.map(playerLink).join('') || 'Åbn en spillerprofil for at følge pris, kontrakt, trivsel, bud og lejemuligheder.'}</div>
-  <details ${q?'open':''}><summary>Spejderopgave${q?' · '+q.left+' uger tilbage':''}</summary>
+  </details><details ${q || u.found?.length || $('.scoutDesk details:last-child')?.open?'open':''}><summary>Spejderopgave${q?' · '+q.left+' uger tilbage':''}</summary>
   ${q?`<p>${POS_LONG[q.pos]} · højst ${q.age} år · ${money(q.fee)} · ${ATTR_N[q.key]}</p>`:
   `<div class="row"><label class="fld">Position<select id="findPos">${POS.map(k=>`<option value="${k}">${POS_LONG[k]}</option>`).join('')}</select></label>
   <label class="fld">Styrke<select id="findKey">${ATTR.map(k=>`<option value="${k}">${ATTR_N[k]}</option>`).join('')}</select></label>
   <label class="fld">Maks. alder<input type="number" min="15" max="45" id="findAge" value="23"></label>
   <label class="fld">Maks. pris (${NAT().cur.toUpperCase()})<input type="number" min="0" id="findFee" value="${toCur(1500000)}"></label>
-  <button class="btn go" data-act="findPlayers">Søg i to uger</button></div>`}</details>
-  ${(u.found||[]).map(P).filter(p=>p&&!isMine(p)).map(p=>`<p>${playerLink(p)} · ${money(askingPrice(p))} · ${ATTR_N[u.searched]} ${p.a[u.searched]}/20 · ${ovr(p)>teamStrength(u.club)?'Kan styrke holdet':'Mulig reserve'}</p>`).join('')}</section>`;
+  <button class="btn go" data-act="findPlayers">Søg i to uger</button></div>`}
+  ${(u.found||[]).map(P).filter(p=>p&&!isMine(p)).map(p=>`<p>${playerLink(p)} · ${money(askingPrice(p))} · ${ATTR_N[u.searched]} ${p.a[u.searched]}/20 · ${ovr(p)>teamStrength(u.club)?'Kan styrke holdet':'Mulig reserve'}</p>`).join('')}</details></section>`;
 }
 function recruitWeek() {
   const u=U(), q=u.assignment;

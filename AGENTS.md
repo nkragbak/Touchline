@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Codex · Touchline 0.2.0 · Nyt design til pc og mobil
+- Claude skal opdatere index.html (inkl. indlejret stadionfoto fra docs/jubel/hjemme.jpg), js/ui.js, js/home.js, js/recruitment.js og js/practice.js samlet. Ny petrolgrøn brugerflade med limegrønne valg, mindre rulning, gemmehandlinger under •••, ny kluboversigt med stilling, beskeder og fem ligaresultater. Den tidligere 3D-forside åbnes under Klub → Klubanlæg (grounds). Taktik viser planAdvice, og dødbolde samt spejderopgave kan foldes ud. Ingen ændring af gemmeformat eller kampmotor. native/android/AndroidManifest.xml versionCode 3. tools/check_career.py udvidet. Karriere- og fysiktest bestået, visuel kontrol i Chromium og genåbning af lokal karriere i den pakkede HTML. Windows x64 og APK bygget med native/build.sh, Android signeret med samme testcertifikat. Ikke testet på fysisk telefon, Windows eller i Claude-artefaktet.
+
 ### 2026-12-16 · Codex · Fast bundlinje og klubvalg på forsiden
 - index.html og js/ui.js. På store skærme ligger karriererne fast og kun opsætningen ruller. På små eller lave skærme deler indholdet ét rulleområde. Generér ny verden og Tag jobbet ligger i en separat bundrække. Klubvalg bevarer rul og navn. Claude skal opdatere index.html og js/ui.js. native/android/AndroidManifest.xml hævet til 0.1.1 (2). Testet med tre karrierer i 12 skærmstørrelser og tools/check_career.py. EXE og APK bygget, samme Android-testcertifikat, ingen fysisk enhedstest. Det mørke designforslag er kun en skitse.
 

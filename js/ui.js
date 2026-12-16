@@ -39,12 +39,12 @@ const firstFree = () => { for (let n = 1; n <= SLOTS; n++) if (!slotMeta(n)) ret
 function slotsPanel() {
   const ms = Array.from({ length: SLOTS }, (_, i) => slotMeta(i + 1)), any = ms.some(Boolean), tgt = NEWSLOT ?? firstFree() ?? SLOT;
   const card = (m, n) => m ? `<div class="career-slot"><span class="crestw">${crest({ c1: m.c1, c2: m.c2, short: m.short, name: m.club }, 34)}</span><span class="sl"><b>${esc(m.club)}</b><small>${esc(m.mgr || '')} · sæson ${m.season}, ${m.week ? 'uge ' + m.week : 'opstart'} · ${m.div}. division${m.pos ? ', nr. ' + m.pos : ''}${m.trophies ? ` · ${m.trophies} trofæ${m.trophies > 1 ? 'er' : ''}` : ''}</small><small class="muted">Plads ${n} · gemt ${ago(m.at)}</small></span>
-      <span class="sacts"><button class="btn go" data-act="loadslot" data-v="${n}">Fortsæt</button><button class="btn ghost sm" data-act="exportslot" data-v="${n}">Sikkerhedskopi</button><button class="btn ghost sm danger" data-act="delslot" data-v="${n}" aria-label="Slet karrieren på plads ${n}">Slet</button></span></div>`
+      <span class="sacts"><button class="btn go" data-act="loadslot" data-v="${n}">Fortsæt</button><button class="btn ghost moreSlot" data-act="slotmenu" data-v="${n}" aria-label="Administrér karriere ${n}">•••</button></span></div>`
     : `<div class="career-slot empty ${tgt === n ? 'tgt' : ''}"><span class="sl"><b>Tom plads ${n}</b><small class="muted">${tgt === n ? 'Din nye karriere gemmes her' : 'Ledig'}</small></span><span class="sacts">${tgt === n ? '' : `<button class="btn ghost sm" data-act="newslot" data-v="${n}">Start her</button>`}</span></div>`;
   return `<section class="slots"><h2>${any ? 'Dine karrierer' : 'Karrierer'}</h2>${ms.map((m, i) => card(m, i + 1)).join('')}
     <div class="row"><button class="btn ghost" data-act="importdlg">Importér en karriere</button></div>
     <p class="small cloudnote" ${typeof Cloud !== 'undefined' && Cloud.ok ? '' : 'hidden'}>☁ Gemmes også på din Claude-konto, så du kan spille videre på telefon og computer.</p>
-    ${storageOK() ? '' : '<p class="note">Denne browser lader ikke Touchline gemme. Din karriere går tabt, når du lukker siden, medmindre du tager en sikkerhedskopi (Kontor → Gem og sikkerhedskopi).</p>'}</section>`;
+    ${storageOK() ? '' : '<p class="note">Touchline kan ikke gemme på denne enhed. Din karriere går tabt, når du lukker siden, medmindre du tager en sikkerhedskopi (Kontor → Gem og sikkerhedskopi).</p>'}</section>`;
 }
 function renderStart() {
   const manager = document.getElementById("mgr")?.value;
@@ -56,11 +56,10 @@ function renderStart() {
   };
   app().innerHTML = `<div class="start"><div class="startbody">
     <div class="hero">
-      <h1>Touchline</h1>
-      <p>Styr en klub fra bænken til bestyrelseslokalet. Vælg holdet, læg taktikken, køb spillerne, og tag selv de store øjeblikke i hver kamp.</p>
+      <div class="kicker">Fodboldmanager</div><h1>Touchline</h1>
       ${slotsPanel()}
     </div>
-    <div class="setup">
+    <div class="setup"><h2 class="kicker">Ny karriere</h2>
       <div class="row2"><label class="fld"><span>Managerens navn</span><input id="mgr" maxlength="28" value="${esc(manager ?? NAT().mgr)}" autocomplete="off"></label>
       <label class="fld"><span>Liga</span><select id="nation">${Object.entries(NATIONS).map(([k, n]) => `<option value="${k}" ${k === S.nation ? 'selected' : ''}>${n.name}</option>`).join('')}</select></label></div>
       <div class="fld diffrow"><span>Sværhedsgrad <small class="muted">${esc(DIFF[START_DIFF].d)}</small></span>${diffPicker('sdiff', START_DIFF)}</div>
@@ -71,7 +70,7 @@ function renderStart() {
         <div><h3>2. division</h3>${S.clubs.filter(c => c.div === 2).sort((a, b) => b.rep - a.rep).map(card).join('')}</div>
       </div>
     </div></div>
-    <div class="startbar"><button class="btn ghost" data-act="reroll">Generér ny verden</button><span class="muted small">Gemmes på plads ${NEWSLOT ?? firstFree() ?? SLOT}${slotMeta(NEWSLOT ?? firstFree() ?? SLOT) ? ' (erstatter karrieren der)' : ''}</span><button class="btn go" data-act="begin">Tag jobbet</button></div>
+    <div class="startbar"><button class="btn ghost" data-act="reroll">Generér ny verden</button><span class="muted small"><b id="chosenClub">${esc(clubById(pickClub).name)}</b> · Gemmes på plads ${NEWSLOT ?? firstFree() ?? SLOT}${slotMeta(NEWSLOT ?? firstFree() ?? SLOT) ? ' (erstatter karrieren der)' : ''}</span><button class="btn go" data-act="begin">Tag jobbet</button></div>
     </div>`;
 }
 
@@ -85,31 +84,36 @@ function renderHub() {
   const opp = fx ? clubById(fx.h === c.id ? fx.a : fx.h) : null;
   const unread = S.inbox.filter(m => !m.read).length;
   app().innerHTML = `<div class="hub">
-    <header class="top">
+    <header class="top"><strong class="wordmark">Touchline</strong>
       <div class="who">${crest(c, 38)}<div><b>${esc(c.name)}</b><small>${esc(u.name)} · ${c.div}. division · ${S.week > 1 ? 'nr. ' + posOf(c.id) : 'opstart'}</small></div></div>
       <div class="when"><b>Sæson ${S.season} · ${S.week === 0 ? 'Opstart' : 'Uge ' + S.week + ' af ' + seasonWeeks()}</b><small>${opp ? 'Næste: ' + esc(opp.name) + (fx.cup ? ` (${esc(cupName())}, ${fx.neutral ? 'neutral bane' : fx.h === c.id ? 'hjemme' : 'ude'})` : fx.h === c.id ? ' (hjemme)' : ' (ude)') : 'Ingen kamp i denne uge'}</small></div>
       <div class="bal"><small>Saldo</small><b class="${c.balance < 0 ? 'neg' : ''}">${money(c.balance)}</b></div>
       <button class="btn go big" data-act="continue">${opp ? 'Kampdag' : 'Fortsæt'}</button>
     </header>
-    <nav class="nav">${VIEWS.map(([k, l]) => `<button class="${VIEW === k ? 'on' : ''}" data-act="nav" data-v="${k}">${l}${k === 'inbox' && unread ? `<em>${unread}</em>` : ''}${k === 'training' && (S.u.cards || []).length ? `<em class="cd">${S.u.cards.length}</em>` : ''}</button>`).join('')}</nav>
+    <nav class="nav">${VIEWS.map(([k, l]) => `<button class="${(VIEW === 'grounds' ? 'home' : VIEW) === k ? 'on' : ''}" data-act="nav" data-v="${k}">${l}${k === 'inbox' && unread ? `<em>${unread}</em>` : ''}${k === 'training' && (S.u.cards || []).length ? `<em class="cd">${S.u.cards.length}</em>` : ''}</button>`).join('')}</nav>
     <main id="view" class="view"></main></div>`;
   renderView();
+  const tab = $('.nav .on');
+  if (tab) tab.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 function ordinal(n) { return n + '.'; }
 function renderView(tacticFocus) {
   const v = $('#view'); if (!v) return;
-  const f = { home: vHome, inbox: vInbox, squad: vSquad, tactics: vTactics, training: vTraining, transfers: vTransfers, staff: vStaff, league: vLeague, club: vClub, prematch: vPrematch, rules: vRules }[VIEW] || vInbox;
+  const f = { home: vHome, grounds: vGrounds, inbox: vInbox, squad: vSquad, tactics: vTactics, training: vTraining, transfers: vTransfers, staff: vStaff, league: vLeague, club: vClub, prematch: vPrematch, rules: vRules }[VIEW] || vInbox;
   if (VIEW !== 'tactics') guideStep = 0;
+  const openTactics = [...v.querySelectorAll('.tMore')].map(e=>e.open);
+  v.dataset.page = VIEW;
   v.innerHTML = (guideStep ? guideBar() : '') + (VIEW === 'tactics' ? f(tacticFocus) : f());
+  if (VIEW === 'tactics') v.querySelectorAll('.tMore').forEach((e,i)=>e.open=!!openTactics[i]);
   if (VIEW === 'club') drawBalance();
-  if (VIEW === 'home' && typeof home3DMount === 'function') home3DMount();
+  if (VIEW === 'grounds' && typeof home3DMount === 'function') home3DMount();
 }
 
 /* ---------- inbox ---------- */
 function vInbox() {
   const open = S.inbox.find(m => m.id === PICK) || S.inbox[0];
   if (open) open.read = true;
-  const list = S.inbox.map(m => `<button class="mrow ${open && m.id === open.id ? 'on' : ''} ${m.read ? '' : 'unread'}" data-act="openmail" data-id="${m.id}"><span class="mt ${m.type}">${{ offer: 'Bud', chat: 'Spiller', board: 'Bestyrelse', result: 'Resultat', medical: 'Læge', scout: 'Spejder', staff: 'Stab', contract: 'Kontrakt', news: 'Nyhed' }[m.type] || 'Nyhed'}</span><b>${esc(m.title)}</b><small>S${m.s} · ${m.w ? 'U' + m.w : 'Opst.'}</small></button>`).join('');
+  const list = S.inbox.map(m => `<button class="mrow ${open && m.id === open.id ? 'on' : ''} ${m.read ? '' : 'unread'}" data-act="openmail" data-id="${m.id}"><span class="mt ${m.type === 'board' ? 'directors' : m.type}">${{ offer: 'Bud', chat: 'Spiller', board: 'Bestyrelse', result: 'Resultat', medical: 'Læge', scout: 'Spejder', staff: 'Stab', contract: 'Kontrakt', news: 'Nyhed' }[m.type] || 'Nyhed'}</span><b>${esc(m.title)}</b><small>S${m.s} · ${m.w ? 'U' + m.w : 'Opst.'}</small></button>`).join('');
   let body = '';
   if (open) {
     body = `<article class="mail"><h2>${esc(open.title)}</h2><p>${open.body}</p>`;
@@ -397,6 +401,9 @@ function showTactic(d) {
 function vTactics(focus) {
   const u = U(), slots = FORMATIONS[u.tac.formation];
   const capId = spPick('cap', u.xi.filter(x => x != null));
+  const fixture = S.week > 0 && nextFix();
+  const opponent = fixture && clubById(fixture.h === u.club ? fixture.a : fixture.h);
+  const advice = opponent && PLANS[planAdvice(opponent)];
   const tok = (id, pos, key, extra = '', sd) => {
     const p = id != null ? P(id) : null;
     if (!p) return `<button class="tok empty ${SEL === key ? 'sel' : ''}" data-act="sel" data-k="${key}" ${extra}><i>+</i><span>Tom</span></button>`;
@@ -413,7 +420,7 @@ function vTactics(focus) {
   return `<div class="vhead"><h2>Taktik <small>${SEL ? 'Vælg nu, hvem der skal byttes ind' : 'Træk en spiller over på en anden for at bytte dem. Tryk på en spiller for at se ham'}</small></h2><div class="row"><button class="btn" data-act="autopick">Assistenten vælger</button></div></div>
   <div class="cols tac">
     <div>
-      <div class="board">${pitch}</div>
+      <div class="board"><div class="midline"></div>${pitch}</div>
       <h3>Bænk</h3><div class="benchrow">${bench}</div>
       <h3>Reserver <small>${matchMedia('(pointer:coarse)').matches ? 'hold fingeren på en reserve et øjeblik, og træk ham så ind' : 'træk en reserve ind på banen eller bænken'}</small></h3>
       <div class="reslist">${res.map(p => `<button class="rrow ${SEL === 'r' + p.id ? 'sel' : ''} ${available(p) ? '' : 'na'}" data-act="sel" data-k="r${p.id}"><span class="pos ${p.pos}">${roleOf(p)}</span><b>${esc(fullname(p))}</b>${statusTags(p)}<i>${Math.round(selPos ? ovrAs(p, selPos, selSide) : ovr(p))}</i></button>`).join('') || '<p class="muted">Alle er med i kamptruppen.</p>'}</div>
@@ -427,9 +434,10 @@ function vTactics(focus) {
       <h4>Afleveringer</h4>${seg('style', [[0, 'Korte'], [1, 'Blandede'], [2, 'Direkte']])}
       <h4>Bredde</h4>${seg('width', [[0, 'Smal'], [1, 'Normal'], [2, 'Bred']])}
       </div>
-      ${rolesPanel()}
+      ${advice ? `<div class="coachTip"><strong>Assistentens råd mod ${esc(opponent.name)}</strong><b>${esc(advice.n)}</b> · ${esc(advice.d)}</div>` : ''}
+      <details class="tMore"><summary>Anfører og dødbolde</summary>${rolesPanel()}</details>
       <div class="rat">${[['Angreb', r.att], ['Midtbane', r.mid], ['Forsvar', r.def]].map(([l, v]) => `<div><span>${l}</span>${bar(v - 30, 50)}<b>${Math.round(v)}</b></div>`).join('')}</div>
-      <p class="muted small">Offensiv mentalitet skaber flere chancer, men efterlader huller. Pres, afleveringer og bredde giver kun noget, når de rammer en svaghed hos modstanderen (se Taktiske fordele). Højt pres trætter benene. Et skift af formation nulstiller fortroligheden; træn Taktisk for at opbygge den.</p>
+      <details class="tMore"><summary>Sådan virker taktikken</summary><p class="muted small">Offensiv mentalitet skaber flere chancer, men efterlader huller. Pres, afleveringer og bredde giver kun noget, når de rammer en svaghed hos modstanderen (se Taktiske fordele). Højt pres trætter benene. Et skift af formation nulstiller fortroligheden; træn Taktisk for at opbygge den.</p></details>
       ${(fx => { if (!fx) return ''; const o = clubById(fx.h === u.club ? fx.a : fx.h); return muCard(L, clubLineup(o.id), { adapt: true, note: `Mod næste modstander, ${esc(o.name)}.` }); })(nextFix())}
     </div></div>`;
 }
@@ -506,7 +514,7 @@ function cardsPanel() {
   }
   return `<section class="panel cards"><h3>Træningskort <small>${myCards().length} på hånden</small></h3>
     ${G.length ? `<div class="hand">${hand}</div>` : '<p class="muted">Ingen kort endnu. Du får dem fra træningen hver uge og fra gode resultater.</p>'}
-    <p class="muted small">Få kort fra træning (dit fokus vælger evnen), sejre, rent bur og mål. Vælg et kort, og spil det så på en spiller. Tre ens kort bliver til ét på næste niveau.</p></section>${play}`;
+    <details class="small muted"><summary>Sådan bruger du kortene</summary>Vælg et kort og derefter en spiller. Tre ens kort kan blive til ét på næste niveau. Du får kort fra træning, sejre, rent bur og mål.</details></section>${play}`;
 }
 /* ---------- arcade juice: confetti and pop-ups ---------- */
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -998,7 +1006,7 @@ function seasonModal(s) {
     ${s.loans && s.loans.back.length ? `<h3>Tilbage fra leje</h3><p>${s.loans.back.map(esc).join(', ')}</p>` : ''}
     ${s.loans && s.loans.gone.length ? `<h3>Afsluttede lejeophold</h3><p>${s.loans.gone.map(esc).join(', ')}</p>` : ''}
     ${s.intake ? `<h3>Ungdomsoptag</h3><p>${s.intake} talenter fra akademiet venter på dig. Du kan skrive kontrakt med op til ${U().intake ? U().intake.places : 2} af dem, før sæsonen starter.</p>` : ''}
-    <p class="muted small">Et godt tidspunkt at sikkerhedskopiere din karriere: <button class="lnk" data-act="exportdlg">gem en kopi uden for browseren</button>.</p>
+    <p class="muted small">Et godt tidspunkt at sikkerhedskopiere din karriere: <button class="lnk" data-act="exportdlg">gem en kopi på din enhed</button>.</p>
     <div class="row end">${s.intake ? '<button class="btn" data-act="intake">Mød ungdomsoptaget</button>' : ''}<button class="btn go" data-act="close">Videre til opstarten</button></div>`);
 }
 function gameOver() {
@@ -1026,7 +1034,7 @@ function exportDialog(s) {
   modal(`<h2>Sikkerhedskopiér din karriere</h2><p>${esc(c.name)}, sæson ${s.season}${s.week ? ', uge ' + s.week : ', opstart'}. Gem filen et sikkert sted, så kan du hente karrieren tilbage på enhver enhed med “Importér en karriere” på titelskærmen.</p>
     <div class="row"><button class="btn go" data-act="dlsave">Hent fil (${kb} KB)</button><button class="btn" data-act="copysave">Kopiér gemmekode</button></div>
     <details class="expd"><summary>Vis gemmekoden</summary><textarea id="expcode" readonly rows="5" aria-label="Gemmekode">${esc(EXP.txt)}</textarea></details>
-    <p class="muted small">Filen hedder ${esc(EXP.name)}. Vil din browser ikke hente den, så kopiér gemmekoden i stedet, og indsæt den i en note eller en mail til dig selv.</p>`);
+    <p class="muted small">Filen hedder ${esc(EXP.name)}. Kan du ikke hente filen, så kopiér gemmekoden i stedet, og indsæt den i en note eller en mail til dig selv.</p>`);
 }
 function importDialog() {
   const r = IMP, ok = r && r.s, c = ok ? r.s.clubs[r.s.u.club] : null, def = firstFree() ?? SLOT;
@@ -1043,7 +1051,7 @@ function importDialog() {
 function backupPanel() {
   const others = Array.from({ length: SLOTS }, (_, i) => i + 1).filter(n => n !== SLOT);
   return `<section class="panel"><h3>Gem og sikkerhedskopi <small>plads ${SLOT}</small></h3>
-    <p class="muted small">${storageOK() ? 'Din karriere gemmes automatisk i denne browser efter alt, hvad du gør. Sletter du browserens data, forsvinder den, så tag en sikkerhedskopi af lange karrierer.' : '<b>Denne browser gemmer ikke.</b> Tag en sikkerhedskopi nu, ellers går karrieren tabt, når du lukker siden.'}</p>
+    <p class="muted small">${storageOK() ? 'Din karriere gemmes automatisk på denne enhed. Sletter du spillets lokale data, forsvinder den, så tag en sikkerhedskopi af lange karrierer.' : '<b>Spillet kan ikke gemme.</b> Tag en sikkerhedskopi nu, ellers går karrieren tabt, når du lukker siden.'}</p>
     <div class="row wrap"><button class="btn go" data-act="exportdlg">Sikkerhedskopiér karrieren</button>${others.map(n => `<button class="btn ghost sm" data-act="copyslot" data-v="${n}">Kopiér til plads ${n}${slotMeta(n) ? ' (erstat)' : ''}</button>`).join('')}</div>
     <div class="row"><button class="btn ghost danger" data-act="quit">Afslut til titelskærmen</button></div></section>`;
 }
@@ -1096,6 +1104,7 @@ const ACT = {
   defend:()=>{ U().defend=!U().defend; save(); renderView(); },
   pickclub: d => {
     pickClub = +d.id;
+    $('#chosenClub').textContent = clubById(pickClub).name;
     for (const card of document.querySelectorAll('.ccard[data-id]'))
       card.classList.toggle('on', +card.dataset.id === pickClub);
   },
@@ -1110,11 +1119,15 @@ const ACT = {
   loadgame: () => { S = loadSave(); VIEW = 'home'; renderHub(); },
   loadslot: d => { const s = loadSave(+d.v); if (!s || !s.u) return toast('Den gemte karriere kunne ikke læses.'); useSlot(+d.v); S = s; VIEW = 'home'; HSEL = null; PICK = null; renderHub(); },
   newslot: d => { NEWSLOT = +d.v; renderStart(); document.querySelector('.setup')?.scrollIntoView({ behavior: 'smooth' }); },
+  slotmenu: d => {
+    const n=+d.v, m=slotMeta(n);
+    if (m) modal(`<h2>${esc(m.club)} <small>Plads ${n}</small></h2><div class="row"><button class="btn" data-act="exportslot" data-v="${n}">Sikkerhedskopi</button><button class="btn danger" data-act="delslot" data-v="${n}">Slet karrieren</button></div>`);
+  },
   delslot: d => { const m = slotMeta(+d.v); modal(`<h2>Slet denne karriere?</h2><p><b>${esc(m.club)}</b>, sæson ${m.season}, på plads ${d.v}. Det kan ikke fortrydes, medmindre du har en sikkerhedskopi.</p><div class="row"><button class="btn danger" data-act="dodelslot" data-v="${d.v}">Slet den</button><button class="btn" data-act="exportslot" data-v="${d.v}">Sikkerhedskopiér først</button><button class="btn ghost" data-act="close">Annullér</button></div>`); },
   dodelslot: d => { deleteSlot(+d.v); if (NEWSLOT === +d.v) NEWSLOT = null; closeModal(); toast('Karrieren er slettet.'); renderStart(); },
   exportslot: d => { const s = +d.v === SLOT && S && S.u ? S : loadSave(+d.v); if (s && s.u) exportDialog(s); },
   exportdlg: () => { save(); exportDialog(S); },
-  dlsave: () => { const ok = downloadText(EXP.name, EXP.txt); toast(ok ? 'Download startet. Sker der ikke noget, så brug “Kopiér gemmekode”.' : 'Denne browser blokerede downloaden. Brug “Kopiér gemmekode” i stedet.'); },
+  dlsave: () => { const ok = downloadText(EXP.name, EXP.txt); toast(ok ? 'Download startet. Sker der ikke noget, så brug “Kopiér gemmekode”.' : 'Filen kunne ikke hentes. Brug “Kopiér gemmekode” i stedet.'); },
   copysave: () => copyText(EXP.txt, document.getElementById('expcode')),
   importdlg: () => importDialog(),
   impreset: () => { IMP = null; importDialog(); },
@@ -1198,7 +1211,7 @@ const ACT = {
     const lbl = c.t === 'attr' || c.t === 'wild' ? `+${c.v} ${ATTR_N[c.t === 'wild' ? CK : c.k]}` : t;
     requestAnimationFrame(() => levelUp(p, before, lbl, c.v, at));
     if (!myCards().some(x => cardKey(x) === CSEL)) CSEL = null;
-    const y = scrollY; renderHub(); scrollTo(0, y);
+    const y = scrollY, top = $('#view').scrollTop; renderHub(); $('#view').scrollTop = top; scrollTo(0, y);
     document.querySelectorAll('.cpl li').forEach(li => { if (li.querySelector(`[data-id="${p.id}"]`)) li.classList.add('flash'); });
   },
   ccomb: (d, el) => {

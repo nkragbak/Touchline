@@ -106,7 +106,59 @@ function homePriorities() {
   return [now.length ? `<section class="hneeds"><h3>Før du går videre</h3>${now.map(link).join('')}</section>` : '',
     later.length ? `<details class="hextra"><summary>Se også (${later.length})</summary>${later.map(link).join('')}</details>` : ''];
 }
+// The same fixtures drive the league table and the club's last five results.
+function clubStandings(c) {
+  const rows = table(c.div), rank = rows.findIndex(r=>r.id===c.id);
+  const from = clamp(rank-2,0,Math.max(0,rows.length-5));
+  const list = rows.slice(from,from+5).map((r,i)=>{
+    const team = clubById(r.id), gd = r.gf-r.ga;
+    return `<div class="standing ${r.id===c.id?'mine':''}"><span>${from+i+1}</span>${crest(team,22)}<b>${esc(team.name)}</b><span>${r.p}</span><span>${gd>0?'+':''}${gd}</span><b>${r.pts}</b></div>`;
+  }).join('');
+  return `<section class="panel standings"><h3>${from?'Stillingen':'Top 5'} <small>${c.div}. division</small></h3>
+    <div class="standing key"><span></span><span></span>Klub<span title="Kampe">K</span><span title="Målforskel">+/−</span>Pt</div>${list}</section>`;
+}
+function clubForm(c) {
+  const fixtures = S.fixtures[c.div].flat().filter(f=>f.h===c.id || f.a===c.id);
+  const games = fixtures.filter(f=>f.hg!=null).slice(-5);
+  const upcoming = !games.length;
+  const list = upcoming ? fixtures.slice(0,5) : games;
+  let wins=0, draws=0;
+  const items = list.map(f=>{
+    const home=f.h===c.id, rival=clubById(home?f.a:f.h);
+    const [gf,ga]=home?[f.hg,f.ag]:[f.ag,f.hg];
+    if (!upcoming) { if (gf>ga) wins++; else if (gf===ga) draws++; }
+    return `<div title="${esc(rival.name)}">${crest(rival,30)}<small>${esc(rival.short)}</small>
+      <b class="${upcoming?'':gf>ga?'win':gf<ga?'loss':'draw'}">${upcoming?home?'Hjemme':'Ude':gf+'–'+ga}</b></div>`;
+  }).join('');
+  return `<section class="panel"><h3>${upcoming?'Kampprogram':'Holdets form'} <small>${upcoming?'De første ligakampe':'Seneste ligakampe'}</small></h3>
+    <div class="formStrip">${items}</div>${upcoming?'':`<div class="small muted">${wins} ${wins===1?'sejr':'sejre'} · ${draws} uafgjort · ${games.length-wins-draws} nederlag</div>`}</section>`;
+}
+function clubNews(c) {
+  return S.inbox.slice(0,3).map(m=>{
+    const p=m.data?.pid!=null && P(m.data.pid);
+    return `<button class="clubNews" data-act="hmail" data-id="${m.id}">${p?face(p,42):crest(c,30)}
+      <span><b>${esc(m.title)}</b><small>Sæson ${m.s} · ${m.w?'Uge '+m.w:'Opstart'}${m.read?'':' · Ulæst'}</small></span>›</button>`;
+  }).join('');
+}
 function vHome() {
+  const c=myClub(), fx=S.week>0 && nextFix(), home=fx && clubById(fx.h), away=fx && clubById(fx.a);
+  const [priority,extra]=homePriorities();
+  const venue=fx && (fx.neutral?'Neutral bane':fx.h===c.id?'Hjemmebane':'Udebane');
+  const label=fx ? 'Næste kamp · '+(fx.cup?esc(cupName())+' · '+esc(cupRoundName(fx.rd)):c.div+'. division · Uge '+S.week) : S.week?'Ingen kamp':'Opstart';
+  const teams = fx ? `${crest(home,78)}<b>${esc(home.name)}</b><i>VS</i><b>${esc(away.name)}</b>${crest(away,78)}` : `${crest(c,78)}<b>${esc(c.name)}</b>`;
+  return `<div class="vhead"><h2>Klubben <small>${esc(NAT().name)} · ${c.div}. division</small></h2>
+    <div class="row"><button class="btn sm" data-act="nav" data-v="grounds">Klubanlæg</button><button class="btn sm" data-act="duties">Delegér</button><button class="btn sm" data-act="manager">Manager</button></div></div>
+    <div class="dashboard">
+      <section class="matchup"><strong>${label}</strong><div class="teams">${teams}</div>
+        <span>${fx?venue:S.week?'Videre til næste uge':'Gør holdet klar til sæsonstart'}</span>
+        <button class="btn go big" data-act="nav" data-v="tactics">Gør holdet klar &nbsp; →</button></section>
+      ${clubStandings(c)}
+      <div class="briefing">${priority}${extra}<section class="panel"><h3>Seneste nyt <small>Fra klubben</small></h3>${clubNews(c) || '<p>Ingen beskeder endnu.</p>'}</section></div>
+      ${clubForm(c)}
+    </div>`;
+}
+
+function vGrounds() {
   const c = myClub(), u = U(), B = homeBuildings(), cur = B.find(b => b.id === HSEL);
   const pins = B.map(b => `<button class="hpin ${b.id === HSEL ? 'on' : ''} ${b.locked ? 'locked' : ''}" style="left:${b.x}%;top:${b.y}%" data-act="hsel" data-v="${b.id}" aria-pressed="${b.id === HSEL}" aria-label="${esc(b.name + (b.badge ? ': ' + b.sub : ''))}">
     <span class="hic">${b.ring ? '<span class="hring"></span>' : ''}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${H_ICON[b.id]}</svg>${b.badge ? `<span class="hbadge ${b.tone || ''}">${b.badge}</span>` : ''}</span><span class="hlbl">${b.name}</span></button>`).join('');
@@ -117,7 +169,7 @@ function vHome() {
   const match = `<section class="hmatch"><div><span class="tagk">${opp ? fx.cup ? `${esc(cupName()).toUpperCase()} · ${esc(cupRoundName(fx.rd)).toUpperCase()}` : (fx.h === c.id ? 'HJEMME' : 'UDE') + ` · UGE ${S.week}` : S.week === 0 ? 'OPSTART' : 'INGEN KAMP'}</span><p>${opp ? `${esc(fx.h === c.id ? c.name : opp.name)} <span>v</span> ${esc(fx.h === c.id ? opp.name : c.name)}` : S.week ? 'Videre til næste uge' : 'Start sæsonen'}</p></div><button class="btn go big" data-act="continue">${opp ? 'Kampdag' : 'Fortsæt'}</button></section>`;
   const tick = S.news.slice(0, 3).concat(lastResults(c.div, 3));
   const unread = S.inbox.filter(m => !m.read).length;
-  return `<div class="home"><div class="hmapw"><div class="hmapbox">${mapSVG(c, pendingBids().length, myCards().length)}${pins}${typeof THREE !== 'undefined' ? `<button class="h3tog" data-act="h3tog" title="Skift mellem 3D-anlægget og det flade kort">${typeof HM !== 'undefined' && HM.off ? '3D' : 'Kort'}</button>` : ''}</div>
+  return `<div class="vhead"><h2>Klubanlæg</h2><button class="btn" data-act="nav" data-v="home">‹ Til klubben</button></div><div class="home"><div class="hmapw"><div class="hmapbox">${mapSVG(c, pendingBids().length, myCards().length)}${pins}${typeof THREE !== 'undefined' ? `<button class="h3tog" data-act="h3tog" title="Skift mellem 3D-anlægget og det flade kort">${typeof HM !== 'undefined' && HM.off ? '3D' : 'Kort'}</button>` : ''}</div>
     ${tick.length ? `<div class="hticker" aria-label="Nyheder"><b>NYHEDER</b> ${tick.map(esc).join(' · ')}</div>` : ''}</div>
     <aside class="haside">${detail}${priority}${match}${extra}<div class="row"><button class="btn sm" data-act="duties">Delegér</button><button class="btn sm" data-act="manager">Manager</button></div><button class="btn hmsg" data-act="nav" data-v="inbox">Beskeder${unread ? ` <em>${unread}</em>` : ''}</button></aside></div>`;
 }

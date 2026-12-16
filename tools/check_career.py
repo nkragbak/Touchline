@@ -27,12 +27,16 @@ def check(browser, url, width, height):
         page.locator(f'[data-act="{action}"]:visible').first.click()
 
     def nav(view):
-        page.locator(f'[data-act=nav][data-v="{view}"]').click()
+        page.locator(f'.nav [data-act=nav][data-v="{view}"]').click()
 
     def run(script):
         return page.evaluate("()=>{" + script + "}")
 
     run("HM.off=true; G3.off=true")
+    page.fill("#mgr", "Testmanager")
+    page.locator(".ccard.on").click()
+    assert page.input_value("#mgr") == "Testmanager"
+    assert page.locator(".startbar").evaluate("el=>Math.abs(el.getBoundingClientRect().bottom-innerHeight)<2")
     click("begin")
     click("guideStart")
     click("autopick")
@@ -48,6 +52,11 @@ def check(browser, url, width, height):
     click("guideFinish")
     click("close")
     assert run("return VIEW==='home' && !M && !guideStep && S.week===0")
+    assert page.locator(".standing.mine").count() == 1
+    assert page.locator(".formStrip>div").count() == 5
+    page.locator('[data-v="grounds"]').click()
+    assert page.locator(".hmapbox").is_visible()
+    nav("home")
     page.locator(".hneeds [data-act=intake]").click()
     assert page.locator(".ycard").evaluate_all("""cards=>cards.length>0 && cards.every(card=>{
       const info=card.querySelector("div"), buttons=card.querySelector(".yactions");
@@ -152,6 +161,9 @@ def check(browser, url, width, height):
     run(f"P({team[2]}).inj=0")
     click("autopick")
     assert run("return U().xi.concat(U().bench)") == team
+    nav("home")
+    page.locator(".matchup button").click()
+    assert page.locator(".tac .slot").count() == 11
     nav("home")
     click("duties")
     click("duty")
