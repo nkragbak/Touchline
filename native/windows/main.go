@@ -43,6 +43,12 @@ func main() {
 		fail("Touchline kunne ikke starte. Kontrollér, at Microsoft Edge WebView2 Runtime er installeret.")
 	}
 	defer w.Destroy()
+	// start in borderless full screen; F11 switches between that and the normal window
+	fs := &fullscreen{}
+	hwnd := uintptr(w.Window())
+	fs.set(hwnd, true)
+	w.Bind("touchlineFullscreen", func() { w.Dispatch(func() { fs.set(hwnd, !fs.on) }) })
+	w.Init(`addEventListener('keydown', e => { if (e.key === 'F11') { e.preventDefault(); window.touchlineFullscreen && window.touchlineFullscreen(); } }, true);`)
 	u := url.URL{Scheme: "file", Path: "/" + filepath.ToSlash(page)}
 	w.Navigate(u.String())
 	w.Run()

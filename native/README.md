@@ -9,6 +9,6 @@ Kør `bash native/build.sh /sti/til/udgivelser` på Linux. Brug Python 3 med Pil
 
 Genbrug nøglen ved opdateringer og hæv versionCode i AndroidManifest.xml. En ny nøgle kræver afinstallation, som sletter lokale karrierer. Eksportér først. Brug en separat udgivelsesnøgle til en eventuel offentlig version.
 
-Begge programmer indeholder samme HTML med scripts og skrifttyper. Windows x64 bruger WebView2 og gemmer profil samt spilside i %LOCALAPPDATA%/Touchline. Android 8+ bruger systemets WebView. Adressen touchline.invalid håndteres internt uden internetadgang. Android bruger systemets dokumentvælger til sikkerhedskopier. Claude-synkronisering er ikke tilgængelig. Bevar adresse, profilsti og pakkenavn ved opdateringer.
+Begge programmer indeholder samme HTML med scripts og skrifttyper. Windows x64 bruger WebView2 og gemmer profil samt spilside i %LOCALAPPDATA%/Touchline. Windows-programmet starter i kantløs fuldskærm. F11 skifter mellem fuldskærm og vindue, og Alt+F4 lukker. Android 8+ bruger systemets WebView. Adressen touchline.invalid håndteres internt uden internetadgang. Android bruger systemets dokumentvælger til sikkerhedskopier. Claude-synkronisering er ikke tilgængelig. Bevar adresse, profilsti og pakkenavn ved opdateringer.
 
 Inden offentlig udgivelse skal signering, tredjepartslicenser og installation på fysiske enheder gennemgås.

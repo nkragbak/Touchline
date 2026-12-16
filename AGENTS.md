@@ -110,6 +110,12 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · EXE starter i fuldskærm
+- Brugerens ønske: EXE'en skal køre i fuldskærm, når den starter.
+- `native/windows/fullscreen.go`: kantløs fuldskærm via user32. Rammen fjernes (`WS_OVERLAPPEDWINDOW`), og vinduet fylder hele skærmen, som `MonitorFromWindow`/`GetMonitorInfoW` angiver. Den forrige stil og placering huskes, så man kan komme tilbage til vinduet.
+- `main.go` slår fuldskærm til, før `Run`. F11 skifter frem og tilbage gennem `Bind("touchlineFullscreen")` og en tastelytter fra `Init`. Skiftet sker på UI-tråden via `Dispatch`. Alt+F4 lukker som før.
+- Er kompileret og tjekket med `go vet` til windows/amd64 i Linux-containeren, men er ikke kørt på Windows endnu. README er opdateret.
+
 ### 2026-12-16 · Claude · Dribling på trækket (som NSM), kortere træk, to pilefarver
 - Brugerens ønske: når man trækker ud over fuld skudkraft, skal spilleren begynde at løbe. Skubber man ind igen, står spillet stille med skudpilen. Fører man fingeren helt tilbage til spilleren, forsvinder pilen, så man kan tænke sig om. Fuld kraft skal kræve et kortere træk, og pilen skal have én farve til skud og en anden til løb.
 - hl.js:
