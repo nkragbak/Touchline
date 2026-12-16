@@ -108,6 +108,12 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-16 · Claude · Gennemgang af main (13f35f8) og rettelse af karrieretesten
+- Lokal kopi bragt ajour med main. Der er kun én gren (`main`). Ingen nøgler, kodeord, APK- eller EXE-filer i Git.
+- `tools/check_career.py` fejlede, fordi "Defensive valg" efter a2a80d2 ligger under "Flere valg ›" på kampdagen. Testen åbner nu den side først (`dayPage` med `more`). Selve spillet var ikke fejlbehæftet.
+- Test: `node --check` på alle scripts. `tools/check_career.py` og `tools/check_physics.py` bestået. Artefaktet er ikke opdateret endnu; det mangler 0.2.0–0.2.2.
+- Bemærk: index.html er nu 289 KB, fordi stadionfotoet er indlejret.
+
 ### 2026-12-16 · Codex · Android 0.2.2
 - native/android/AndroidManifest.xml bruger sensorLandscape i hele spillet (versionCode 5). Begge liggende retninger er tilladt. Manifest og signatur verificeret i APK, fysisk rotation ikke testet.
 

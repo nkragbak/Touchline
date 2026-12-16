@@ -202,6 +202,7 @@ def check(browser, url, width, height):
     nav("staff")
     nav("rules")
     click("continue")
+    page.locator('[data-act=dayPage][data-v="more"]').click()
     click("defend")
     run("""
       U().auto=true; U().defend=false; startMatch(nextFix()); clearTimeout(MT);
