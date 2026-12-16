@@ -810,9 +810,8 @@ function vPrematch() {
 `;
   return `<div class="prematch">${back}
     <section class="panel"><h3>Kampindstillinger · ${wx.icon} ${wx.name}</h3>
-    <div class="pmopts"><button class="btn" data-act="defend">Defensive valg · ${u.defend ? 'Til' : 'Fra'}</button>
-    <div class="diffrow"><span>Sværhedsgrad</span>${diffPicker('pdiff', diffKey())}</div></div>
-    <p>Du kan få op til to defensive valg. I hurtig kamp tager assistenten nøglesituationerne.</p></section>
+    <div class="pmopts"><div class="diffrow"><span>Sværhedsgrad</span>${diffPicker('pdiff', diffKey())}</div></div>
+    <p>I hurtig kamp tager assistenten nøglesituationerne.</p></section>
     <div class="cols pm">${opponentPanel(fx,o)}
     <section class="panel"><h3>Assistentens rapport <small>${esc(u.staff.assistant.fn + ' ' + u.staff.assistant.ln)}</small></h3>
       <div class="cmps">${cmp.map(x => row(...x)).join('')}</div>
@@ -1124,14 +1123,6 @@ const ACT = {
   guideFinish,
   practice: practiceMenu, drill: d => practiceStart(d.v), retryDrill: practiceTry,
   drills: () => practiceExit(true), drillExit: () => practiceExit(false),
-  cover: d => {
-    if (M?.phase !== 'cover') return;
-    const {best,A,D}=M.cover, ok=best===+d.i;
-    closeModal(); M.phase='run'; say(ok?'Godt læst! −25 % målchance.':'Vi giver plads. +12,5 % målchance.');
-    autoChance('o',A,D,ok?0.75:1.125);
-    if(M.phase==='run') MT=setTimeout(loop,SPEEDS[M.speed]);
-  },
-  defend:()=>{ U().defend=!U().defend; save(); renderView(); },
   pickclub: d => {
     pickClub = +d.id;
     $('#chosenClub').textContent = clubById(pickClub).name;

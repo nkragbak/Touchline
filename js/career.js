@@ -134,7 +134,7 @@ function changeClub(id) {
   S.inbox=[]; LOANC.clear();
   for(const k in talks)delete talks[k];
   startCareer(id,old.name,true);
-  Object.assign(U(),{diff:old.diff,duties:old.duties,auto:old.auto,defend:old.defend});
+  Object.assign(U(),{diff:old.diff,duties:old.duties,auto:old.auto});
   HSEL=null; PICK=null; VIEW='home';closeModal();save();renderHub();
 }
 Object.assign(ACT,{

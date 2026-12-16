@@ -9,8 +9,10 @@
    TELE converts distances framed for the old wide lens (46 degrees) to the same framing through this one. */
 const G3_FOV = 26, G3_WIDE = 46, TELE = Math.tan(G3_WIDE * Math.PI / 360) / Math.tan(G3_FOV * Math.PI / 360);
 const G3 = { FOV: G3_FOV, us: 1, ghosts: {}, ok: false, tried: false, active: false, off: false, BR: 0.15, user: { yaw: 0, pitch: 0, zoom: 1 }, men: new Map(), mats: {}, sk: 0, touches: new Map(), last: 0 };
-Object.assign(G3.user, Store.getJSON('touchline-cam') || {}); G3.off = Store.get('touchline-3d') === 'off';
-function g3Save() { Store.setJSON('touchline-cam', G3.user); Store.set('touchline-3d', G3.off ? 'off' : 'on'); }
+/* matches are always shown in 3D; the 2D drawing is only a fallback for a device that cannot run WebGL.
+   G3.off is kept for tests that want the faster 2D path, and an old stored 2D choice is ignored */
+Object.assign(G3.user, Store.getJSON('touchline-cam') || {}); G3.off = false; Store.del?.('touchline-3d');
+function g3Save() { Store.setJSON('touchline-cam', G3.user); }
 
 /* ---------- dispatchers used by hl.js / match.js ---------- */
 function proj(x, y, z, cam) { return !cam && G3.active ? g3proj(x, y, z) : proj2(x, y, z, cam || (H ? H.cam : MO && MO.cam2)); }
@@ -48,8 +50,7 @@ function g3Attach() {
   if (!w.querySelector('.camctl')) {
     const d = document.createElement('div'); d.className = 'camctl';
     d.innerHTML = [['left', '↺', 'Drej kameraet til venstre (Q)'], ['right', '↻', 'Drej kameraet til højre (E)'], ['in', '+', 'Zoom ind'], ['out', '−', 'Zoom ud'], ['reset', '⌂', 'Nulstil kameraet (R)']]
-      .map(([v, t, l]) => `<button class="rot" data-act="cam" data-v="${v}" title="${l}" aria-label="${l}">${t}</button>`).join('') +
-      `<button data-act="cam" data-v="dim" class="dim" title="Skift mellem 3D og den enkle 2D-visning">${G3.off ? '3D' : '2D'}</button>`;
+      .map(([v, t, l]) => `<button class="rot" data-act="cam" data-v="${v}" title="${l}" aria-label="${l}">${t}</button>`).join('');
     w.appendChild(d);
   }
 }
@@ -1382,7 +1383,6 @@ function g3Orbit(dx, dy) { const u = G3.user; u.yaw = (u.yaw - dx * 0.0065) % (M
 function g3Zoom(f) { G3.user.zoom = clamp(G3.user.zoom * f, 0.4, 2.2); g3Save(); }
 function g3CamAct(v) {
   const u = G3.user;
-  if (v === 'dim') { G3.off = !G3.off; g3Save(); const b = document.querySelector('.camctl .dim'); if (b) b.textContent = G3.off ? '3D' : '2D'; if (MO) drawMoment(); return; }
   if (v === 'left') u.yaw -= 0.45; else if (v === 'right') u.yaw += 0.45; else if (v === 'in') u.zoom = clamp(u.zoom / 1.2, 0.4, 2.2); else if (v === 'out') u.zoom = clamp(u.zoom * 1.2, 0.4, 2.2); else if (v === 'reset') { u.yaw = 0; u.pitch = 0; u.zoom = 1; }
   g3Save();
 }

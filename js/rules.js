@@ -14,8 +14,6 @@ function rulesControls() {
     <h3>Dødbolde</h3><ul class="rules">
     <li><b>Frispark og straffespark</b> starter bag bolden. Træk baglæns fra bolden for at sigte, og tryk så på selve bolden for at vælge sparket. Muren bliver gennemsigtig, mens du sigter. Ved frispark kan du også trykke på en medspiller for at aflevere.</li>
     <li><b>Hjørnespark:</b> træk hvor som helst for at sigte indlægget, og spark så under bolden for at løfte den ind, eller gennem midten for en kort bold langs jorden.</li></ul>
-    <h3>Forsvar</h3><ul class="rules">
-    <li>Slå defensive valg til før kamp for at læse op til to angreb. Luk afleveringsvejen ved frie løb, hold position mod kontrol, og tackl efter en dårlig berøring.</li></ul>
     <h3>Kamera</h3><ul class="rules">
     <li>Stryg med én finger uden for boldholderens cirkel for at dreje kameraet. Start på en medspiller for at tegne en løberute. Du kan også dreje med to fingre, højre museknap, knapperne ↺ ↻ eller Q og E. Zoom med to fingre, musehjulet eller + og −. ⌂ eller R nulstiller. 2D skifter til den enkle visning.</li></ul>`;
 }

@@ -116,7 +116,6 @@ function chance(side, A, D) {
     if (!u.auto) { M.mom.att++; return headsUp(A, D); }
     return autoChance('u', A, D);
   }
-  if (u.defend && (M.defCount || 0) < (M.min > 45 ? 2 : 1)) return defensiveChoice(A,D);
   autoChance('o', A, D);
 }
 /* a beat of warning before play cuts to a key moment: what is happening, then the highlight */

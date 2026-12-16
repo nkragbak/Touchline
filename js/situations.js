@@ -70,10 +70,3 @@ function placeScene(s,c) {
     e.tx=e.x; e.ty=e.y;
   });
 }
-function defensiveChoice(A,D) {
-  M.defCount = (M.defCount || 0) + 1; M.phase='cover';
-  const best = pick([0,1,2]), options = ['Luk afleveringsvejen','Bliv mellem bold og mål','Gå i tacklingen'];
-  const cue = ['En fri angriber løber mod bageste stolpe.','Boldholderen har fuld kontrol og søger ind i feltet.','Bolden springer langt fra angriberens fod.'][best];
-  modal(`<h2>${M.min}′ · Forsvar målet</h2><p>${cue}</p><p class="muted">Læs spillet. Det bedste valg sænker afslutningens målsandsynlighed med 25 %. Et forkert valg øger den med 12,5 %.</p><div class="row">${options.map((v,i)=>`<button class="btn" data-act="cover" data-i="${i}">${v}</button>`).join('')}</div>`,true);
-  M.cover = {best,A,D};
-}

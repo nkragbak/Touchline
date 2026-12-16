@@ -99,7 +99,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 - Commit direkte til `main`, med én commit pr. sammenhængende ændring.
 - Commit-beskeden skal kort sige, hvad der er ændret, og hvorfor.
-- Spillet udgives også som Claude-artefakt. Det gøres af den agent, der har adgang til det, og kræver ikke noget af andre agenter.
+- **Brugeren spiller nu via Windows-EXE og Android-APK, ikke i browseren** (besluttet 2026-12-16). Byg dem med `native/build.sh` efter hver spilbar ændring, og hæv `versionCode` i `native/android/AndroidManifest.xml`.
+  - APK'en skal signeres med den samme testnøgle hver gang. Ellers skal appen afinstalleres, og så forsvinder de lokale karrierer. Nøglen ligger kun hos den agent, der har bygget de hidtidige APK'er (Codex), og må ikke i Git.
+  - Claude-artefaktet opdateres kun, når brugeren beder om det.
 - Tilføj **øverst** under Seneste ændringer en post med:
   - dato
   - agent
@@ -108,6 +110,22 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+
+### 2026-12-16 · Claude · Defensive valg og 2D-knappen fjernet
+- Brugerens ønske: Defensive valg skal ikke være i spillet, og man skal ikke kunne skifte til 2D i kampvisningen.
+- Fjernet:
+  - `defensiveChoice` (situations.js) og kaldet i `chance()` (match.js).
+  - Handlingerne `cover` og `defend` (ui.js) og knappen på kampdagens "Flere valg".
+  - Afsnittet "Forsvar" i Sådan spiller du (rules.js).
+  - `defend` ved klubskifte (career.js).
+- Gamle gemte karrierer med `u.defend` påvirkes ikke; feltet bruges ikke længere.
+- 2D-knappen i kameraknapperne er fjernet (hl3d.js, index.html). Kampe vises altid i 3D. En tidligere gemt 2D-indstilling (`touchline-3d`) ignoreres og slettes. 2D-tegningen bruges kun automatisk, hvis enheden ikke kan køre WebGL. `G3.off` findes stadig, så testene kan bruge den hurtige 2D-vej.
+- `tools/check_career.py` er tilpasset.
+- Test:
+  - `node --check` på alle scripts.
+  - `check_career.py` og `check_physics.py` bestået.
+  - 3D-situation på 844×390 med en gemt 2D-indstilling viser 3D og kun kameraknapperne.
+- Windows-EXE bygget af Claude (usigneret, uden for Git) og givet til brugeren. APK ikke bygget, fordi Claude ikke har signeringsnøglen. Codex bør bygge næste APK og hæve `versionCode`.
 ### 2026-12-16 · Claude · Gennemgang af main (13f35f8) og rettelse af karrieretesten
 - Lokal kopi bragt ajour med main. Der er kun én gren (`main`). Ingen nøgler, kodeord, APK- eller EXE-filer i Git.
 - `tools/check_career.py` fejlede, fordi "Defensive valg" efter a2a80d2 ligger under "Flere valg ›" på kampdagen. Testen åbner nu den side først (`dayPage` med `more`). Selve spillet var ikke fejlbehæftet.

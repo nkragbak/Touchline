@@ -202,10 +202,8 @@ def check(browser, url, width, height):
     nav("staff")
     nav("rules")
     click("continue")
-    page.locator('[data-act=dayPage][data-v="more"]').click()
-    click("defend")
     run("""
-      U().auto=true; U().defend=false; startMatch(nextFix()); clearTimeout(MT);
+      U().auto=true; startMatch(nextFix()); clearTimeout(MT);
       for(let i=0;i<80;i++){
         M.tac.u.style=i%3; M.tac.u.width=(i>>2)%3; M.tac.u.press=(i>>4)%3;
         const sc=attackScene();
@@ -217,10 +215,6 @@ def check(browser, url, width, height):
       startHL(R('u'),R('o'),'fk',{quick:true});
       if(!H.quick || H.ents.some(e=>e.wall)) throw Error('quick kick');
       cancelAnimationFrame(HRAF); H=null; MO=null;
-      M.phase='run'; defensiveChoice(R('o'),R('u'));
-    """)
-    click("cover")
-    run("""
       clearTimeout(MT);
       M.phase='run'; U().duties={train:true,subs:true,renew:true,scout:true,cards:true,xi:true,plan:true};
       M.fit[M.on.u[3].id]=40; staffSub();
