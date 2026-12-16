@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Codex · Lokale testversioner til Windows og Android
+- native/ indeholder pakkescript, ikon og to små programmer til WebView2 på Windows x64 og Android WebView fra API 26. js/ui.js bruger Androids filvælger ved eksport via TouchlineFiles, når den findes. Claude skal kun opdatere js/ui.js. Byggevejledning i native/README.md. Programmer, privat testnøgle og kodeord ligger uden for Git. Karriere og fysik er uændret. Testet med to builds, signaturkontrol af APK, PE-kontrol af EXE og tools/check_career.py på den samlede HTML i Chromium via lokal webserver i 1400×900 og 844×390. Ikke kørt på Windows eller Android. EXE er usigneret. Brug samme testnøgle til Android-opdateringer.
+
 ### 2026-12-16 · Codex · Oprydning i grafikeksempler
 - Fjernet 21 før- og efterbilleder fra docs og ryddet henvisninger i de syv tilhørende README-filer. Selvstændige eksempler, videoer og målinger bevaret. Ingen spilfiler berørt.
 

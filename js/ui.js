@@ -1006,6 +1006,7 @@ function gameOver() {
 /* ---------- save slots, backup and import ---------- */
 let EXP = null;
 function downloadText(name, txt) {
+  if (window.TouchlineFiles?.save) { window.TouchlineFiles.save(name, txt); return true; }
   try {
     const url = URL.createObjectURL(new Blob([txt], { type: 'application/json' })), a = document.createElement('a');
     a.href = url; a.download = name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
