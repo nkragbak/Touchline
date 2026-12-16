@@ -110,6 +110,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · Intet nedtællingsur i åbent spil
+- `hl.js`: `H.limit` og den gule "forsvaret løber hjem"-bjælke er fjernet. En situation slutter på konkrete hændelser (tackling, opsnapning, skud, ude, offside). `stalled()`: bolden båret/spillet tilbage forbi y 56 → `end('back')` ("Spillet tilbage"); sikkerhedsnet `MOMENT_MAX` = 45 s spilletid → `end('closed')` ("Gået i stå").
+- `drawMomentClock()` viser sikkerhedsnettets nedtælling ved siden af ÅBENT SPIL (2D og 3D), rød de sidste 10 s; den står stille med spillet.
+- `rules.js` opdateret.
+
 ### 2026-12-16 · Claude · Luk-knap på startskærmen
 - `ui.js`: `.quitx` (✕) på startskærmen; Escape uden åben modal åbner samme dialog (ACT `quitgame`) med en påmindelse om at gemme. `quitnow` flusher Cloud (højst 3 s) og kalder `window.touchlineQuit` (EXE); i browseren forsøges `window.close()`, ellers en besked om at lukke fanen.
 - `native/windows/main.go`: binder `touchlineQuit` → `w.Terminate()` via Dispatch.

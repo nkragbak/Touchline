@@ -25,7 +25,7 @@ function startHL(A, D, kind, scene) {
   const out = M.on.u.filter(x => x.pos !== 'GK'), oo = M.on.o.filter(x => x.pos !== 'GK');
   if (out.length < 3 || oo.length < 3) { M.phase = 'run'; return autoChance('u', A, D); }
   kind = kind || (rnd() < 0.1 ? 'fk' : rnd() < 0.13 ? 'corner' : 'open');
-  H = { kind, A, D, t: 0, ents: [], ball: { x: 34, y: 30, z: 0, vx: 0, vy: 0, vz: 0, curl: 0, owner: null }, wait: kind !== 'open', ptr: null, hover: null, queued: null, kick: null, shot: null, over: false, overReal: 0, res: null, cam: { x: 34, y: 45, h: 8.5 }, tackleCD: 1, ignore: null, ignoreT: 0, lastPasser: null, recv: null, dribT: null, slow: 0, limit: 9, markT: 0, note: '' };
+  H = { kind, A, D, t: 0, ents: [], ball: { x: 34, y: 30, z: 0, vx: 0, vy: 0, vz: 0, curl: 0, owner: null }, wait: kind !== 'open', ptr: null, hover: null, queued: null, kick: null, shot: null, over: false, overReal: 0, res: null, cam: { x: 34, y: 45, h: 8.5 }, tackleCD: 1, ignore: null, ignoreT: 0, lastPasser: null, recv: null, dribT: null, slow: 0, markT: 0, note: '' };
   { const w = weatherNow(); FRIC = w.wet === 2 ? 3.1 : w.wet ? 3.5 : w.snow ? 5.4 : 4.2; }
   MO = { type: 'hl' };
   { const pw = document.getElementById('pw'); if (pw) pw.classList.remove('live'); }
@@ -218,7 +218,25 @@ function hlUpdate(dt) {
   if (!H.shot) contacts();
   if (!H || H.over) return;
   tackles(dt);
-  if (H && !H.over && H.t > H.limit) end('closed');
+  if (H && !H.over) stalled();
+}
+/* No clock decides a moment: it ends on what happens on the pitch (a tackle, an interception, a shot, the ball out).
+   Only two concrete things end it otherwise: the ball carried or played right back into our own half, and, as a
+   safety net, a moment still unresolved after 45 seconds of play. */
+const MOMENT_MAX = 45;
+/* the safety net, shown: seconds of play left in this moment. It stands still with the game while you aim. */
+function drawMomentClock(us, x, y, h) {
+  if (H.wait || H.over || H.kind !== 'open') return;
+  const left = Math.max(0, Math.ceil(MOMENT_MAX - H.t)), t = `⏱ ${left} s`;
+  cx.save(); cx.font = `700 ${15 * us}px Barlow, sans-serif`; cx.textAlign = 'left';
+  const w = cx.measureText(t).width + 16 * us;
+  cx.fillStyle = left <= 10 ? 'rgba(200,67,44,.92)' : 'rgba(6,18,12,.72)'; cx.fillRect(x, y, w, h);
+  cx.fillStyle = '#fff'; cx.fillText(t, x + 8 * us, y + h / 2 + 5.5 * us); cx.restore();
+}
+function stalled() {
+  const b = H.ball, c = b.owner;
+  if (H.kind === 'open' && !H.shot && (c ? c.side === 'a' && c.y > 56 : b.y > 57 && Math.hypot(b.vx, b.vy) < 1)) return end('back');
+  if (H.t > MOMENT_MAX) end('closed');
 }
 
 function record(dt) {
@@ -602,7 +620,7 @@ function looseBall(e) {
   H.shot = H.kick = H.queued = null;
   H.rebound = true; H.wallHold = false;
   H.ignore = e; H.ignoreT = H.t + 0.24;
-  H.limit = Math.max(H.limit, H.t + 2.5); H.slow = 0.45;
+ H.slow = 0.45;
 }
 function bodyImpact(hit) {
   const b = H.ball, e = hit.e, shot = H.shot;
@@ -849,7 +867,7 @@ function pass(c, T, lofted, curl, mate, o = {}) {
   for (const a of H.ents) if (a.side === 'a') a.off = H.kind === 'open' && a !== c && a.y < line - 0.3 && a.y < b.y;
   if (H.kind === 'corner' || H.kind === 'fk') for (const a of H.ents) a.off = false;
   H.ignore = c; H.ignoreT = H.t + 0.25; H.lastPasser = c.id; H.queued = null; H.dribT = null;
-  H.limit = Math.max(H.limit, H.t + 3.2); H.slowDone = false;
+ H.slowDone = false;
 }
 /* rough expected-goals value from distance and angle; headers are harder */
 function xgFor(d, off, header) { const ang = Math.atan2(7.32 * Math.max(1, d - off * 0.3), d * d) ; return clamp((0.9 * Math.exp(-d / 8) + ang * 0.4) * (header ? 0.55 : 1), 0.02, 0.8); }
@@ -881,7 +899,7 @@ function shoot(c, aim, finesse, curl, opt = {}) {
   H.shot = { react: H.t + (pen ? 0.065 : 0.32 - (keeper?.p.a.gk || 10)*0.006),
     guess: pen ? wpick([-1,0,1], side => side ? 0.42 : 0.16) : null,
     log: logShot('u', p.id, xg, H.shotDist, b.x - 34, opt.header, 'wide') };
-  H.limit = H.t + 4; H.slow = 0; H.stop = 0.07; SFX.kick(finesse ? 0.65 : 1);
+  H.slow = 0; H.stop = 0.07; SFX.kick(finesse ? 0.65 : 1);
   if (G3.active) g3Fx('strike');
   if (opt.header) say(`${pname(p)} hæver sig til hovedstødet…`, 'quiet');
   else if (weak) say(`${pname(p)} må tage den på sit svage ${FOOT_N[foot]}ben…`, 'quiet');
@@ -921,7 +939,7 @@ function contacts() {
       b.curl = b.vz = 0; b.vx = e.vx; b.vy = e.vy;
       b.owner = e; H.carrier = e; e.runPath = null; H.kick = null; H.dribT = null; H.tackleCD = 0.6 * dv('cd');
       rate(e.id, 0.05); if (H.lastPasser && H.lastPasser !== e.id) rate(H.lastPasser, 0.08);
-      H.limit = Math.max(H.limit, H.t + 2.5);
+
     } else {
       const spill = clamp((difficulty-touch)/difficulty,0.16,0.47);
       b.vx = e.vx + (b.vx-e.vx)*spill; b.vy = e.vy + (b.vy-e.vy)*spill;
@@ -986,7 +1004,8 @@ function momentTip(kind, who, wood) {
     case 'tackled': return H.ents.some(e=>e.side==='a' && e!==b.owner)
       ? 'Prøv at aflevere, før forsvareren når frem.' : 'Prøv at drible uden om forsvareren.';
     case 'out': return H.kick && (b.x <= 0 || b.x >= 68) ? 'Pasningen gik ud. Spil længere ind på banen.' : '';
-    case 'closed': return 'Forsvaret nåede hjem. Prøv at afslutte tidligere.';
+    case 'closed': return 'Angrebet gik i stå.';
+    case 'back': return '';
     default: return '';
   }
 }
@@ -1019,7 +1038,7 @@ function end(kind, who, wood) {
     goal: ['MÅL!', ''], saved: ['Reddet', `${who ? pname(who.p) : 'Målmanden'} redder fra ${nm}.`], claimed: ['Grebet', `${who ? pname(who.p) : 'Målmanden'} griber den.`],
     intercepted: ['Opsnappet', `${who ? pname(who.p) : 'En forsvarer'} læser den og bryder.`], tackled: ['Tacklet', `${who ? pname(who.p) : 'En forsvarer'} vinder bolden.`],
     offside: ['Offside', `Flaget går op mod ${who ? pname(who.p) : 'os'}.`], miss: ['Forbi', sh ? `${nm} ${b.z > BAR ? 'sender den højt over' : 'trækker den forbi'}.` : 'Den ruller ud til målspark.'],
-    out: ['Ude', 'Bolden ruller ud over linjen.'], closed: ['Lukket ned', 'Forsvaret får folk tilbage, og chancen er væk.']
+    out: ['Ude', 'Bolden ruller ud over linjen.'], closed: ['Gået i stå', 'Angrebet kommer ikke videre.'], back: ['Spillet tilbage', 'Bolden går tilbage, og angrebet bygges op forfra.']
   }[kind];
   H.res = { kind, who, text: txt[1], tip: momentTip(kind, who, wood) };
   H.banner = wood ? `På ${wood}!` : txt[0];
@@ -1081,7 +1100,7 @@ function userAction(kind, tgt) {
   if (!H || H.over || !tgt) return;
   const c = H.ball.owner;
   if (kind === 'tap' && tgt.mode === 'ground' && c?.side === 'a' && !H.windup && !(H.wait && H.kind === 'pen')) {
-    if (H.wait) { H.wait = false; H.limit = H.t + 4.5; }
+    if (H.wait) { H.wait = false; }
     H.dribT = null;
     // The target stays fixed even if the user picks a different runner.
     windup(c, 'Pass', () => {
@@ -1202,7 +1221,7 @@ function strike(ct) {
   const A = H.aim; H.aim = null; if (!A || !H || H.over) return;
   const pl = kickPlan(A.u, ct), c = kicker(); if (!c || c !== A.u.c) return;
   if (M.practice?.guided) document.querySelector('.practiceTip').textContent = 'Hold øje med bolden!';
-  if (H.wait) { H.wait = false; H.limit = H.t + 4.5; }
+  if (H.wait) { H.wait = false; }
   if (pl.first) { H.queued = { pl }; H.note = pl.kind === 'shot' ? 'Direkte afslutning klar' : 'Direkte aflevering klar'; renderMUI(); return; }
   if (pl.kind === 'shot') return windup(c, 'Kick', () => shoot(c, pl.aim, pl.finesse, 0, { ct: pl.ct }), { x: pl.aim.x, y: 0 });
   windup(c, pl.lofted || pl.drive > 0.4 ? 'Kick' : 'Pass', () => pass(c, pl.T, pl.lofted, pl.curl, pl.mate, { loft: pl.loft, drive: pl.drive, off: pl.off }), pl.T);
@@ -1211,7 +1230,7 @@ function strike(ct) {
    or he is a long way off, when it is chipped over */
 function simplePass(c, m) {
   if (!H || H.over || H.windup) return;
-  if (H.wait) { H.wait = false; H.limit = H.t + 4.5; }
+  if (H.wait) { H.wait = false; }
   H.aim = null; H.dribT = null;
   const first = !H.ball.owner, O = first ? (H.kick && H.kick.land ? H.kick.land : c) : H.ball, T = leadFor(m);
   T.x = clamp(T.x, 0.6, 67.4);
@@ -1684,11 +1703,7 @@ function hlRender2D() {
   const us = UIS;
   cx.textAlign = 'left'; cx.font = `800 ${20 * us}px "Barlow Condensed", sans-serif`; cx.fillStyle = '#fff';
   cx.fillText({ open: 'ÅBENT SPIL', fk: 'FRISPARK', corner: 'HJØRNESPARK', pen: 'STRAFFESPARK' }[H.kind], 14 * us, 26 * us);
-  if (!H.wait && !H.over && H.kind === 'open') {
-    const left = clamp((H.limit - H.t) / 9, 0, 1);
-    cx.fillStyle = 'rgba(255,255,255,.2)'; cx.fillRect(CW - 174 * us, 14 * us, 160 * us, 8 * us);
-    cx.fillStyle = left < 0.3 ? '#ff5a36' : '#ffd23f'; cx.fillRect(CW - 174 * us, 14 * us, 160 * us * left, 8 * us);
-  }
+  drawMomentClock(us, 14 * us + cx.measureText('ÅBENT SPIL').width + 10 * us, 9 * us, 24 * us);
   if (H.paused) { cx.textAlign = 'right'; cx.font = `700 ${15 * us}px Barlow, sans-serif`; cx.fillStyle = '#fff'; cx.fillText('PAUSE · DIT TRÆK', CW - 14 * us, 42 * us); }
   if (((H.ptr && H.ptr.down && !H.ptr.drib) || H.aim) && !H.over) { cx.textAlign = 'right'; cx.font = `700 ${15 * us}px Barlow, sans-serif`; cx.fillStyle = '#ffd23f'; cx.fillText('TIDEN STÅR STILLE', CW - 14 * us, 42 * us); }
   if (H.over && H.banner) {
@@ -1752,7 +1767,7 @@ function simReel(s, scorer, ast) {
   if (!sh || !gk) return null;
   const c0 = as || sh;
   H = { kind: 'open', opp: s === 'o', aiAtt: true, sim: true, t: 0, ents: all, all, bg: [], ptr: null, hover: null, queued: null, kick: null,
-    ball: { x: c0.x, y: c0.y - 0.6, z: 0, vx: 0, vy: 0, vz: 0, owner: c0 }, over: false, wait: false, cam: { x: 34, y: 30, h: 8 }, limit: 99, sc: 1, markT: 0 };
+    ball: { x: c0.x, y: c0.y - 0.6, z: 0, vx: 0, vy: 0, vz: 0, owner: c0 }, over: false, wait: false, cam: { x: 34, y: 30, h: 8 }, sc: 1, markT: 0 };
   c0.gotT = -0.6; aiSetLanes();
   const dt = 1 / 30, rec = [], b = H.ball;
   let shot = null, FS = -1, arrive = -1, ok = false;
