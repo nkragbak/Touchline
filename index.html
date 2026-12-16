@@ -629,6 +629,19 @@ td.nm .fc{float:left;margin:0 12px 0 0}
 .pbox.live .reslist{gap:3px;grid-template-rows:repeat(11,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);flex:1;min-height:0;height:calc(11 * 40px)}
 .pbox.live .rrow{min-height:0;padding:2px 8px;gap:8px;font-size:14px}.pbox.live .rrow i{font-size:16px}
 .pbox.live .ptac{overflow-y:auto;padding-right:4px}
+.mform,.mfhint{display:none}
+.mform{position:relative;flex:1;min-height:0;height:calc(11 * 40px);border-radius:10px;overflow:hidden;background:repeating-linear-gradient(180deg,#1f6b3c 0 10%,#237443 10% 20%);border:2px solid #2f8a52}
+.mform .mfl{position:absolute;left:0;right:0;top:0;border-top:2px solid #ffffff40}.mform .mfb{position:absolute;left:28%;right:28%;bottom:0;height:13%;border:2px solid #ffffff40;border-bottom:0}
+.mtok{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;width:78px;padding:0;background:none;border:0;color:#fff;cursor:grab;font:inherit}
+.mtok i{position:relative;display:block;width:40px;height:40px;border-radius:50%;overflow:hidden;background:#0f2318;box-shadow:0 0 0 2px #ffffffaa}
+.mtok i svg{display:block;width:40px;height:40px}.mtok .yc{position:absolute;right:2px;top:2px;width:8px;height:11px;background:#ffd23f;border-radius:1px}
+.mtok b{font-size:12.5px;line-height:1.1;max-width:78px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
+.mtok .en{position:relative;display:block;width:58px;height:14px;border-radius:7px;background:#0b1a12cc;overflow:hidden}
+.mtok .en s{position:absolute;left:0;top:0;bottom:0;border-radius:7px}.mtok .en.eg s{background:#2f9e5d}.mtok .en.ew s{background:#c99a1e}.mtok .en.eb s{background:#c8432c}
+.mtok .en u{position:relative;display:block;text-align:center;font:700 10.5px/14px Barlow,sans-serif;text-decoration:none;color:#fff;text-shadow:0 1px 1px #0008}
+.mtok:hover i,.mtok.dropto i{box-shadow:0 0 0 3px #ffd23f}.mtok.na{opacity:.45}
+@media (min-width:1000px) and (min-height:561px){.pbox.live .mform{display:block}.pbox.live .mfhint{display:inline}.pbox.live .onlist{display:none}}
+@media (min-width:1000px) and (max-height:820px){.mform{height:calc(11 * 34px)}.mtok i,.mtok i svg{width:34px;height:34px}}
 .pbox.live .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.pbox.live .tgrid h4{margin:0 0 3px;font-size:13px}
 .pbox.live .seg{display:flex;flex-wrap:nowrap}.pbox.live .seg button{flex:1 1 auto;padding:6px 6px;font-size:13px;white-space:nowrap}
 .pbox.live .tgrid>div:first-child{grid-column:1/-1}

@@ -73,14 +73,42 @@ const SFX = {
       o.connect(f); f.connect(g); g.connect(this.master); o.start(t); lfo.start(t); o.stop(t + len + 0.02); lfo.stop(t + len + 0.02);
     }
   },
-  /* the crowd erupts (ours) or groans (theirs) */
-  roar(happy = true) {
+  /* the crowd erupts (ours) or groans (theirs). A goal for us layers a broad roar, high shrieks that waver,
+     a low rumble from the stands and a long tail of applause; the whole bus runs through a compressor. */
+  roar(happy = true, size = 1) {
     if (!this.ready()) return;
-    const c = this.ctx, t = c.currentTime, s = this.src(true), f = c.createBiquadFilter(), g = c.createGain(), len = happy ? 3.2 : 1.8;
-    f.type = 'bandpass'; f.Q.value = 0.7;
-    f.frequency.setValueAtTime(happy ? 900 : 500, t); f.frequency.linearRampToValueAtTime(happy ? 1300 : 330, t + 0.5);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(happy ? 0.75 : 0.32, t + (happy ? 0.25 : 0.4)); g.gain.exponentialRampToValueAtTime(0.001, t + len);
-    s.connect(f); f.connect(g); g.connect(this.master); s.start(t, Math.random()); s.stop(t + len + 0.1);
+    const c = this.ctx, t = c.currentTime;
+    if (!happy) {
+      const s = this.src(true), f = c.createBiquadFilter(), g = c.createGain(), len = 1.8;
+      f.type = 'bandpass'; f.Q.value = 0.7; f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(330, t + 0.5);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.4); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+      s.connect(f); f.connect(g); g.connect(this.master); s.start(t, Math.random()); s.stop(t + len + 0.1);
+      return;
+    }
+    const bus = c.createDynamicsCompressor(); bus.threshold.value = -14; bus.ratio.value = 4; bus.attack.value = 0.01; bus.release.value = 0.3;
+    const out = c.createGain(); out.gain.value = 1.15 * size; bus.connect(out); out.connect(this.master);
+    // one swelling noise layer: filter type and centre, peak gain, rise, hold and fade times
+    const layer = (type, f0, f1, q, peak, rise, hold, fade, at = 0) => {
+      const s = this.src(true), f = c.createBiquadFilter(), g = c.createGain(), t0 = t + at;
+      f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t0); f.frequency.linearRampToValueAtTime(f1, t0 + rise + 0.3);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + rise);
+      g.gain.setTargetAtTime(peak * 0.7, t0 + rise, hold); g.gain.setTargetAtTime(0.0001, t0 + rise + hold, fade / 3);
+      s.connect(f); f.connect(g); g.connect(bus); s.start(t0, Math.random() * 1.5); s.stop(t0 + rise + hold + fade + 0.2);
+      return g;
+    };
+    layer('bandpass', 800, 1150, 0.6, 1.0, 0.22, 2.6, 3.2);           // the roar itself
+    layer('lowpass', 180, 260, 0.7, 0.55, 0.35, 2.4, 2.8);            // the stands shaking
+    const hi = layer('bandpass', 2300, 2900, 1.4, 0.32, 0.3, 1.8, 2.2, 0.05); // shrieks and whistles
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.5; lg.gain.value = 0.12;
+    lfo.connect(lg); lg.connect(hi.gain); lfo.start(t); lfo.stop(t + 4.5);
+    // applause: short bright bursts, thick at first and thinning out
+    for (let i = 0; i < 70 * size; i++) {
+      const at = t + 0.6 + Math.pow(Math.random(), 1.6) * 5.4, s = this.src(), f = c.createBiquadFilter(), g = c.createGain();
+      const v = 0.16 * (1 - (at - t) / 7);
+      f.type = 'bandpass'; f.frequency.value = 1400 + Math.random() * 2200; f.Q.value = 1.1;
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(Math.max(0.002, v), at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+      s.connect(f); f.connect(g); g.connect(bus); s.start(at, Math.random() * 1.8); s.stop(at + 0.07);
+    }
   },
   /* the keeper's gloves / a body on the ball */
   thud() {

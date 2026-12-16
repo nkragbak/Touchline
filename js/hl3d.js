@@ -918,7 +918,7 @@ const HAIR = ['#2b1d14', '#5a3b22', '#c9a063', '#8a5a2b', '#1a1a1a', '#e0c48a'];
 const BOOTS = ['#1b1b1b', '#1b1b1b', '#f4f4f4', '#2a64d8', '#e8502a', '#1b1b1b', '#d9e021'];
 
 /* ---------- animated player model (tools/build_player.py) ---------- */
-const ACTS = ['Kick', 'Pass', 'Header', 'Slide', 'DiveL', 'DiveR', 'Celebrate', 'KneeSlide'];
+const ACTS = ['Kick', 'Pass', 'Header', 'Slide', 'DiveL', 'DiveR', 'Celebrate', 'KneeSlide', 'KickL', 'PassL'];
 const ONCE_HOLD = { DiveL: 1, DiveR: 1, KneeSlide: 1, Slide: 1 };   // stay in the last pose instead of returning to running
 function g3LoadModel() {
   if (G3.tpl || G3.loading || typeof PLAYER_GLB === 'undefined' || !THREE.GLTFLoader) return;
@@ -928,9 +928,22 @@ function g3LoadModel() {
     for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
     new THREE.GLTFLoader().parse(u.buffer, '', g => {
       G3.tpl = g.scene; G3.clips = Object.fromEntries(g.animations.map(a => [a.name, a]));
+      for (const n of ['Kick', 'Pass']) if (G3.clips[n]) try { G3.clips[n + 'L'] = g3MirrorClip(G3.clips[n], n + 'L'); } catch (e) { G3.clips[n + 'L'] = G3.clips[n]; }
       if (G3.active) { if (H) hlRender(); else if (MO) drawMoment(); }   // swap the simple players for the model right away, even while paused
     }, e => console.warn('Player model unavailable, using simple players', e));
   } catch (e) { console.warn('Player model unavailable, using simple players', e); }
+}
+/* The model only has right-footed strikes. A left-footed one swaps every _l and _r bone track and mirrors it across
+   the body's left-right axis: rotations (x, -y, -z, w), positions with x negated. */
+function g3MirrorClip(clip, name) {
+  const swap = t => t.replace(/_l(\.|$)/, '\u0000$1').replace(/_r(\.|$)/, '_l$1').replace('\u0000', '_r');
+  const tracks = clip.tracks.map(tr => {
+    const t = tr.clone(); t.name = swap(tr.name); const v = t.values = tr.values.slice();
+    if (tr.name.endsWith('.quaternion')) for (let i = 0; i < v.length; i += 4) { v[i + 1] = -v[i + 1]; v[i + 2] = -v[i + 2]; }
+    else if (tr.name.endsWith('.position')) for (let i = 0; i < v.length; i += 3) v[i] = -v[i];
+    return t;
+  });
+  const out = clip.clone(); out.name = name; out.tracks = tracks; return out;   // the trimmed three.js has no AnimationClip constructor
 }
 /* kit patterns, worked out on the body's own rest-pose position (metres: x across, y up), so they follow every move */
 const KIT_GLSL = {
@@ -1235,6 +1248,14 @@ function g3Ghost(r, on) {
   if (r.model) { for (const m of r.meshes) { const c = m.userData.cols; m.material = Array.isArray(m.material) ? c.map(x => g3KitMat(x, r.ghost)) : g3KitMat(c[0], r.ghost); } return; }
   r.body.traverse(m => { if (!m.isMesh) return; const b0 = m.userData.base; m.material = r.ghost ? (G3.ghosts[b0.uuid] || (G3.ghosts[b0.uuid] = Object.assign(b0.clone(), { transparent: true, opacity: 0.3, depthWrite: false }))) : b0; });
 }
+/* A new moment starts from its own first frame: no pose, turn or speed carries over from the last one
+   (a scorer still celebrating, a striker mid-kick). */
+function g3FreshMen() {
+  for (const r of G3.men.values()) {
+    r.started = false; r.oneName = null; r.oneT = 0; r.loco = 'Idle'; r.px = null; r.psp = 0; r.stride = null; r.lastPhase = undefined;
+    r.lx = 0; r.lz = 0; r.fresh = true; for (const n in r.lt) r.lt[n] = 0;
+  }
+}
 /* list items: {key, x, y, vx, vy, phase, kit:[shirt,trim], skin, id, dk (signed dive 0..1), high, ring, fx, fy (point to face when idle),
    act (move name), actT (seconds into it), gk, cel, scorer, ghost}. adt: animation seconds this frame (0 while paused). */
 function g3SyncMen(list, dt, adt = dt) {
@@ -1254,6 +1275,7 @@ function g3SyncMen(list, dt, adt = dt) {
     }
     seen.add(it.key); r.g.visible = true;
     let vx = it.vx, vy = it.vy;
+    if (r.px == null) { r.px = it.x; r.py = it.y; }
     if (vx == null) { vx = dt > 0 ? (it.x - r.px) / dt : 0; vy = dt > 0 ? (it.y - r.py) / dt : 0; r.ph += Math.hypot(vx, vy) * dt * 1.7; }
     const phase = it.phase != null ? it.phase : r.ph;
     r.px = it.x; r.py = it.y;
@@ -1265,13 +1287,14 @@ function g3SyncMen(list, dt, adt = dt) {
     else if (it.fx != null) want = Math.atan2(it.fx - it.x, it.fy - it.y);
     let d = want - r.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
     // turn with a little weight: quick on the spot, wider at speed
-    const turn = d * Math.min(1, dt * (sp > 4.5 ? 5.5 : 9));
+    const fresh = r.fresh; r.fresh = false;
+    const turn = fresh ? d : d * Math.min(1, dt * (sp > 4.5 ? 5.5 : 9));
     r.yaw += turn; r.g.rotation.y = r.yaw;
     if (r.lean) {
-      const acc = dt > 0 ? (sp - (r.psp || 0)) / dt : 0; r.psp = sp;
+      const acc = dt > 0 && !fresh ? (sp - (r.psp || 0)) / dt : 0; r.psp = sp;
       const still = it.dk || it.cel || it.gk && sp < 1;
       const fx_ = still ? 0 : clamp(sp / 8, 0, 1) * 0.09 + clamp(acc * 0.012, -0.06, 0.08);
-      const fz = still ? 0 : clamp(-(dt > 0 ? turn / dt : 0) * sp * 0.012, -0.19, 0.19);
+      const fz = still || fresh ? 0 : clamp(-(dt > 0 ? turn / dt : 0) * sp * 0.012, -0.19, 0.19);
       const k = Math.min(1, dt * 7); r.lx += (fx_ - r.lx) * k; r.lz += (fz - r.lz) * k;
       r.lean.rotation.set(r.lx, 0, r.lz);
     }
@@ -1498,7 +1521,7 @@ function g3RenderHL() {
   if (!cx || !H) return;
   g3On(); g3Prep();
   const dt = g3Dt(), snap = G3.lastScene !== H; G3.lastScene = H;
-  if (snap) { G3.sk = 0; G3.cs = null; }
+  if (snap) { G3.sk = 0; G3.cs = null; g3FreshMen(); }
   const mine = kit(true), opp = kit(false), b = H.ball;
   if (H.replay) { const sl = H.replay.slow, si = H.replay.i; H.replay.i += dt * 30 * 1.2 * (sl && si > sl[0] && si < sl[1] ? 0.4 : 1); if (H.replay.i >= H.replay.end) { H.replay = null; const el = document.getElementById('hlcel'); if (el) el.classList.remove('rp'); } }
   const f = H.replay ? g3Frame() : null;

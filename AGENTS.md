@@ -110,6 +110,14 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · Assistent overtager, målbrøl, ny 3D-situation nulstiller, begge ben, formation i pausen
+- `ui.js`: knappen `massistBtn()` i kampens `.mctl` (ACT `massist`) slår `U().auto` til/fra for resten af kampen. Kickoff nulstiller den som før.
+- `sfx.js`: `SFX.roar(happy, size)`: vores mål lægger brøl, rumlen, skrig (LFO) og ~70 klap over ~6 s gennem en compressor. Redning mod modstanderen bruger `roar(true, 0.45)`.
+- `hl3d.js`: `g3FreshMen()` kører, når `snap` (nyt H) indtræffer: nulstiller pose, klip, skridt, læn og drejning, så en ny situation ikke starter i sidste situations jubel.
+- Begge ben: `g3MirrorClip` bygger `KickL`/`PassL` ved indlæsning (bytter `_l`/`_r`-spor, quaternion (x,-y,-z,w), position x negeret; trimmet three har ingen AnimationClip-konstruktør, så `clip.clone()`). `ACTS` udvidet i slutningen, så replay-indekser holder.
+- `core.js` `footOf(p)`: deterministisk 'R'/'L'/'B' (~70/24/6 %; venstresidede oftere venstre). `hl.js` `kickFoot(c,T)`: stillestående eller dødbold = stærkt ben; i fart vælger en bold >43° til højre venstrebenet og omvendt. `windup(c, clip, fn, T)` sætter `c.wfoot`. Svagt ben: skudfejl ×1,35, kraft ×0,93, afleveringsfejl ×1,3, plus en kommentarlinje. Foden vises på spillerkortet og i Styring.
+- Pausepanelet på desktop (min-width 1000, min-height 561): `mFormation()` viser vores elleve i formationen med energibjælke i stedet for listen. `M.on.u` har nu `sx/sy`. Træk-udskiftning virker på brikkerne (`data-act=msub`).
+
 ### 2026-12-16 · Claude · Pauseskærmen på én skærm
 - Brugerens ønske: halvlegsskærmen skal fylde én skærm uden scroll.
 - `renderPanel` (gælder pause, forlænget spilletid, taktik under kampen og tvungen udskiftning) bruger nu `.pbox.live`:

@@ -10,6 +10,7 @@ function rulesControls() {
     <li><b>Træk ud over fuld kraft</b> for at drible: han løber med bolden væk fra dit træk, og du styrer ham med fingeren. Skub ind mod ham igen, så står tiden stille, og skudpilen er tilbage. Før fingeren helt tilbage til ham, så forsvinder pilen, og du kan tænke dig om. Dribl mellem stolperne for at løbe bolden i mål.</li>
     <li><b>Træk i en medspiller</b> for at tegne det løb, han skal tage; spillet står stille, mens du tegner. Træk mod et punkt på et tegnet løb for at spille bolden ind i rummet foran ham.</li>
     <li><b>Mens en aflevering er i luften</b>, kan du trække fra modtageren for at gøre klar til et direkte skud eller en direkte aflevering, eller et hovedstød på et indlæg.</li>
+    <li><b>Stærk og svag fod.</b> Hver spiller har et stærkt ben (se spillerkortet), nogle få er tobenede. Står han stille, sætter han sig til sit stærke ben. I fart falder en bold, der skal godt ud til højre, på venstrebenet og omvendt. Med det svage ben spredes skud og afleveringer mere, og skud har lidt mindre kraft. Dødbolde tages altid med det stærke ben.</li>
     <li><b>Bjælken</b> øverst viser forsvaret, der løber hjem. Den tømmes kun, mens bolden er i bevægelse.</li></ul>
     <h3>Dødbolde</h3><ul class="rules">
     <li><b>Frispark og straffespark</b> starter bag bolden. Træk baglæns fra bolden for at sigte, og tryk så på selve bolden for at vælge sparket. Muren bliver gennemsigtig, mens du sigter. Ved frispark kan du også trykke på en medspiller for at aflevere.</li>

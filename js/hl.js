@@ -572,7 +572,7 @@ function aiPass(c, pl, err = 0.012) {
   const b = H.ball; b.owner = null;
   const land = launch(c, pl.T, pl.lofted, 0, pl.lofted ? 1.1 : 0.2, err);
   H.kick = { to: pl.to, land, from: c, lofted: pl.lofted, t0: H.t };
-  c.act = { n: pl.lofted ? 'Kick' : 'Pass', t: H.t }; H.ignore = c; H.ignoreT = H.t + 0.3;
+  c.act = { n: footAct(pl.lofted ? 'Kick' : 'Pass', kickFoot(c, pl.T)), t: H.t }; H.ignore = c; H.ignoreT = H.t + 0.3;
   for (const e of H.ents) e.nt = Math.min(e.nt ?? 0, H.t + reactOf(e));
 }
 /* the ball for these moments: at the carrier's feet, or flying; returns who touched a loose ball, if anyone */
@@ -837,13 +837,14 @@ function nearestMate(x, y, r, not) { let best = null, bd = r; for (const a of H.
 function pass(c, T, lofted, curl, mate, o = {}) {
   if (mate && mate.bg) activate(mate);
   const b = H.ball, p = c.p; b.owner = null; H.carrier = null;
-  const err = (0.014 + (20 - p.a.pas - bigGame(p) - (T.y < c.y-8 && hasSkill(p,'pass') ? 2 : 0)) * 0.0055 + pressureOn(c) * 0.03) * (lofted ? 1.25 : 1) * (H.firstTime ? 1.35 : 1) * (1 + (o.off || 0) * 0.25) * dv('pass');
+  const foot = c.wfoot || kickFoot(c, T), weak = weakFoot(c, foot); c.wfoot = null;
+  const err = (weak ? 1.3 : 1) * (0.014 + (20 - p.a.pas - bigGame(p) - (T.y < c.y-8 && hasSkill(p,'pass') ? 2 : 0)) * 0.0055 + pressureOn(c) * 0.03) * (lofted ? 1.25 : 1) * (H.firstTime ? 1.35 : 1) * (1 + (o.off || 0) * 0.25) * dv('pass');
   H.wallHold = false; H.onTarget = false;
   const land = launch(c, T, lofted, curl * 7, mate ? 1.1 : 0.2, err, o);
   const to = mate || nearestMate(land.x, land.y, 7, c);
   if (to && to.bg) activate(to);
   H.kick = { to, land, from: c, lofted, t0: H.t }; SFX.kick(lofted ? 0.7 : 0.4);
-  c.act = { n: lofted ? 'Kick' : 'Pass', t: H.t };
+  c.act = { n: footAct(lofted ? 'Kick' : 'Pass', foot), t: H.t };
   const line = offsideLine();
   for (const a of H.ents) if (a.side === 'a') a.off = H.kind === 'open' && a !== c && a.y < line - 0.3 && a.y < b.y;
   if (H.kind === 'corner' || H.kind === 'fk') for (const a of H.ents) a.off = false;
@@ -857,8 +858,9 @@ function shoot(c, aim, finesse, curl, opt = {}) {
   const sho = opt.header ? (p.a.phy + p.a.sho) / 2 + (hasSkill(p,'air') ? 2 : 0) : p.a.sho + bigGame(p) + (pressureOn(c)<0.1 && hasSkill(p,'finish') ? 2 : 0);
   const d = Math.hypot(aim.x - b.x, b.y);
   const ct = opt.header ? null : opt.ct || null;
-  const power = shotPower(sho,finesse,ct,opt.header ? 12 + p.a.phy*0.25 : 0);
-  const e = (0.012 + (20 - sho) * 0.0045 + pressureOn(c) * 0.02 + (finesse ? 0 : 0.006)) * (opt.first ? 1.3 : 1) * (opt.header ? 1.5 : 1) * (ct ? 1 + Math.hypot(ct.x, ct.y) * 0.3 : 1) * d * dv('aim');
+  const foot = opt.header ? null : c.wfoot || kickFoot(c, { x: aim.x, y: 0 }), weak = foot && weakFoot(c, foot); c.wfoot = null;
+  const power = shotPower(sho,finesse,ct,opt.header ? 12 + p.a.phy*0.25 : 0) * (weak ? 0.93 : 1);
+  const e = (weak ? 1.35 : 1) * (0.012 + (20 - sho) * 0.0045 + pressureOn(c) * 0.02 + (finesse ? 0 : 0.006)) * (opt.first ? 1.3 : 1) * (opt.header ? 1.5 : 1) * (ct ? 1 + Math.hypot(ct.x, ct.y) * 0.3 : 1) * d * dv('aim');
   H.shotDist = Math.hypot(34 - b.x, b.y);
   // The same angular error spreads shots farther along the goal line from acute angles.
   const spread = clamp(d / Math.max(1,b.y),1,5);
@@ -867,7 +869,7 @@ function shoot(c, aim, finesse, curl, opt = {}) {
     H.kind === 'fk' && H.wallHold && !opt.header);
   H.shooter = c; H.queued = null; H.kick = null; H.dribT = null;
   H.shotInfo = { first: !!opt.first, header: !!opt.header, dist: Math.hypot(34 - b.x, b.y), passes: H.passes || 0, taker: H.taker === c };
-  c.act = { n: opt.header ? 'Header' : 'Kick', t: H.t };
+  c.act = { n: opt.header ? 'Header' : footAct('Kick', foot), t: H.t };
   if (H.recv && H.recv.id === c.id && H.recv.from !== c.id) H.assist = H.recv.from; else H.assist = null;
   H.wallHold = false;
   const xg = H.kind === 'pen' && !H.rebound ? 0.76 : xgFor(H.shotDist, Math.abs(34 - b.x), opt.header);
@@ -882,6 +884,7 @@ function shoot(c, aim, finesse, curl, opt = {}) {
   H.limit = H.t + 4; H.slow = 0; H.stop = 0.07; SFX.kick(finesse ? 0.65 : 1);
   if (G3.active) g3Fx('strike');
   if (opt.header) say(`${pname(p)} hæver sig til hovedstødet…`, 'quiet');
+  else if (weak) say(`${pname(p)} må tage den på sit svage ${FOOT_N[foot]}ben…`, 'quiet');
 }
 /* ---------- touches, interceptions, tackles ---------- */
 function contacts() {
@@ -1085,7 +1088,7 @@ function userAction(kind, tgt) {
       const runner = runSpot(tgt.x, tgt.y, 4, c)?.mate || nearestMate(tgt.x, tgt.y, 18, c);
       pass(c, tgt, false, 0, runner, { space: true });
       H.kick.space = tgt;
-    });
+    }, tgt);
     H.windup.space = tgt;
     return;
   }
@@ -1201,8 +1204,8 @@ function strike(ct) {
   if (M.practice?.guided) document.querySelector('.practiceTip').textContent = 'Hold øje med bolden!';
   if (H.wait) { H.wait = false; H.limit = H.t + 4.5; }
   if (pl.first) { H.queued = { pl }; H.note = pl.kind === 'shot' ? 'Direkte afslutning klar' : 'Direkte aflevering klar'; renderMUI(); return; }
-  if (pl.kind === 'shot') return windup(c, 'Kick', () => shoot(c, pl.aim, pl.finesse, 0, { ct: pl.ct }));
-  windup(c, pl.lofted || pl.drive > 0.4 ? 'Kick' : 'Pass', () => pass(c, pl.T, pl.lofted, pl.curl, pl.mate, { loft: pl.loft, drive: pl.drive, off: pl.off }));
+  if (pl.kind === 'shot') return windup(c, 'Kick', () => shoot(c, pl.aim, pl.finesse, 0, { ct: pl.ct }), { x: pl.aim.x, y: 0 });
+  windup(c, pl.lofted || pl.drive > 0.4 ? 'Kick' : 'Pass', () => pass(c, pl.T, pl.lofted, pl.curl, pl.mate, { loft: pl.loft, drive: pl.drive, off: pl.off }), pl.T);
 }
 /* tap a team-mate: the simple pass. Into his feet (or just ahead of his run), on the ground unless a man is in the lane
    or he is a long way off, when it is chipped over */
@@ -1218,7 +1221,7 @@ function simplePass(c, m) {
   const lofted = dd > 32 || (blocked && dd > 9);
   const pl = { kind: 'pass', first, from: { x: O.x, y: O.y }, T, mate: m, space: false, lofted, loft: lofted ? 0.45 : 0, drive: dd > 22 && !lofted ? 0.3 : 0, curl: 0, off: 0, ct: { x: 0, y: 0 } };
   if (first) { H.queued = { pl }; H.note = 'Direkte aflevering klar'; renderMUI(); return; }
-  windup(c, lofted || pl.drive > 0.4 ? 'Kick' : 'Pass', () => pass(c, T, lofted, 0, m, { loft: pl.loft, drive: pl.drive, off: 0 }));
+  windup(c, lofted || pl.drive > 0.4 ? 'Kick' : 'Pass', () => pass(c, T, lofted, 0, m, { loft: pl.loft, drive: pl.drive, off: 0 }), T);
 }
 /* both moves at once (used by tests and the old entry point): pull, then strike at ct */
 function slingRelease(p, ct) { pullRelease(p); if (H.aim) strike(ct || { x: 0, y: 0 }); }
@@ -1231,8 +1234,23 @@ function strikeWidget() {
 function contactAt(X, Y, w) { const x = (X - w.x) / w.r, y = -(Y - w.y) / w.r, n = Math.hypot(x, y); return n > 0.92 ? { x: x / n * 0.92, y: y / n * 0.92 } : { x, y }; }
 /* the swing before contact: the kick clip starts now and the ball leaves on its contact frame */
 const WINDUP = 0.16;
-function windup(c, clip, fn) {
+/* Which foot a kick is struck with. Standing still a player sets himself for his strong foot. On the move, a ball
+   sent well to his right falls to the left foot and the other way round, so a one-footed player then has to use
+   his weaker one. Set pieces are always taken with the strong foot. */
+function kickFoot(c, T) {
+  const strong = footOf(c.p), sp = Math.hypot(c.vx, c.vy);
+  if (!T || H.wait || sp < 1.2) return strong === 'L' ? 'L' : 'R';
+  const kx = T.x - c.x, ky = T.y - c.y, fx = c.vx / sp, fy = c.vy / sp;
+  const ang = Math.atan2(fx * ky - fy * kx, fx * kx + fy * ky);   // > 0: to his right
+  const natural = ang > 0.75 ? 'L' : ang < -0.75 ? 'R' : null;
+  if (strong === 'B') return natural || 'R';
+  return natural || strong;
+}
+const weakFoot = (c, foot) => { const s = footOf(c.p); return s !== 'B' && s !== foot; };
+const footAct = (base, foot) => foot === 'L' && (base === 'Kick' || base === 'Pass') ? base + 'L' : base;
+function windup(c, clip, fn, T) {
   if (H.windup) return;
+  c.wfoot = kickFoot(c, T); clip = footAct(clip, c.wfoot);
   const C = typeof G3 !== 'undefined' && G3.clips && G3.clips[clip], contact = C ? C.duration * 0.32 : WINDUP;
   c.act = { n: clip, t: H.t + WINDUP - contact }; c.vx *= 0.3; c.vy *= 0.3;
   H.windup = { t: H.t + WINDUP, fn, c, act: c.act };
@@ -1761,7 +1779,7 @@ function simReel(s, scorer, ast) {
             const far = c.x > 34 ? -1 : 1, side = rnd() < 0.72 ? far : -far, tx = 34 + side * rf(1.3, 3.2), tz = rnd() < 0.6 ? rf(0.15, 0.7) : rf(0.9, 2.1);
             const dist = Math.hypot(tx - b.x, b.y);
             shot = { t0: H.t, x0: b.x, y0: b.y, tx, tz, T: dist / rf(20, 26), dist };
-            c.act = { n: dist < 7 && rnd() < 0.3 ? 'Header' : 'Kick', t: H.t - 0.15 }; b.owner = null; H.kick = null; FS = rec.length;
+            c.act = { n: dist < 7 && rnd() < 0.3 ? 'Header' : footAct('Kick', kickFoot(c, { x: tx, y: 0 })), t: H.t - 0.15 }; b.owner = null; H.kick = null; FS = rec.length;
             gk.dive = { t0: H.t + clamp(shot.T * 0.35, 0.1, 0.28), k: 0, side: Math.sign(tx - gk.x) || 1, high: tz > 1.2 };
           } else if (pl.kind === 'pass') aiPass(c, pl, 0.01);
           else c.plan = pl;

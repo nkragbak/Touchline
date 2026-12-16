@@ -170,6 +170,13 @@ function sideFit(p, side) {
   const ss = sidesOf(p); if (ss.includes(side)) return 1;
   return side === 'C' || ss === 'C' ? 0.88 : 0.93;
 }
+/* the stronger foot: 'R', 'L' or 'B' (both). Fixed for each player; left-sided players are more often left-footed. */
+const FOOT_N = { R: 'højre', L: 'venstre', B: 'begge' };
+function footOf(p) {
+  if (!p) return 'R';
+  const u = faceRng(p.id * 13 + 5)(), s = sidesOf(p), l = s.includes('L') ? 0.45 : s === 'R' ? 0.08 : 0.2;
+  return u < 0.07 ? 'B' : u < 0.07 + l ? 'L' : 'R';
+}
 const genSide = pos => genSideSeeded(pos, rnd());
 function ensureSide(p) { if (!p.side) p.side = genSideSeeded(p.pos, faceRng(p.id * 7 + 3)()); return p; }
 function genSideSeeded(pos, u) {

@@ -22,7 +22,7 @@ function initMatch(fix, u, Lo) {
   const slots = FORMATIONS[u.tac.formation];
   M = {
     fix, home, opp, min: 0, stop: ri(1, 4), g: { u: 0, o: 0 }, phase: 'run', speed: speedPref(),
-    on: { u: u.xi.map((id, i) => ({ id, pos: slots[i][0], side: slotSide(slots[i][1]) })).filter(x => x.id != null), o: Lo.lineup.map(x => ({ id: x.p.id, pos: x.pos, side: x.side })) },
+    on: { u: u.xi.map((id, i) => ({ id, pos: slots[i][0], side: slotSide(slots[i][1]), sx: slots[i][1], sy: slots[i][2] })).filter(x => x.id != null), o: Lo.lineup.map(x => ({ id: x.p.id, pos: x.pos, side: x.side })) },
     bench: { u: u.bench.slice(), o: Lo.bench.map(p => p.id) },
     tac: { u: { ...u.tac }, o: { ...Lo.tac } }, oBase: { ...Lo.tac }, muMin: {}, fam: { u: u.fam, o: Lo.fam },
     shirts: {}, fit: {}, rat: {}, played: { u: {}, o: {} }, subs: { u: 0, o: 0 }, ev: [], log: [],
@@ -334,7 +334,7 @@ function soKick(z, dive) {
   else out = 'goal';
   if (out === 'goal') so[t.s]++;
   so.last = { s: t.s, id: t.id, z, dive, out }; so.k.push(so.last);
-  if (out === 'goal') { SFX.net(); SFX.roar(t.s === 'u'); } else { SFX.thud(); if (t.s === 'o') SFX.roar(true); }
+  if (out === 'goal') { SFX.net(); SFX.roar(t.s === 'u'); } else { SFX.thud(); if (t.s === 'o') SFX.roar(true, 0.45); }
   say(`${t.s === 'o' ? oppClub().short + ': ' : ''}${pname(p)} ${out === 'goal' ? 'scorer' : out === 'saved' ? 'bliver reddet' : 'rammer ved siden af'}. ${so.u}–${so.o} i straffesparkskonkurrencen.`, out === 'goal' ? (t.s === 'u' ? 'goal' : '') : t.s === 'u' ? 'red' : 'goal');
   if (soOver()) { so.done = true; M.pens = { u: so.u, o: so.o }; }
   renderPanel();

@@ -194,7 +194,7 @@ function showPlayer(id, card) {
   if(p.buyout) acts+=`<small>Frikøb · ${money(p.buyout)}</small>`;
   if(p.sellTo!=null) acts+=`<small>20 % af salget til ${esc(clubById(p.sellTo).name)}</small>`;
   modal(`<div class="pcard">
-    <div class="phead"><span class="fc lgf">${face(p, 104)}<span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></span><div><h2>${esc(fullname(p))}</h2><p>${roleLong(p)} · ${p.age} år · ${c ? clink(c) : 'Klubløs'}${lo ? (ourLoan ? ' (lejet fra os)' : ` (lejet fra ${esc(clubById(lo.from).name)})`) : ''}${p.trait ? ` · <span title="${esc(TRAITS[p.trait])}">${TRAIT_N[p.trait]}</span>` : ''}</p></div><div class="big ov ${ovrCls(ovr(p))}">${rating}</div></div>
+    <div class="phead"><span class="fc lgf">${face(p, 104)}<span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></span><div><h2>${esc(fullname(p))}</h2><p>${roleLong(p)} · ${p.age} år · <span title="Spark med den svage fod spredes mere og har lidt mindre kraft">${p.pos === 'GK' ? '' : footOf(p) === 'B' ? 'tobenet · ' : FOOT_N[footOf(p)] + 'benet · '}</span>${c ? clink(c) : 'Klubløs'}${lo ? (ourLoan ? ' (lejet fra os)' : ` (lejet fra ${esc(clubById(lo.from).name)})`) : ''}${p.trait ? ` · <span title="${esc(TRAITS[p.trait])}">${TRAIT_N[p.trait]}</span>` : ''}</p></div><div class="big ov ${ovrCls(ovr(p))}">${rating}</div></div>
     ${p.trait ? `<p class="muted small">${esc(TRAIT_N[p.trait])}: ${esc(TRAITS[p.trait])}</p>` : ''}
     ${mine ? storyPanel(p) : ''}
     <div class="pgrid"><div class="attrs">${attr}</div>
@@ -855,12 +855,14 @@ function vPrematch() {
 }
 
 /* ---------- match screen ---------- */
+/* The assistant can take over the rest of a match: chances are then played automatically. */
+function massistBtn() { const on = !!U().auto; return `<button class="btn massist${on ? ' on' : ''}" data-act="massist" aria-pressed="${on}" title="${on ? 'Spil selv chancerne igen' : 'Assistenten afvikler resten af kampens chancer for dig'}">${on ? 'Tag selv over igen' : 'Assistenten overtager resten'}</button>`; }
 function renderMatch() {
   const c = myClub(), o = oppClub(), H = M.home ? c : o, A = M.home ? o : c;
   document.getElementById('matchroot').innerHTML = `<section class="match" id="match">
     <div class="sbar"><div class="tm">${crest(H, 34)}<b>${esc(H.name)}</b></div><div class="sc"><b id="score">0 – 0</b><span id="clock">0′</span></div><div class="tm r"><b>${esc(A.name)}</b>${crest(A, 34)}</div></div>
     <div class="mgrid"><div class="pw live" id="pw"><div id="mdash" class="mdash" aria-live="off"></div><div class="cvwrap"><canvas id="mcv" aria-label="Bane"></canvas></div><div id="mflash"></div><div id="mpre" class="mpre" hidden></div><div id="mui"></div></div>
-    <aside class="mside"><div class="mctl"><div class="seg" id="spd" role="group" aria-label="Kamphastighed">${SPEED_N.map((l, i) => `<button data-act="speed" data-v="${i}" class="${M.speed === i ? 'on' : ''}" title="Kamphastighed ${l}">${l}</button>`).join('')}</div><button class="btn" data-act="mpause">Hold og taktik</button><button class="btn" data-act="rules">Styring</button><button class="btn${oppRepPref() ? ' on' : ''}" data-act="oprepset" aria-pressed="${oppRepPref()}" title="Vis en kort genudsendelse, når modstanderen scorer">Deres mål: ${oppRepPref() ? 'genudsendelse' : 'spring over'}</button><button class="btn${SFX.on ? ' on' : ''}" data-act="sound" aria-pressed="${SFX.on}" title="Publikum, spark og fløjt">Lyd: ${SFX.on ? 'til' : 'fra'}</button></div>
+    <aside class="mside"><div class="mctl"><div class="seg" id="spd" role="group" aria-label="Kamphastighed">${SPEED_N.map((l, i) => `<button data-act="speed" data-v="${i}" class="${M.speed === i ? 'on' : ''}" title="Kamphastighed ${l}">${l}</button>`).join('')}</div><button class="btn" data-act="mpause">Hold og taktik</button><button class="btn" data-act="rules">Styring</button>${massistBtn()}<button class="btn${oppRepPref() ? ' on' : ''}" data-act="oprepset" aria-pressed="${oppRepPref()}" title="Vis en kort genudsendelse, når modstanderen scorer">Deres mål: ${oppRepPref() ? 'genudsendelse' : 'spring over'}</button><button class="btn${SFX.on ? ' on' : ''}" data-act="sound" aria-pressed="${SFX.on}" title="Publikum, spark og fløjt">Lyd: ${SFX.on ? 'til' : 'fra'}</button></div>
     <ol id="feed" class="feed"></ol></aside></div>
     <div id="mpanel" class="mpanel" hidden></div></section>`;
   document.body.classList.add('inmatch');
@@ -983,13 +985,26 @@ function renderPanel() {
   const go = `<button class="btn go big" data-act="resume" ${M.forceSub ? 'disabled' : ''}>${M.phase === 'ht' ? 'Start 2. halvleg' : M.phase === 'et' ? 'Start forlænget spilletid' : 'Tilbage til kampen'}</button>`;
   // one screen, no page scroll: heading and the way back on top, then players, bench and tactics side by side
   e.innerHTML = `<div class="pbox live"><div class="phd"><h2>${title} <small>${esc(scoreText())} · udskiftninger brugt ${M.subs.u}/5</small></h2>${go}</div>${talk}${subPanel()}
-    <div class="pcols"><div class="pcol"><h3>På banen</h3><div class="reslist">${onp}</div></div>
+    <div class="pcols"><div class="pcol"><h3>På banen <small class="mfhint">energi i procent</small></h3>${mFormation()}<div class="reslist onlist">${onp}</div></div>
     <div class="pcol"><h3>Bænk <small>${subOK ? (matchMedia('(pointer:coarse)').matches ? 'hold og træk ind over den, der skal ud' : 'træk ind over den, der skal ud') : 'ingen udskiftninger tilbage'}</small></h3><div class="reslist">${bn}</div></div>
     <div class="pcol ptac"><div class="tgrid"><div><h4>Mentalitet</h4>${seg('mentality', [[-2, 'Bussen'], [-1, 'Forsigtig'], [0, 'Balance'], [1, 'Offensiv'], [2, 'Alt frem']])}</div>
       <div><h4>Pres</h4>${seg('press', [[0, 'Lavt'], [1, 'Mellem'], [2, 'Højt pres']])}</div>
       <div><h4>Afleveringer</h4>${seg('style', [[0, 'Korte'], [1, 'Blandede'], [2, 'Direkte']])}</div>
       <div><h4>Bredde</h4>${seg('width', [[0, 'Smal'], [1, 'Normal'], [2, 'Bred']])}</div></div>
     ${muCard(muSide('u'), muSide('o'), { note: M.phase === 'ht' ? '' : `${esc(oppClub().name)} kan ændre deres spil i pausen.` })}${muBrief()}</div></div></div>`;
+}
+/* our eleven in their formation, each with today's energy; on big screens it replaces the list. Dragging a bench
+   player onto a man still makes the substitution. */
+function mFormation() {
+  const slots = FORMATIONS[U().tac.formation] || [], ys = {};
+  const toks = M.on.u.map((x, i) => {
+    let sx = x.sx, sy = x.sy;
+    if (sx == null) { const s = slots.find(t => t[0] === x.pos) || ['', 50, 50]; sx = s[1]; sy = s[2]; }
+    const p = P(x.id), f = Math.round(M.fit[x.id] ?? p.fit), cls = f >= 75 ? 'eg' : f >= 58 ? 'ew' : 'eb';
+    return `<button class="mtok ${M.forceSub === x.id ? 'na' : ''}" data-act="msub" data-id="${x.id}" style="left:${sx}%;top:${x.pos === 'GK' ? 90 : clamp(10 + (sy - 19) * 58 / 59, 8, 70)}%" title="${esc(fullname(p))} · ${roleLong(p)} · ${f} % energi">
+      <i>${face(p, 40)}${M.yc[x.id] ? '<em class="yc"></em>' : ''}</i><b>${esc(p.ln)}</b><span class="en ${cls}"><s style="width:${clamp(f, 0, 100)}%"></s><u>${f} %</u></span></button>`;
+  }).join('');
+  return `<div class="mform"><div class="mfl"></div><div class="mfb"></div>${toks}</div>`;
 }
 /* the tactical advantages in one line of labels, for short screens where the full card does not fit */
 function muBrief() {
@@ -1303,6 +1318,7 @@ const ACT = {
   ticket: d => { const u = U(); u.ticket = clamp(u.ticket + +d.v, 6, 60); renderView(); },
   expand: () => { const c = myClub(); if (c.balance < 1.5e6) return toast('Der er ikke penge nok til udvidelsen.'); book('exp', 'Tribuneudvidelse', -1.5e6); U().expand = 8; save(); renderHub(); },
   dayPage: d => { const v = $('#view'); v.dataset.detail = d.v; renderView(); v.scrollTop = 0; },
+  massist: (d, b) => { const u = U(); u.auto = !u.auto; b.outerHTML = massistBtn(); toast(u.auto ? 'Assistenten spiller resten af kampen. Du kan tage over igen når som helst.' : 'Du tager selv chancerne igen fra næste situation.'); },
   kickoff: d => { const fx = nextFix(); const L = U().xi.filter(id => P(id) && available(P(id))); if (L.length < 11) return toast('Du skal bruge elleve spilleklare spillere.'); U().auto = d.quick === '1'; fsEnter(); startMatch(fx); },
   rotskip: () => { document.body.classList.add('portrait-ok'); try { screen.orientation.unlock(); } catch (e) { /* ignore */ } },
   speed: d => {
