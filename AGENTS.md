@@ -108,6 +108,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-16 · Codex · Android 0.2.2
+- native/android/AndroidManifest.xml bruger sensorLandscape i hele spillet (versionCode 5). Begge liggende retninger er tilladt. Manifest og signatur verificeret i APK, fysisk rotation ikke testet.
+
 ### 2026-12-16 · Codex · Kampdag 0.2.1
 - index.html, js/ui.js og js/assistant.js viser kamp, holdstatus og ét råd. Hold og flere valg ligger i separate paneler. Pressemødet ligger i indbakken. Hurtig kamp aktiverer U().auto, Spil kamp slår det fra.
 - native/android/AndroidManifest.xml er opdateret til versionCode 4. Begge kampstarter og navigation testet i Chromium. Android og Windows mangler fysisk enhedstest.
