@@ -110,6 +110,15 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · GitHub bygger EXE'en (Actions)
+- Brugeren kunne ikke hente EXE'en fra chatten, og Claude-sessionen må ikke oprette GitHub-releases. Derfor bygger GitHub nu selv EXE'en.
+- `.github/workflows/build-exe.yml` ("Build Windows EXE") startes manuelt fra fanen Actions med "Run workflow". Workflowet:
+  - bygger på ubuntu-latest med de samme trin som Windows-delen af `native/build.sh` (bundle.py, ikon via Pillow, rsrc v0.10.2, krydskompilering med Go til windows/amd64)
+  - lægger `Touchline.exe` som artefakt på kørslen
+  - opretter som standard også en release `build-ÅÅÅÅMMDD-N` med EXE'en, med `GITHUB_TOKEN` og `contents: write`
+- APK bygges ikke her, fordi den kræver testnøglen, som ikke må ligge på GitHub.
+- `builds/`, `*.exe` og `*.apk` står i .gitignore.
+
 ### 2026-12-16 · Claude · EXE starter i fuldskærm
 - Brugerens ønske: EXE'en skal køre i fuldskærm, når den starter.
 - `native/windows/fullscreen.go`: kantløs fuldskærm via user32. Rammen fjernes (`WS_OVERLAPPEDWINDOW`), og vinduet fylder hele skærmen, som `MonitorFromWindow`/`GetMonitorInfoW` angiver. Den forrige stil og placering huskes, så man kan komme tilbage til vinduet.

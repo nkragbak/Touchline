@@ -1,0 +1,59 @@
+# Builds Touchline.exe (Windows x64) on GitHub. Start it from the Actions tab: "Build Windows EXE" -> "Run workflow".
+# The EXE is attached to the run (Artifacts) and, unless unticked, to a new release under Releases.
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Opret også en release med EXE'en"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: native/windows/go.mod
+          cache-dependency-path: native/windows/go.sum
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tools
+        run: |
+          pip install pillow
+          go install github.com/akavel/rsrc@v0.10.2
+
+      - name: Build
+        run: |
+          mkdir -p out win
+          python3 native/bundle.py win/index.html
+          cp native/windows/* win/
+          cd win
+          python3 -c 'from PIL import Image; import sys; Image.open(sys.argv[1]).save("game.ico", sizes=[(i,i) for i in [16,32,48,64,128,256]])' ../native/icon.png
+          "$(go env GOPATH)/bin/rsrc" -arch amd64 -ico game.ico -o icon.syso
+          GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags="-s -w -H windowsgui" -o ../out/Touchline.exe .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Touchline-exe
+          path: out/Touchline.exe
+
+      - name: Release
+        if: ${{ inputs.release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="build-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" out/Touchline.exe --target "$GITHUB_SHA" \
+            --title "Touchline $(date -u +%Y-%m-%d) (build ${GITHUB_RUN_NUMBER})" \
+            --notes "Windows-build (x64) fra commit ${GITHUB_SHA::7}. Kræver Microsoft Edge WebView2 Runtime. Filen er ikke signeret: hvis Windows viser 'Windows beskyttede din pc', så tryk 'Flere oplysninger' og 'Kør alligevel'."
