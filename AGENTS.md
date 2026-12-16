@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Codex · Oprydning i grafikeksempler
+- Fjernet 21 før- og efterbilleder fra docs og ryddet henvisninger i de syv tilhørende README-filer. Selvstændige eksempler, videoer og målinger bevaret. Ingen spilfiler berørt.
+
 ### 2026-12-16 · Claude · Artefaktet opdateret til main (af67b26)
 - Udgivet index.html og de ti scripts, der er ændret siden 43e2d70, til Claude-artefaktet. Med er:
   - taktikskitsen
