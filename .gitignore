@@ -2,3 +2,6 @@
 *.glb.tmp
 __pycache__/
 node_modules/
+builds/
+*.exe
+*.apk
