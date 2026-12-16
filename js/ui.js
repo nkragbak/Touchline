@@ -812,6 +812,8 @@ function vPrematch() {
   if (changed.length) warn.unshift('Spillere, der ikke er til rådighed, er skiftet ud på din startellever.');
   const row = (l, a, b) => `<div class="cmp"><b>${Math.round(a)}</b><div class="cbar"><i class="us" style="width:${a / (a + b) * 100}%"></i></div><b>${Math.round(b)}</b><span>${l}</span></div>`;
   const first = home ? c : o, second = home ? o : c;
+  // our side carries the manager: avatar and name under the club name
+  const tname = t => t === c ? `<span class="tside"><b>${clink(t)}</b><button class="mgrtag" data-act="manager">${mgrFace(30)}<small>${esc(U().name)}</small></button></span>` : `<b>${clink(t)}</b>`;
   const competition = fx.cup ? cupName() + ' · ' + cupRoundName(fx.rd) : c.div + '. division';
   const wx = WEATHER[weatherFor(fx)];
   const mentality = ['Bussen','Forsigtig','Balance','Offensiv','Alt frem'][u.tac.mentality + 2];
@@ -821,7 +823,7 @@ function vPrematch() {
   if (!page) return `<div class="day">
     <header><button class="btn" data-act="nav" data-v="home">‹ Klubben</button><strong>Touchline</strong><span>Uge ${S.week}</span></header>
     <section class="matchup"><strong>${esc(competition)} · ${fx.neutral ? 'Neutral bane' : home ? 'Hjemmebane' : 'Udebane'}</strong>
-      <div class="teams">${crest(first,74)}<b>${clink(first)}</b><i>VS</i><b>${clink(second)}</b>${crest(second,74)}</div></section>
+      <div class="teams">${crest(first,74)}${tname(first)}<i>VS</i>${tname(second)}${crest(second,74)}</div></section>
     <div class="duo"><section class="panel"><h2>Dit hold</h2><b>${u.tac.formation} · ${mentality}</b>
       <p>${status ? esc(status) : 'Alle 11 er klar til kamp.'}</p>
       <button class="btn" data-act="dayPage" data-v="team">Se hold og taktik ›</button></section>

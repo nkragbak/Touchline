@@ -110,6 +110,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-16 · Claude · Manager-avatar på kampdagssiden
+- På kampdagssiden (`vPrematch`) står vores hold nu med managerens avatar og navn under klubnavnet (`.tside`, `.mgrtag`). Et tryk åbner managerkortet. Modstanderen er uændret.
+
 ### 2026-12-16 · Claude · Manager-avatar
 - Brugerens ønske: en lille tilpasning, hvor man laver en grafisk udgave af sig selv som manager, som vises relevante steder.
 - face.js:
