@@ -7,8 +7,8 @@
 const HM = { built: false, off: false, yaw: 0, pitch: 0.92, dist: 500, tx: 6, ty: 0, tz: 2, want: null, drag: null, idle: 0, t: 0, men: null, cars: [] };
 /* where each building is (world metres; x to the right, z towards the camera) and how close to come when it is picked */
 const HM_SPOT = {
-  stadium: { p: [0, 33, -58], d: 300 }, training: { p: [-96, 4, 52], d: 100 }, dressing: { p: [4, 11, 44], d: 120 },
-  office: { p: [58, 13, 42], d: 120 }, phone: { p: [50, 4, 86], d: 105 }, academy: { p: [112, 9, 74], d: 125 }
+  stadium: { p: [0, 33, -58], d: 300 }, training: { p: [-104, 4, 52], d: 185 }, dressing: { p: [4, 11, 44], d: 120 },
+  office: { p: [58, 13, 42], d: 120 }, phone: { p: [50, 4, 86], d: 105 }, academy: { p: [112, 17, 64], d: 128 }
 };
 const HM_LOOK = { x: 6, z: 2, d: 500 };
 HM.off = Store.getJSON('tl.home2d') === true;
@@ -76,6 +76,114 @@ function hmCar(col) {
 }
 
 /* ---------- the world ---------- */
+// Both sites share a single batch of coloured boxes. Rebuild only after a level or kit change.
+function hmFacilities(){
+  const lv=academyLv(), [trim,accent]=kit(true), key=[lv,trim,accent].join('/');
+  if(HM.facilities?.userData.key===key && HM.facilities.parent===HM.scene)return;
+  const prev=HM.facilities;
+  if(prev){
+    prev.parent?.remove(prev);
+    prev.geometry.dispose();
+    prev.dispose();
+  }
+  const parts=[], white='#f5f2e7', steel='#324659', glass='#518ba4', stone='#acb6b9';
+  const box=(x,y,z,w,h,d,color,angle=0)=>parts.push([x,y,z,w,h,d,color,angle]);
+  function wing(x,z,w,d,n,wall){
+    const h=n*4.5;
+    box(x,h/2,z,w,h,d,wall);
+    for(let i=0;i<n;i++){
+      const y=2.25+i*4.5;
+      box(x,y,z,w+.14,2.7,d+.14,glass);
+      box(x,y-1.42,z,w+.22,.22,d+.22,steel);
+      for(let j=1;j<w/3;j++)box(x-w/2+j*3,y,z,.22,2.8,d+.24,steel);
+      for(let j=1;j<d/3;j++)box(x,y,z-d/2+j*3,w+.28,2.8,.22,steel);
+    }
+    for(const side of [-1,1])for(const offset of [-1,1])
+      box(x+side*(w/2-.28),h/2,z+offset*(d/2-.28),.92,h,.92,wall);
+    box(x,h,z,w+1,.7,d+1,white);
+    box(x,h+.4,z,w-.5,.2,d-.5,stone);
+    box(x,h-.6,z,w+.5,.6,d+.5,trim);
+    if(lv>=4)for(let k=-1;k<=1;k++)for(let j=-1;j<=1;j++)
+      box(x+j*w*.29,h+.8,z+k*d*.25,w*.27,.2,d*.21,'#234263',-.15);
+  }
+  function lights(x,z,h){
+    box(x,h/2,z,.36,h,.36,steel);
+    box(x,h,z,4,1.9,.45,steel);
+    for(let i=-1;i<=1;i++)box(x+1.24*i,h,z+.28,1,1.45,.18,'#fffada');
+  }
+  function shelter(x,z,w){
+    box(x,1.6,z-1,w,3.2,.3,steel);
+    box(x,3.35,z,w+.6,.35,3.3,trim);
+    for(const s of [-1,1])box(x+s*w/2,1.6,z,.25,3.2,2.5,white);
+    for(let j=0;j<w-1;j++)box(x-w/2+j+1,.8,z,.85,.85,.9,j%2?white:trim);
+  }
+  // Academy forecourt and main entrance.
+  const width=lv===1?16:lv===2?24:30;
+  box(112,.05,79,width+3,.08,5,stone);
+  if(lv<=2){
+    box(112,2.4,70,width,4.8,12,lv===1?'#e7d2ab':white);
+    for(let j=0;j<6;j++)box(112,5+j*.42,70,width-.05,.45,11-j*2,'#ede2c9');
+    for(const s of [-1,1]){
+      box(112,6.1,70+s*3.2,width+1,.45,7,lv===1?'#a55037':trim,s*.39);
+      for(let k=4;k<width/2;k+=3)box(112+s*k,2.6,76,2,2,.15,glass);
+    }
+    if(lv===2)wing(94,70,12,12,1,white);
+  }else{
+    wing(112,70,30,15,2,white);
+    if(lv>=4)wing(90,65,14,24,2,steel);
+    if(lv>=5){
+      wing(134,65,14,24,2,steel);
+      wing(112,58,18,9,3,white);
+      for(const x of [89,135])lights(x,30,12);
+    }
+  }
+  box(112,2,lv<3?76:77.6,5,4,1,steel);
+  if(lv>=2){
+    box(112,4,78,10,.5,5,trim);
+    for(const s of [-1,1]){
+      box(112+s*4,2,80,.35,4,.35,white);
+      box(112+s*10,.75,83,10,1.5,2,'#326c40');
+      box(112+s*6,5,86,.18,10,.18,steel);
+      box(113.5+s*6,8.8,86,3,2,.1,trim);
+      box(113.5+s*6,8.8,86,3,.4,.15,accent);
+    }
+  }
+  if(lv>=3){
+    shelter(112,26,13);
+    for(const x of [92,132]){
+      box(x,.08,84,12,.14,9,stone);
+      for(const z of [82,86]){
+        box(x,.56,z,5,.9,1.3,'#b38858');
+        for(const dx of [-4,4]){
+          box(x+dx,.65,z,2,1.2,2,white);
+          box(x+dx,1.7,z,1.9,1.2,1.9,'#33824b');
+        }
+      }
+    }
+  }
+  // Training ground grows along the edges, clear of the players' running lanes.
+  if(lv>=2)for(const x of [-110,-82])shelter(x,25,11);
+  if(lv>=3)for(const x of [-132,-60])for(const z of [28,76])lights(x,z,15);
+  if(lv>=4){
+    wing(-148,52,22,42,2,white);
+    for(const z of [34,70])box(-136,3,z,3,6,6,trim);
+  }
+  if(lv>=5){
+    wing(-96,87,42,13,2,white);
+    for(let j=0;j<4;j++)box(-96,1+j*.65,24-j*1.25,15,.8,1.25,j%2?trim:white);
+    box(-96,6,23,17,.6,6,trim);
+    for(const x of [-103,-89])box(x,3,21,.3,6,.3,steel);
+  }
+  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),g3Mat('#ffffff'),parts.length);
+  const o=new THREE.Object3D();
+  parts.forEach(([x,y,z,w,h,d,color,a],i)=>{
+    o.position.set(x,y,z);o.rotation.x=a;o.scale.set(w,h,d);o.updateMatrix();
+    mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,new THREE.Color(color));
+  });
+  mesh.castShadow=mesh.receiveShadow=true;
+  mesh.userData.key=key;
+  HM.scene.add(mesh);HM.facilities=mesh;
+}
 function hmBuild() {
   const S = HM.scene = new THREE.Scene(), c = myClub();
   S.background = new THREE.Color('#cfe0ea'); S.fog = new THREE.Fog('#cfdde6', 500, 1300);
@@ -129,7 +237,7 @@ function hmBuild() {
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 12, 8), g3Mat('#d8dde2')); pole.position.set(18, 6, 8); pole.castShadow = true; off.add(pole);
   HM.flag = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.6, 8, 1), g3Mat(c.c1, { side: THREE.DoubleSide })); HM.flag.position.set(20, 10.6, 8); HM.flag.castShadow = true; off.add(HM.flag);
   HM.flagP = HM.flag.geometry.attributes.position.array.slice();
-  hmHouse(S, { x: 112, z: 70, w: 24, d: 16, h: 6, wall: '#ece4d2', roof: '#8b6b4a', door: '#6b4a33' });
+
   flat(20, 30, new THREE.MeshLambertMaterial({ map: hmPitchTex(20, 30, true) }), 112, 40, 0.04).rotation.z = Math.PI / 2;
   hmGoal(S, 98, 40, Math.PI / 2, 3, 2); hmGoal(S, 126, 40, -Math.PI / 2, 3, 2);
   // car park with the agents' cars, and the red phone box where the transfer calls come in
@@ -145,7 +253,7 @@ function hmBuild() {
   // cars that drive along the road
   for (let i = 0; i < 4; i++) { const car = hmCar(CARS[(i * 3 + 1) % CARS.length]); car.userData = { s: i * 300, dir: i % 2 ? -1 : 1, v: 11 + i * 2 }; S.add(car); HM.cars.push(car); }
   // trees, kept off the buildings and pitches
-  const keepOff = [[-95, 95, -140, 18], [-140, -50, 22, 82], [-10, 140, 22, 97], [-12, 20, 22, 60], [-400, 400, 96, 112]];
+  const keepOff = [[-95, 95, -140, 18], [-162, -50, 20, 96], [-10, 140, 22, 97], [-12, 20, 22, 60], [-400, 400, 96, 112]];
   const spots = [];
   for (let n = 0; spots.length < 150 && n < 4000; n++) {
     const x = -260 + g3Rand() * 520, z = -230 + g3Rand() * 420;
@@ -207,6 +315,7 @@ function home3DMount() {
   const tog = document.querySelector('.h3tog'); if (tog) tog.textContent = HM.off ? '3D' : 'Kort';
   if (!hmUse()) { box.classList.remove('h3'); return; }
   if (!HM.built) { try { hmBuild(); } catch (e) { console.warn('3D home unavailable, using the map', e); HM.off = true; return; } }
+  hmFacilities();
   const cvs = G3.r.domElement;
   if (cvs.parentElement !== box) box.insertBefore(cvs, box.firstChild);
   cvs.style.display = 'block'; box.classList.add('h3'); HM.box = box;
@@ -242,6 +351,7 @@ function hmUp(e) {
   G3.ray.setFromCamera(G3.nd, HM.cam);
   const hit = G3.ray.intersectObjects(HM.scene.children, true)[0];
   if (!hit) return;
+  if(hit.object===HM.facilities)return ACT.hsel({v:hit.point.x>0?'academy':'training'});
   let best = null, bd = 1e9;
   for (const id in HM_SPOT) { const p = HM_SPOT[id].p, dd = Math.hypot(hit.point.x - p[0], hit.point.z - p[2]); if (dd < bd) { bd = dd; best = id; } }
   if (best && bd < (best === 'stadium' ? 95 : 32)) ACT.hsel({ v: best });

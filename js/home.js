@@ -11,6 +11,39 @@ const H_ICON = {
   academy: '<path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5"/>'
 };
 const hLum = hex => { const v = parseInt(hex.slice(1), 16); return ((v >> 16) * 299 + ((v >> 8) & 255) * 587 + (v & 255) * 114) / 1000; };
+const FACILITIES = [
+  ['Klubhus','Træningsbane med kegler'],
+  ['Klubhus med undervisningsfløj','Overdækkede bænke'],
+  ['Akademi i to etager','Lysmaster langs banen'],
+  ['Akademi med solceller og vestfløj','Indendørs træningshal'],
+  ['Eliteakademi med to fløje','Træningscenter og tilskuertribune']
+];
+function academyArt(level,color){
+  const front=(x,y,w,h,wall)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${wall}"/>
+    <rect x="${x-1}" y="${y-2}" width="${w+2}" height="4" fill="${color}"/>
+    ${Array.from({length:Math.floor(h/10)},(_,i)=>`<rect x="${x+2}" y="${y+4+i*10}" width="${w-4}" height="5" fill="#49839f"/>`).join('')}`;
+  return `<svg viewBox="0 0 128 64" width="128" height="64" aria-hidden="true">
+    <ellipse cx="64" cy="58" rx="63" ry="5" fill="#031e2d" opacity=".22"/>
+    ${level<3?`<rect x="38" y="33" width="52" height="24" fill="#efe5cd"/>
+      <path d="M32 34L64 17L96 34Z" fill="${level===1?'#b45336':color}"/>
+      <path d="M43 40h10v9H43zM75 40h10v9H75z" fill="#74acca"/>`:
+      front(31,21,66,36,'#eff3ed')}
+    ${level===2?front(14,37,24,20,'#fff'):''}
+    ${level>=4?front(5,27,26,30,'#203c51'):''}
+    ${level===5?front(97,27,26,30,'#203c51')+front(44,8,40,16,'#fff'):''}
+    ${level>=4?'<path d="M32 19l2-6h8v6zM86 19v-6h8l2 6z" fill="#163453"/>':''}
+    <rect x="58" y="42" width="12" height="15" fill="#253d47"/>
+    ${level>1?`<path d="M50 40h28v4H50z" fill="${color}"/><path d="M51 44v13m26-13v13" stroke="white" stroke-width="2"/>`:''}
+    </svg>`;
+}
+function trainingArt(lv,color){
+  return `<g fill="${color}">
+    ${lv>=2?'<path d="M66 260h36v10H66z M165 260h36v10h-36z" stroke="white"/>':''}
+    ${lv>=3?[[32,268],[236,268],[32,416],[236,416]].map(([x,y])=>`<g transform="translate(${x} ${y})"><path d="M0 0v-16" stroke="#304758" stroke-width="3"/><rect x="-7" y="-19" width="14" height="6" fill="#fff9cd" stroke="#243449"/></g>`).join(''):''}
+    ${lv>=4?'<rect x="246" y="341" width="43" height="73" rx="4" fill="#c6d6d9"/><path d="M250 348h35v10h-35zm0 15h35v10h-35zm0 15h35v10h-35z" fill="#294968"/>':''}
+    ${lv>=5?'<path d="M78 421h115v27H78z" stroke="#eee"/><path d="M85 429h100m-100 10h100" stroke="#78b8cf" stroke-width="5"/>':''}
+    </g>`;
+}
 function mapSVG(c, bids, cards) {
   const c1 = c.c1, ink = hLum(c1) > 160 ? '#10201a' : '#ffffff', name = esc(c.name.toUpperCase()), long = c.name.length > 14 ? ' textLength="98" lengthAdjust="spacingAndGlyphs"' : '';
   const carGlow = bids ? '<circle cx="405" cy="423" r="20" fill="#ff5a36" opacity=".3"/>' : '';
@@ -25,7 +58,8 @@ function mapSVG(c, bids, cards) {
 <g><rect x="262" y="270" width="96" height="62" fill="#efe7d6" stroke="#b7aa90" stroke-width="1.5"/><path d="M254 272L310 248L366 272Z" fill="#b5533a"/><rect x="301" y="306" width="18" height="26" fill="#6b4a33"/><g fill="#8ec9ec"><rect x="272" y="284" width="18" height="14"/><rect x="330" y="284" width="18" height="14"/></g></g>
 <g><rect x="392" y="262" width="92" height="58" fill="#e7e3dc" stroke="#9c958a" stroke-width="1.5"/><rect x="388" y="256" width="100" height="8" fill="#59636e"/><g fill="#8ec9ec"><rect x="400" y="274" width="16" height="12"/><rect x="422" y="274" width="16" height="12"/><rect x="456" y="274" width="16" height="12"/><rect x="400" y="294" width="16" height="12"/><rect x="456" y="294" width="16" height="12"/></g><rect x="426" y="294" width="16" height="26" fill="#59636e"/><path d="M478 256V226" stroke="#2d3640" stroke-width="2"/><path d="M478 227h18l-4 6 4 6h-18z" fill="${c1}"/></g>
 <g><rect x="330" y="362" width="122" height="84" rx="4" fill="#8b939c"/><g stroke="#fff" stroke-width="1.4" opacity=".8"><path d="M330 404H452"/><path d="M360 362V446M390 362V446M420 362V446"/></g><rect x="337" y="372" width="16" height="26" rx="5" fill="#2563eb"/><rect x="367" y="410" width="16" height="26" rx="5" fill="#e5e7eb"/><rect x="427" y="372" width="16" height="26" rx="5" fill="#111827"/>${carGlow}<rect x="397" y="410" width="16" height="26" rx="5" fill="#ff5a36"/><rect x="399" y="415" width="12" height="7" rx="2" fill="#ffd9cf"/></g>
-<g><rect x="470" y="362" width="104" height="76" fill="#ece4d2" stroke="#b7aa90" stroke-width="1.5"/><path d="M464 364L522 340L580 364Z" fill="#8b6b4a"/><rect x="513" y="410" width="18" height="28" fill="#6b4a33"/><g fill="#8ec9ec"><rect x="480" y="378" width="18" height="14"/><rect x="546" y="378" width="18" height="14"/></g><rect x="494" y="398" width="56" height="10" rx="2" fill="#2d3640"/><text x="522" y="406" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="7.5" fill="#fff">AKADEMI</text></g>
+<g transform="translate(460 358)">${academyArt(academyLv(),kit(true)[0])}</g>
+${trainingArt(academyLv(),kit(true)[0])}
 <g fill="#2f7a3e"><circle cx="34" cy="40" r="18"/><circle cx="70" cy="76" r="14"/><circle cx="128" cy="34" r="16"/><circle cx="150" cy="120" r="13"/><circle cx="476" cy="58" r="15"/><circle cx="534" cy="40" r="19"/><circle cx="560" cy="128" r="16"/><circle cx="510" cy="170" r="12"/><circle cx="44" cy="196" r="15"/><circle cx="150" cy="208" r="11"/><circle cx="566" cy="262" r="15"/><circle cx="20" cy="440" r="14"/><circle cx="262" cy="436" r="12"/><circle cx="586" cy="452" r="10"/></g>
 <g fill="#3f9150"><circle cx="30" cy="35" r="9"/><circle cx="124" cy="29" r="8"/><circle cx="530" cy="34" r="9"/><circle cx="556" cy="122" r="8"/><circle cx="40" cy="191" r="7"/></g>
 </svg>
@@ -56,7 +90,7 @@ function homeBuildings() {
       acts: [[opp ? 'Gå til kampdag' : 'Fortsæt', 'continue', '']] },
     { id: 'training', name: 'Træning', x: 22.5, y: 71.5, badge: cards.length ? String(cards.length) : '', tone: 'gold', title: 'Træningsanlæg',
       sub: cards.length ? `${cards.length} kort at spille` : 'Ingen kort på hånden',
-      lines: [`Ugens fokus: ${FOCUS[u.train.focus][0]}, ${['let', 'normal', 'hård'][u.train.int]} intensitet`]
+      lines: [FACILITIES[academyLv()-1][1], `Ugens fokus: ${FOCUS[u.train.focus][0]}, ${['let', 'normal', 'hård'][u.train.int]} intensitet`]
         .concat(groups.slice(0, 3).map(g => `${TIER[g.c.v]} · ${CARD_T[g.c.t].n(g.c.k)} ${CARD_T[g.c.t].val(g.c.v)}${g.n > 1 ? ' ×' + g.n : ''}`)),
       acts: [[cards.length ? 'Spil kort' : 'Læg træningen', 'nav', 'training'], ['Træningsbane', 'practice', '']] },
     { id: 'dressing', name: 'Omklædningsrum', x: 51.7, y: 66, badge: out.length ? String(out.length) : '', tone: out.length ? 'urgent' : '', title: 'Omklædningsrum',
@@ -73,7 +107,7 @@ function homeBuildings() {
       acts: bids.length ? [['Svar på buddet', 'hmail', String(bids[0].id)], ['Transfermarked', 'nav', 'transfers']] : [['Transfermarked', 'nav', 'transfers']] },
     { id: 'academy', name: 'Akademi', x: 87, y: 82.3, badge: u.intake ? String(u.intake.ps.length) : '', tone: 'gold', title: `Ungdomsakademi (niveau ${academyLv()})`,
       sub: u.intake ? `${u.intake.ps.length} talenter venter · ${u.intake.signed.length} af ${u.intake.places} underskrevet` : academyNext(),
-      lines: [`${young.length} ${young.length === 1 ? 'spiller' : 'spillere'} på 19 år eller derunder i truppen`, `Ungdomstræner: ${yc.fn} ${yc.ln} (${yc.r})`],
+      lines: [FACILITIES[academyLv()-1][0], `${young.length} ${young.length === 1 ? 'spiller' : 'spillere'} på 19 år eller derunder i truppen`, `Ungdomstræner: ${yc.fn} ${yc.ln} (${yc.r})`],
       acts: u.intake ? [['Mød talenterne', 'intake', ''], ['Akademi', 'acadnav', '']] : [['Akademi', 'acadnav', ''], ['Se truppen', 'nav', 'squad']] }
   ];
 }
@@ -173,8 +207,19 @@ function vGrounds() {
     ${tick.length ? `<div class="hticker" aria-label="Nyheder"><b>NYHEDER</b> ${tick.map(esc).join(' · ')}</div>` : ''}</div>
     <aside class="haside">${detail}${priority}${match}${extra}<div class="row"><button class="btn sm" data-act="duties">Delegér</button><button class="btn sm" data-act="manager">Manager</button></div><button class="btn hmsg" data-act="nav" data-v="inbox">Beskeder${unread ? ` <em>${unread}</em>` : ''}</button></aside></div>`;
 }
+function focusFacility(id){
+  HM.zoom=1; HM.idle=0; HM.yaw=id==='academy'?-.28:.16; HM.pitch=id==='academy' ? .68 : .88;
+}
 Object.assign(ACT, {
-  hsel: d => { HSEL = HSEL === d.v ? null : d.v; renderView(); const el = document.querySelector('.hdet'); if (el && innerWidth < 900) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
+  hsel: d => { HSEL = HSEL === d.v ? null : d.v;
+    if(HSEL==='academy'||HSEL==='training')focusFacility(HSEL);
+    renderView(); const el = document.querySelector('.hdet'); if (el && innerWidth < 900) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
   hmail: d => { VIEW = 'inbox'; PICK = +d.id; renderHub(); },
+  visitAcademy: () => {
+    VIEW='grounds'; HSEL='academy';
+    focusFacility('academy');
+    renderHub();
+    $('#view').scrollTop=0;
+  },
   acadnav: () => { VIEW = 'club'; renderHub(); const el = document.getElementById('academy'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
 });

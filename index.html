@@ -1243,6 +1243,9 @@ button,input,select,textarea{accent-color:var(--acc)}
 @keyframes rewardShine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @media(max-height:430px){.rewardCard{padding:12px;gap:4px}.rewardArt{zoom:.8}}
 @media(prefers-reduced-motion:reduce){.reward *,.reward.golden .rewardCard:after{animation:none!important}.reward.golden .rewardCard:after{display:none}}
+#academy [data-act="visitAcademy"]{display:flex;width:100%;gap:12px;align-items:center;text-align:left;white-space:normal;line-height:1.3;margin-bottom:12px}
+#academy [data-act="visitAcademy"] svg{flex:0 0 34%;max-width:128px}
+@media(max-height:500px) and (orientation:landscape){.home .hmapbox.h3{aspect-ratio:auto;height:calc(100dvh - 138px);min-height:180px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

@@ -109,6 +109,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · 0.4.1 · Klubanlægget vokser
+- Claude kan opdatere index.html, js/home.js, js/home3d.js og js/ui.js. Akademi og træningsområde følger academyLv() på alle fem niveauer i 3D og på kortet. Ingen ekstra køb eller ændringer i gemte karrierer. Kontor → Ungdomsakademi → Se klubanlæg åbner akademiet direkte.
+- hmFacilities samler bygningsdele i ét InstancedMesh og genbruger dem, indtil niveau eller klubfarver ændres. Akademiets illustration vises også ved udbygning.
+- tools/check_career.py bestod ved 1400×900 og 844×390 inklusive genvej og fem kortvarianter. 3D tjekket separat i Chromium, ikke på fysisk telefon. HTML klar, ingen native builds. Næste batch er 0.4.2 med præsentation af transfers og nye talenter. Kampstadion følger i 0.4.4.
+
 ### 2026-12-17 · Codex · 0.4.0 · Belønninger og talentbesøg
 - Claude kan opdatere index.html og js/ui.js, js/game.js, js/home.js, js/recruitment.js, js/rules.js og js/sfx.js. reward viser resultatet af akademiudbygning, færdig tribune og manuelt brugte kort. Tryk for at springe over. Lyden følger SFX.
 - Det store sommeroptag fortsætter. Hvert niveau fra 2 til 5 tilføjer et lokalt besøg med to talenter, to uger og højst én bindende kontrakt. Ingen ekstra spejderudgift. Besøg der allerede er passeret kommer først næste sæson. academyVisit køres ved skift af ligauge.

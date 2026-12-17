@@ -639,7 +639,7 @@ function reward({title,tag,art,from,to,max,detail,footer,small=false,gold=false,
 }
 function academyReward(from) {
   const to=from+1, w=academyDates(to).find(x=>!academyDates(from).includes(x));
-  reward({title:'Ungdomsakademi',tag:to===5?'Højeste niveau':'Akademiet er udbygget',art:crest(myClub(),64),
+  reward({title:'Ungdomsakademi',tag:to===5?'Højeste niveau':'Akademiet er udbygget',art:academyArt(to,kit(true)[0]),
     from,to,max:5,gold:to===5,detail:`Ekstra talentbesøg i uge ${w}${S.week>=w?' fra næste sæson':''}`,
     footer:'Bedre talenter · '+(to===5?'Maksimalt niveau':'Næste niveau '+money(ACADEMY_COST[to]))});
 }
@@ -820,6 +820,7 @@ function academyPanel() {
   const u = U(), lv = academyLv(), yc = u.staff.youth, I = u.intake, cost = ACADEMY_COST[lv];
   const kids = clubPlayers(u.club).filter(p => p.age <= 19).sort((a, b) => youthEst(b) - youthEst(a));
   return `<section class="panel acad" id="academy"><h3>Ungdomsakademi <small>niveau ${lv} af 5</small></h3>
+    <button class="btn" data-act="visitAcademy">${academyArt(lv,kit(true)[0])}<span>${FACILITIES[lv-1][0]}<br>Se klubanlæg ›</span></button>
     ${youthPanel(kids)}<p><span class="lvl">${'■'.repeat(lv)}<i>${'■'.repeat(5 - lv)}</i></span> Ungdomstræner ${esc(yc.fn + ' ' + yc.ln)} (${yc.r}) · drift ${money(academyUpkeep(lv))} om ugen</p>
     <p class="muted small">${lv===1?'Ét optag ved sæsonstart.':'Sæsonstart og talentbesøg i uge '+academyDates().join(', ')+'.'} ${I?'':academyNext()+'.'}</p>
     ${I?`<p>${I.extra?'Talentbesøg til og med uge '+I.until:'Sæsonens ungdomsoptag'} · ${I.signed.length} af ${I.places} kontrakter brugt. <button class="btn sm go" data-act="intake">Mød talenterne</button></p>`:''}

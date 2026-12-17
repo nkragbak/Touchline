@@ -385,7 +385,15 @@ def check(browser, url, width, height):
     click("acadup")
     assert page.locator(".reward").is_visible()
     page.locator(".reward").click()
+    click("visitAcademy")
+    assert run("return VIEW==='grounds' && HSEL==='academy' && academyLv()===2")
     run("""
+      const levels=new Set();
+      for(let lv=1;lv<=5;lv++){
+        U().academy=lv;
+        levels.add(mapSVG(myClub(),0,0));
+      }
+      if(levels.size!==5)throw Error('academy map');
       for(const country of ['dk','en']){
         genWorld(country);startCareer(1,'Test');closeIntake();
         for(let lv=1;lv<=5;lv++){
