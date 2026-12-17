@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · Release 0.4.4 · Build 8
+- native/android/AndroidManifest.xml hævet til versionCode 8. EXE og APK bygget med native/build.sh fra ae65aea med denne versionsændring. Identisk indlejret HTML og samme APK-certifikat som 0.2.4.
+- Downloads på nkragbak.github.io/Touchline/ med SHA256.txt. Windows x64 er usigneret. Android er signeret med testnøglen. Anbefal backup inden opdatering.
+
 ### 2026-12-17 · Codex · 0.4.4 · Kampstadion og trofæfejring
 - Claude kan opdatere index.html, js/hl3d.js, js/match.js og js/ui.js. g3Prep vælger hjemmeholdets kapacitet eller stor neutral finalebane. g3Stadium genbruger tribuner og publikum ved samme størrelse og frigiver egne ressourcer ved skift. Skalaen er komprimeret til 6–22 rækker bag mål. Over cirka 27.500 pladser ændres kun kapacitetsskiltet.
 - celebrateTitle viser trofæet før kort og sæsonoversigt. Nationale og internationale finaler tjekker tilvækst i managerens titler. Divisionsmestre fejres ved sæsonafslutningen.
