@@ -20,12 +20,12 @@ jobs:
           persist-credentials: false
       - run: |
           set -eu
-          test ! -e site
-          cp -a source/Touchline site
+          cp source/Touchline/Touchline.{exe,apk} site/
           (cd site && sha256sum -c SHA256.txt)
-          sed -i '/^## Seneste ændringer/a\ \n### 2026-12-17 · Codex · Selvstændig downloadside\n\n- Udgiv fremover fra site/ i Touchline via GitHub Pages. Opdatér site/index.html, begge installationsfiler og site/SHA256.txt sammen. Ingen ændring i spillet.' AGENTS.md
+          printf '\n!site/Touchline.exe\n!site/Touchline.apk\n' >> .gitignore
+          sed -i '/^## Seneste ændringer/a\ \n### 2026-12-17 · Codex · Installationsfiler\n\n- .gitignore tillader de to verificerede udgivelser i site/. Andre builds ignoreres fortsat.' AGENTS.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site AGENTS.md
-          git commit -m "Import verified Touchline downloads and landing page"
+          git add .gitignore AGENTS.md site/Touchline.exe site/Touchline.apk
+          git commit -m "Track the two verified release binaries"
           git push origin HEAD:main
