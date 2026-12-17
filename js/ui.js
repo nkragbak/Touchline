@@ -1529,7 +1529,7 @@ document.addEventListener('input', e => { if (e.target.id === 'tf-q') { TF.q = e
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!document.getElementById('modal').hidden) ACT.close(); else if (!M && document.querySelector('.quitx')) { e.preventDefault(); ACT.quitgame(); } });
 
 function start(data) {
-  Backups.init();
+  setTimeout(() => { try { Backups.init(); } catch (e) { console.warn('Backup init', e); } }, 1500);   // after the first screen is up
   if (data && data.clubs && data.u) S = data;
   else { const s = loadSave(); if (s && s.u) { S = null; } }
   if (S && S.u) renderHub(); else renderStart();

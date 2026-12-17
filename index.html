@@ -1282,6 +1282,19 @@ button,input,select,textarea{accent-color:var(--acc)}
 </head>
 <body>
 <div id="app"><p style="padding:24px">Indlæser Touchline…</p></div>
+<script>
+/* If the game never gets past loading (seen in the Windows app), show why instead of hanging, with a way to start clean. */
+window.BOOT_ERR = [];
+addEventListener('error', e => BOOT_ERR.push((e.message || String(e)) + (e.lineno ? ' (linje ' + e.lineno + ')' : '')));
+addEventListener('unhandledrejection', e => BOOT_ERR.push('Promise: ' + (e.reason && (e.reason.message || e.reason))));
+setTimeout(() => {
+  const a = document.getElementById('app');
+  if (!a || !/Indlæser Touchline/.test(a.textContent)) return;
+  const txt = (BOOT_ERR.join('\n') || 'Ingen fejlbesked.').replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;');
+  a.innerHTML = '<div style="padding:24px;max-width:680px;color:#fff;font:16px Barlow,system-ui,sans-serif"><h2>Touchline kunne ikke starte</h2><p>Fejlen var:</p><pre style="white-space:pre-wrap;background:#0006;padding:10px;border-radius:6px">' + txt + '</pre><p><button id="bootReset" class="btn danger">Slet gemte data og prøv igen</button></p></div>';
+  document.getElementById('bootReset').onclick = () => { try { localStorage.clear(); } catch (e) {} try { indexedDB.deleteDatabase('touchline-recovery'); } catch (e) {} location.reload(); };
+}, 6000);
+</script>
 <div id="matchroot"></div>
 <div id="modal" class="modal" hidden></div>
 <div id="toast" class="toast" role="status"></div>

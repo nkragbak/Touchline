@@ -36,7 +36,7 @@ func main() {
 		fail(err.Error())
 	}
 	w := webview.NewWithOptions(webview.WebViewOptions{
-		DataPath: filepath.Join(dir, "Profile"), AutoFocus: true,
+		DataPath: filepath.Join(dir, "Profile"), AutoFocus: true, Debug: true,
 		WindowOptions: webview.WindowOptions{Title: "Touchline", Width: 1100, Height: 720, Center: true, IconId: 1},
 	})
 	if w == nil {
