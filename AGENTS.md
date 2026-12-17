@@ -110,6 +110,12 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-17 · Claude · Stikning: løbet går mellem to forsvarere
+- `placeScene` for `thru`: boldholderen står på x 30. Bagtrelinjen står på c.x+[−18,−7,11] / c.y−14, så der er et 18 m hul i midten. Medspilleren står på c.x+3 / c.y−12, lige foran hullet, og fingerguiden trækker lige frem gennem det.
+- Ny `H.zonal` (sat af `thru`-scenen): forsvarerne markerer ikke mand mod mand (springer markeringsløkken i `hl.js` over), men holder linjen og jagter bolden. Uden det fulgte markeringen løberen og nåede for mange stik.
+- Resultat i headless-test: stik 3 m frem bliver opsnappet hver gang, 6 m frem næsten altid, og 9 m frem lykkes ca. 80 %. Stik 11–13 m frem lykkes stort set altid, og 16/16 via UI.
+- Ringen i fingerguiden ligger nu 13 m fremme på løbet. Opsnapningstippet siger "En forsvarer nåede bolden først …".
+
 ### 2026-12-17 · Claude · Stikning med fingerguide, straffesparkskamera, guidetekst
 - `thruHint()` (practice.js, kaldt fra `g3Hud`): i Stikning-øvelsen tegner en animeret finger først en stiplet gul linje fra medspilleren frem mod mål. Når løbet er tegnet, tapper fingeren i en pulserende ring 12 m fremme på løbet. Fingeren vises kun, mens ingen aflevering er i gang, og fingeren ikke er nede.
 - Opstillingen er spredt: drill x 28, medspiller +24/−12, forsvarere +[−14,−5,3]/−14, så ingen står oven på løberen. Stik 12 m frem lykkes 17/18 i headless-test og 12/12 via UI.

@@ -347,7 +347,7 @@ function aiTargets(dt = 0) {
   if (H.t >= H.markT) {
     H.markT = H.t + 0.5;
     for (const d of def) d.mark = null;
-    for (const a of att.filter(a => a !== c).sort((x, y) => x.y - y.y)) {
+    if (!H.zonal) for (const a of att.filter(a => a !== c).sort((x, y) => x.y - y.y)) {
       const d = realDefs.filter(d => !d.mark && d !== presser && d !== chaser).sort((p, q) => d2(p, a) - d2(q, a))[0];
       if (d && d2(d, a) < 16) d.mark = a;
     }
@@ -978,7 +978,7 @@ function momentTip(kind, who, wood) {
   switch (kind) {
     case 'intercepted':
       if (!H.kick) return 'Forsvaret nåede først frem til den løse bold.';
-      if (H.kick.space && H.kick.to?.drawn) return 'Hans oppasser nåede bolden. Spil den længere frem på løbet, bag forsvaret.';
+      if (H.kick.space && H.kick.to?.drawn) return 'En forsvarer nåede bolden først. Spil den længere frem på løbet, bag forsvaret.';
       return H.kick.lofted ? 'Forsvaret nåede ind under bolden. Prøv en kort pasning.'
         : 'En forsvarer stod i vejen. Prøv at løfte bolden.';
     case 'claimed':
