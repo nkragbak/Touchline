@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+
+### 2026-12-17 · Claude · Pages-kilde sat til GitHub Actions
+- nkragbak.github.io/Touchline/ viste spillet: Pages stod på "Deploy from a branch", så GitHubs automatiske "pages build and deployment" (roden af main = spillet) kørte ved hvert push og blev færdig efter `pages.yml`, hvis kontrol derfor bestod for tidligt. Brugeren har nu sat Settings → Pages → Source til **GitHub Actions**; `pages.yml` er kørt igen (14:58 UTC) og ingen branch-udgivelse fulgte. Den må ikke stilles tilbage til branch.
  
 ### 2026-12-17 · Codex · Installationsfiler
 
