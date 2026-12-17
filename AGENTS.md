@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · Testversion 0.2.3 til download
+- `native/android/AndroidManifest.xml` hævet til versionCode 6. Windows x64 og Android bygget med native/build.sh fra 6f93022 med denne versionsændring. APK signeret med hidtidig testnøgle.
+- Offentlig downloadside på https://nkragbak.github.io/Touchline/ i separat repo nkragbak/nkragbak.github.io, mappe Touchline. Ved næste udgivelse opdateres begge filer, SHA256.txt samt version, filstørrelser og cacheparametre i Touchline/index.html via sitets PR-arbejdsgang. Ingen automatisk udgivelse fra privat repo.
+
 ### 2026-12-17 · Codex · Kun 3D i spilbare situationer
 - `js/hl.js` og `js/hl3d.js` har ikke længere en separat 2D-bane, kameramodel, pile eller reservevisning. Behold #mcv som gennemsigtigt lag til styring, navne og HUD. `js/ui.js` og `js/practice.js` kontrollerer WebGL før manuel kamp, overtagelse og øvelser. Hurtig kamp virker uden WebGL.
 - README.md, tools/check_career.py og tools/check_physics.py opdateret. Begge tests bestået. Kontrolleret med og uden WebGL i Chromium. Claude skal opdatere de fire JS-filer i artefaktet.
