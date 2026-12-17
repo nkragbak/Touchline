@@ -112,7 +112,7 @@ function vRules() {
     <li> Omdømmet stiger med fem point, når du når sæsonmålet, og falder med fire, hvis du misser. Førstepladsen giver seks ekstra. Højere omdømme åbner for større klubber.</li>
     <li>Under Transfers kan du sende en spejder til et af de 11 lande. Vælg position, styrke, maks. alder og pris. På én, to eller tre uger finder spejderen op til to, tre eller fire spillere. Du kan købe og sælge på tværs af lande. Lejeaftaler er kun mulige i din egen liga. Følg en spiller fra hans profil. Ved køb kan du bytte en lavere pris for en del af næste salg eller en oprykningsbonus.</li>
     <li>Højt pres giver flere erobringer, bredde giver flere indlæg, og lavt pres med direkte spil giver flere kontraer. Taktiske fordele øger chancen for netop den situation. Se specialer på spillerkortet.</li>
-    <li>Efter 100 registrerede kampe for samme klub bliver spilleren klublegende.</li></ul>
+    <li>Under Kontor → Klubhistorie finder du rivalopgør og sæsonpriser. En spiller med 100 kampe for samme klub huskes som klublegende, også efter et skifte. Se internationale finaler under Liga → Internationale turneringer.</li></ul>
   <h3>Personlighed</h3><ul class="rules">${traits}</ul>
   <h2 class="sub">Styring i kampen</h2>
   ${rulesControls()}

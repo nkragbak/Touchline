@@ -109,6 +109,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · 0.3.4 · Rivaler, legender, sæsonpriser og internationalt nyt
+- Claude kan opdatere js/career.js, js/game.js, js/home.js, js/international.js, js/rules.js og js/ui.js. Faste rivalpar, sæsonens indbyrdes resultater og klublegender fra 100 kampe under Kontor → Klubhistorie. Priser gemmes i c.records.awards i ti sæsoner. Ved opdatering midt i sæsonen tæller kun nye ligakampe med til priserne.
+- S.worldNews indeholder de seneste otte internationale finaler. Kendte spillere i S.players bruges nu sammen med S.visitor ved internationale kampe, også mod en tidligere arbejdsgiver. Kun aktiv liga får nye klubpriser og fuld spillerstatistik.
+- tools/check_career.py tester begge formater, herunder jobskifte, bevarede spillere, legender, priser, rivaler og finaler. HTML-version klar. Ingen nye EXE- eller APK-filer.
+
 ### 2026-12-17 · Codex · 0.3.3 · Internationale jobtilbud
 - Claude kan opdatere js/career.js, js/game.js, js/core.js, js/recruitment.js, js/international.js og js/rules.js. Tre udenlandske tilbud fra sæson 2. Ved fyring starter et udenlandsk job næste sæson. Kun den aktive liga har fulde trupper. Øvrige trupper gendannes ved skift med bevarede spillere fra den tidligere klub og transfers.
 - tools/check_career.py tester job, import og ny kamp. Klubhistorik, klausuler og manager følger med via oversatte klubnumre.

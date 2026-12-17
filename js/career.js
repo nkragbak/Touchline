@@ -17,6 +17,7 @@ function appearance(p,g,a) {
   }
   r.n++;r.g+=g;r.a+=a;r.b=Math.max(r.b,g);
   const c=clubById(p.club), records=c.records||={};
+  rememberLegend(p);
   if(g>(records.goals||0)){records.goals=g;records.name=fullname(p);}
   if(r.n>(records.games||0)){records.games=r.n;records.regular=fullname(p);}
 }
@@ -186,7 +187,7 @@ function moveLeague(job) {
   const kept=Object.values(old.players).filter(p=>p.club!=null &&
     (p.club===old.u.club || old.abroad[p.club] || p.sellTo!=null || p.transferred));
   genWorld(country,old.uid);
-  Object.assign(S,{season:old.season,manager:m,abroad:old.abroad,leagueHistory:history,history:history[country]||[]});
+  Object.assign(S,{season:old.season,manager:m,worldNews:old.worldNews,abroad:old.abroad,leagueHistory:history,history:history[country]||[]});
   delete history[country];
   m.clubs=m.clubs.map(map);
   S.bonuses=(old.bonuses||[]).map(b=>({...b,buyer:map(b.buyer),seller:map(b.seller)}));
@@ -274,3 +275,74 @@ Object.assign(ACT,{
   job:jobDialog,
   acceptJob:d=>changeClub(+d.id)
 });
+// Rivalries follow the original club slots, even across promotion and relegation.
+function rivalOf(c) {
+  if(!c || c.country)return null;
+  const order=S.nation==='dk'?[0,2,1,8,3,7,4,10,5,9,6,11,12,14,13,23,15,17,16,19,18,20,21,22]:null;
+  const id=order?order[order.indexOf(c.id)^1]:c.id^1;
+  return S.clubs[id];
+}
+function rivalry(f) {
+  return f && rivalOf(S.clubs[f.h])?.id===f.a;
+}
+function rivalResults(c) {
+  const rival=rivalOf(c);
+  if(!rival)return '';
+  const games=[...S.fixtures[c.div].flat(),...(S.cup?.rounds||[]).flatMap(r=>r.ties),...(S.intl?.rounds||[]).flat()]
+    .filter(f=>f.hg!=null && [f.h,f.a].includes(c.id) && [f.h,f.a].includes(rival.id));
+  const results=games.map(f=>{
+    const score=f.h===c.id?[f.hg,f.ag]:[f.ag,f.hg];
+    return score.join('–')+(f.pens?(cupWinner(f)===c.id?' (sejr på straffe)':' (tabt på straffe)'):'');
+  });
+  return `<p>Rival · ${clink(rival)}<br><small>${results.length?'Denne sæson · '+results.join(' · '):'Ingen indbyrdes kampe endnu i denne sæson.'}</small></p>`;
+}
+function rememberLegend(p) {
+  const c=S.clubs[p.club];
+  if(!c)return;
+  const story=clubStory(p);
+  if(story.games<100)return;
+  const records=c.records||={}, legends=records.legends||={};
+  if(!legends[p.id] && story.games===100 && isMine(p))
+    S.news.unshift(fullname(p)+' bliver klublegende efter 100 kampe for '+c.name+'.');
+  legends[p.id]={name:fullname(p),games:story.games,goals:story.goals};
+}
+// Record each performance for the club that earned it, including players sold before summer.
+function awardAppearance(p,goals,rating) {
+  const c=S.clubs[p.club];
+  if(!c)return;
+  if(c.race?.season!==S.season)c.race={season:S.season,players:{}};
+  const r=c.race.players[p.id]||={name:fullname(p),age:p.age,n:0,goals:0,total:0};
+  r.n++;r.goals+=goals;r.total+=Math.round(rating*10);
+}
+function seasonHonours(c) {
+  if(c.race?.season!==S.season)return [];
+  const all=Object.values(c.race.players);
+  const ranked=all.filter(r=>r.n>=Math.ceil(seasonWeeks()/3))
+    .sort((a,b)=>b.total/b.n-a.total/a.n || b.n-a.n || b.goals-a.goals);
+  const top=all.sort((a,b)=>b.goals-a.goals||a.n-b.n)[0];
+  const prizes=[];
+  function add(label,r){
+    if(r)prizes.push({label,name:r.name,stat:dec(r.total/(10*r.n))+' i snit'});
+  }
+  add('Årets spiller',ranked[0]);
+  add('Årets talent',ranked.find(r=>r.age<=21));
+  if(top?.goals)prizes.push({label:'Klubbens topscorer',name:top.name,stat:top.goals+' mål'});
+  if(prizes.length){
+    const records=c.records||={};
+    records.awards=[{season:S.season,prizes},...(records.awards||[])].slice(0,10);
+  }
+  delete c.race;
+  return prizes;
+}
+function awardList(prizes) {
+  return `<ul class="kv">${prizes.map(r=>`<li><span>${esc(r.label)}</span><b>${esc(r.name)} · ${esc(r.stat)}</b></li>`).join('')}</ul>`;
+}
+function clubHonours(c) {
+  const legends=Object.values(c.records?.legends||{}).sort((a,b)=>b.games-a.games);
+  const years=c.records?.awards||[];
+  return `<details class="panel"><summary>Klubhistorie · Rival, legender og priser</summary>
+    ${rivalResults(c)}
+    <h3>Klublegender</h3>${legends.length?legends.map(x=>`<p>${esc(x.name)} · ${x.games} kampe · ${x.goals} mål</p>`).join(''):'Efter 100 kampe for klubben får spilleren en fast plads her.'}
+    <h3>Sæsonpriser</h3><p class="muted small">Højeste gennemsnit i mindst ${Math.ceil(seasonWeeks()/3)} ligakampe. Talenter må højst være 21 år. Topscoreren har flest ligamål.</p>
+    ${years.map((y,i)=>`<details ${i?'':'open'}><summary>Sæson ${y.season}</summary>${awardList(y.prizes)}</details>`).join('')}</details>`;
+}

@@ -161,10 +161,10 @@ function drawInternational() {
 function visitingSquad(id) {
   const c=clubById(id);
   if(!c.country || S.visitor?.club===id)return;
-  Object.assign(c,{formation:c.formation||'4-3-3',mentality:0,fam:75,cap:32000});
-  const players={};
+  Object.assign(c,{formation:c.formation||'4-3-3',mentality:0,fam:75,cap:c.cap||32000});
+  const players={}, known=clubPlayers(id).filter(available);
   for(const [pos,count] of Object.entries({GK:2,DF:7,MF:7,FW:5})){
-    for(let i=0;i<count;i++){
+    for(let i=known.filter(p=>p.pos===pos).length;i<count;i++){
       const p=genPlayer(pos,28+c.rep*.48+rf(-8,6),undefined,c.country);
       p.club=id; players[p.id]=p;
     }
@@ -187,7 +187,15 @@ function internationalFixture(until=S.week,simulate=false) {
         f.hg=poisson((f.neutral?1.25:1.4)*ratio); f.ag=poisson(1.25/ratio);
         if(f.group==null && f.hg===f.ag)f.pens=penSim(f.h,f.a);
       }
-      if(f.neutral)t.winners[f.intl]=cupWinner(f);
+      if(f.neutral){
+        const id=cupWinner(f);
+        t.winners[f.intl]=id;
+        const score=f.hg+'–'+f.ag+(f.pens?' ('+f.pens.join('–')+' på straffe)':'');
+        const text=INT_NAMES[f.intl]+' · '+clubById(f.h).name+' '+score+' '+clubById(f.a).name+' · '+clubById(id).name+' vinder.';
+        (S.worldNews||=[]).unshift({season:S.season,text});
+        S.worldNews.length=Math.min(8,S.worldNews.length);
+        S.news.unshift(text);
+      }
     }
     if(t.rounds.length===8)t.done=true;
     else drawInternational();
@@ -218,7 +226,8 @@ function internationalSeason(top) {
   const league=[];
   for(const [code,n] of Object.entries(NATIONS)){
     if(code===S.nation)continue;
-    const rows=n.clubs.filter((_,i)=>(S.abroad?.[foreignId(code,i)]?.div ?? (i<DIV_SIZE?1:2))===1).map(([name],i)=>({name,power:69-i*1.6,pts:0,gd:0}));
+    const rows=n.clubs.map((_,i)=>jobClub(code,i)).filter(c=>c.div===1)
+      .map(c=>({name:c.name,power:28+c.rep*.48,pts:0,gd:0}));
     for(const a of rows)for(const b of rows)if(a!==b){
       const diff=poisson(1.35*a.power/b.power)-poisson(1.1*b.power/a.power);
       a.gd+=diff;b.gd-=diff;a.pts+=diff>0?3:diff?0:1;b.pts+=diff<0?3:diff?0:1;
@@ -240,6 +249,7 @@ function internationalPanel() {
   const format=['Fire grupper. De to bedste går videre på point, målforskel og scorede mål.','16 hold · knockout','Fire amerikanske klubber og fire gæster fra Canada og Mexico.','De tre pokalvindere og en gæst fra Brasilien.'];
   return `<details class="panel"><summary>Internationale turneringer · ${esc(info)}</summary>
     <p>${S.nation==='us'?'Top 4 spiller American Cup.':`Nr. 1${['en','es','de','it','fr','pt'].includes(S.nation)?' og 2':''} spiller Champions Cup. Resten af top ${['en','es'].includes(S.nation)?4:3} spiller Europa Cup.`} Pladserne følger sidste sæsons 1. division. I første sæson gælder startrækkefølgen.</p>
+    ${S.worldNews?.length?`<details><summary>Internationalt nyt</summary>${S.worldNews.map(n=>`<p>Sæson ${n.season} · ${esc(n.text)}</p>`).join('')}</details>`:''}
     ${INT_NAMES.map((name,k)=>{
       const matches=t.rounds.flat().filter(f=>f.intl===k);
       return `<details ${next?.intl===k?'open':''}><summary>${name} · ${t.winners[k]!=null?'Vinder · '+club(t.winners[k]):'Fra uge '+t.weeks[[0,2,3,6][k]]}</summary>

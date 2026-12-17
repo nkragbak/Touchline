@@ -346,6 +346,15 @@ def check(browser, url, width, height):
     run("""
       genWorld('dk'); startCareer(3,'Test'); closeIntake(); S.week=6;
       U().sacked=true; manager().games=5; manager().titles=['Tidligere titel'];
+      const veteran=clubPlayers(3)[0];
+      veteran.history=[{c:3,s:1,n:99,g:5,a:0,b:1}];
+      veteran.contract=4; veteran.age=24;
+      appearance(veteran,1,0);
+      window.veteranId=veteran.id;
+      const kid=clubPlayers(3)[1]; kid.age=19;
+      for(let i=0;i<12;i++)awardAppearance(kid,1,9);
+      if(seasonHonours(myClub()).length!==3 || !clubHonours(myClub()).includes(fullname(veteran)))throw Error('honours');
+      if(!rivalry({h:3,a:7})||rivalry({h:3,a:4}))throw Error('rival');
       window.prevClub=myClub().name;
       window.jobTarget=foreignJobs()[0];
       gameOver();
@@ -359,6 +368,10 @@ def check(browser, url, width, height):
          !clubById(manager().clubs[0]).name.includes(prevClub))throw Error('foreign job');
       if(S.clubs.length!==24||S.europe.league.length!==10||S.cup.s!==2||U().xi.filter(Boolean).length!==11)
         throw Error('new league');
+      const previous=manager().clubs[0];
+      visitingSquad(previous);
+      if(!clubPlayers(previous).some(p=>p.id===veteranId)||clubById(previous).records.legends[veteranId].games<100||
+          S.worldNews.length!==4)throw Error('former club');
       const imported=parseImport(exportText());
       if(imported.err||imported.s.manager.clubs.length!==2)throw Error('job import');
       closeIntake(); S.week=1; renderHub(); startMatch(nextFix());clearTimeout(MT);

@@ -11,7 +11,10 @@ const seasonWeeks = () => firstPhase() + (isSplit() ? divSize() - 2 : 0);
 const wkScale = () => 18 / seasonWeeks();
 const clubById = id => S.clubs[id] ?? S.abroad?.[id];
 const P = id => S.players[id] ?? S.visitor?.players[id];
-const clubPlayers = cid => S.visitor && cid===S.visitor.club ? Object.values(S.visitor.players) : Object.values(S.players).filter(p => p.club === cid);
+function clubPlayers(cid) {
+  const known=Object.values(S.players).filter(p=>p.club===cid);
+  return S.visitor && cid===S.visitor.club ? known.concat(Object.values(S.visitor.players)) : known;
+}
 const U = () => S.u;
 const myClub = () => S.clubs[S.u.club];
 const isMine = p => p && p.club === S.u.club;
@@ -256,7 +259,7 @@ function applyMatchToPlayers(lineup, goalsFor, goalsAgainst, ev, sideKey, rating
     else { p.apps++; p.gls += g; p.ast += as; }
     let r = ratingsMap && ratingsMap[p.id] != null ? ratingsMap[p.id] : clamp(6.3 + res * 0.4 + g * 1 + as * 0.5 - ((pos === 'DF' || pos === 'GK') ? goalsAgainst * 0.3 : 0) + rf(-0.6, 0.7), 4, 10);
     r = Math.round(r * 10) / 10;
-    if (!cup) p.rsum += r;
+    if (!cup) { p.rsum += r; awardAppearance(p,g,r); }
     if (p.loan && !cup) { p.loan.apps++; p.loan.gls += g; p.loan.rsum += r; }
     p.form.push(r); if (p.form.length > 5) p.form.shift();
     p.morale = clamp(p.morale + lift + res * 4 + (r - 6.5) * 2, 5, 100);
@@ -962,6 +965,10 @@ function endSeason() {
   u.conf = clamp(u.conf + (u.objective.pos - pos) * 6 + (met ? 10 : -12), 0, 100);
   if (relegated.includes(c.id) && u.objective.kind !== 'survive') u.conf -= 20;
   if (u.conf < 12) u.sacked = true;
+  for(const team of S.clubs){
+    const prizes=seasonHonours(team);
+    if(team.id===c.id)summary.prizes=prizes;
+  }
   academySummer(); internationalSeason(t1); careerSeason(summary); payPromotions(promoted);
   relegated.forEach(id => { const x = clubById(id); x.div = 2; x.rep = Math.max(30, x.rep - 6); });
   promoted.forEach(id => { const x = clubById(id); x.div = 1; x.rep += 6; x.balance += 600000; });
@@ -1080,6 +1087,16 @@ function migrateSave(s) {
   }
   // saves from before sides: every player gets his (fixed) side
   if (s && s.players) for (const p of Object.values(s.players)) { ensureSide(p); p.nation ??= s.nation || "en"; }
+  // Backfill legends when loading an older career, without announcing old milestones.
+  if(s?.clubs && s.players)for(const p of Object.values(s.players)){
+    const c=s.clubs[p.club];
+    if(!c || !p.history?.length)continue;
+    const story=clubStory(p);
+    if(story.games>=100){
+      const records=c.records||={};
+      (records.legends||={})[p.id]={name:fullname(p),games:story.games,goals:story.goals};
+    }
+  }
   // saves from before captains and set-piece takers
   if (s && s.u && s.u.tac) for (const k of ['cap', 'pen', 'fk', 'ck']) if (s.u.tac[k] === undefined) s.u.tac[k] = null;
   if (s && s.u && !DIFF[s.u.diff]) s.u.diff = 'normal';

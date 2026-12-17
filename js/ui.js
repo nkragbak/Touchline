@@ -743,7 +743,7 @@ function vClub() {
   const att = attendance(c, u.ticket);
   const hist = u.seasons.map(s => `<li>Sæson ${s.season}: nr. ${s.pos} i ${s.div}. division ${s.met ? '✓' : '✗'}</li>`).join('');
   return `<div class="vhead"><h2>${esc(c.name)} <small>Omdømme ${c.rep}</small></h2></div>
-  <div class="cols club"><div>
+  ${clubHonours(c)}<div class="cols club"><div>
     <section class="panel"><h3>Bestyrelsen</h3><div class="conf"><div class="meter"><i style="left:${u.conf}%"></i></div><b>${confLabel(u.conf)}</b></div>
       <p>Målsætning: at <b>${esc(objectiveText(u.objective))}</b>. ${S.week ? 'Lige nu nr. ' + posOf(c.id) + '.' : ''}</p>
       <p class="muted small">Tilliden følger resultaterne i forhold til forventningerne, placeringen og saldoen. Slipper den op, er du færdig.</p></section>
@@ -841,7 +841,7 @@ function vPrematch() {
   const page = $('#view').dataset.detail;
   if (!page) return `<div class="day">
     <header><button class="btn" data-act="nav" data-v="home">‹ Klubben</button><strong>Touchline</strong><span>Uge ${S.week}</span></header>
-    <section class="matchup"><strong>${esc(competition)} · ${fx.neutral ? 'Neutral bane' : home ? 'Hjemmebane' : 'Udebane'}</strong>
+    <section class="matchup"><strong>${rivalry(fx)?'Rivalopgør · ':''}${esc(competition)} · ${fx.neutral ? 'Neutral bane' : home ? 'Hjemmebane' : 'Udebane'}</strong>
       <div class="teams">${crest(first,74)}${tname(first)}<i>VS</i>${tname(second)}${crest(second,74)}</div></section>
     <div class="duo"><section class="panel"><h2>Dit hold</h2><b>${u.tac.formation} · ${mentality}</b>
       <p>${status ? esc(status) : 'Alle 11 er klar til kamp.'}</p>
@@ -1105,6 +1105,7 @@ function seasonModal(s) {
     <ul class="kv"><li><span>Mester i 1. division</span><b>${ch[0]}</b></li><li><span>Mester i 2. division</span><b>${ch[1]}</b></li>
     <li><span>Rykker op</span><b>${s.promoted.map(id => esc(clubById(id).name)).join(', ')}</b></li><li><span>Rykker ned</span><b>${s.relegated.map(id => esc(clubById(id).name)).join(', ')}</b></li>${s.cupW ? `<li><span>Vinder af ${esc(cupName())}</span><b>${esc(s.cupW)}</b></li>` : ''}${s.cupRun ? `<li><span>Vores pokaleventyr</span><b>${esc(s.cupRun)}</b></li>` : ''}
     <li><span>Præmiepenge + tv</span><b>${money(s.prize + s.tv)}</b></li>${s.top ? `<li><span>Topscorer i din division</span><b>${esc(fullname(s.top))}</b></li>` : ''}</ul>
+    ${s.prizes?.length?'<h3>Klubbens priser</h3>'+awardList(s.prizes):''}
     ${s.leaving.length ? `<h3>Forlader klubben</h3><p>${s.leaving.map(esc).join(', ')}</p>` : ''}
     ${s.loans && s.loans.back.length ? `<h3>Tilbage fra leje</h3><p>${s.loans.back.map(esc).join(', ')}</p>` : ''}
     ${s.loans && s.loans.gone.length ? `<h3>Afsluttede lejeophold</h3><p>${s.loans.gone.map(esc).join(', ')}</p>` : ''}

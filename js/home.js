@@ -144,7 +144,7 @@ function vHome() {
   const c=myClub(), fx=S.week>0 && nextFix(), home=fx && clubById(fx.h), away=fx && clubById(fx.a);
   const [priority,extra]=homePriorities();
   const venue=fx && (fx.neutral?'Neutral bane':fx.h===c.id?'Hjemmebane':'Udebane');
-  const label=fx ? 'Næste kamp · '+(fx.intl!=null?intLabel(fx):fx.cup?esc(cupName())+' · '+esc(cupRoundName(fx.rd)):c.div+'. division · Uge '+S.week) : S.week?'Ingen kamp':'Opstart';
+  const label=fx ? (rivalry(fx)?'Rivalopgør · ':'Næste kamp · ')+(fx.intl!=null?intLabel(fx):fx.cup?esc(cupName())+' · '+esc(cupRoundName(fx.rd)):c.div+'. division · Uge '+S.week) : S.week?'Ingen kamp':'Opstart';
   const teams = fx ? `${crest(home,78)}<b>${esc(home.name)}</b><i>VS</i><b>${esc(away.name)}</b>${crest(away,78)}` : `${crest(c,78)}<b>${esc(c.name)}</b>`;
   return `<div class="vhead"><h2>Klubben <small>${esc(NAT().name)} · ${c.div}. division</small></h2>
     <div class="row"><button class="btn sm" data-act="nav" data-v="grounds">Klubanlæg</button><button class="btn sm" data-act="duties">Delegér</button><button class="btn sm" data-act="manager">Manager</button></div></div>
