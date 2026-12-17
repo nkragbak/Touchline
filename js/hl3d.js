@@ -1375,8 +1375,9 @@ function g3Base() {
 }
 function g3ShotPose() {
   const b = H.setPieceOrigin || H.ball, dx = b.x - 34, dy = b.y, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
-  const pos = new THREE.Vector3(b.x + ux * 1.0 - 34, 0.62, b.y + uy * 1.0);
-  const D = n + 1, look = new THREE.Vector3(0, 0.62 - Math.tan(0.16) * D, 0);
+  // far enough back, and tilted down, that the ball sits well above the bottom edge: you pull back from it
+  const back = 1.6, h = 0.8, pos = new THREE.Vector3(b.x + ux * back - 34, h, b.y + uy * back);
+  const D = n + back, look = new THREE.Vector3(0, h - Math.tan(0.22) * D, 0);
   return { pos, look };
 }
 function g3View(dt, snap) {
@@ -1691,6 +1692,7 @@ function g3Arrow(from, to, col, label) {
 }
 function g3Tag(t, col) { const u = G3.us; cx.font = `800 ${22 * u}px "Barlow Condensed", sans-serif`; cx.textAlign = 'left'; const w = cx.measureText(t).width + 20; cx.fillStyle = col; cx.fillRect(12, 12, w, 30 * u); cx.fillStyle = '#fff'; cx.fillText(t, 22, 12 + 23 * u); }
 function g3Hud() {
+  thruHint();
   g3Tag({ open: 'ÅBENT SPIL', fk: 'FRISPARK', corner: 'HJØRNESPARK', pen: 'STRAFFESPARK' }[H.kind] || '', 'rgba(6,18,12,.78)');
   { const u = G3.us; cx.font = `800 ${22 * u}px "Barlow Condensed", sans-serif`; drawMomentClock(u, 12 + cx.measureText('ÅBENT SPIL').width + 20 + 8, 12, 30 * u); }
   if (H.goalCh && !H.over) { const u = G3.us, t = '★ ' + H.goalCh.t; cx.font = `700 ${14 * u}px Barlow, sans-serif`; cx.textAlign = 'left'; const w = cx.measureText(t).width + 18, y = 12 + 34 * u + (H.paused ? 26 * u : 0); cx.fillStyle = 'rgba(255,210,63,.92)'; cx.fillRect(12, y, w, 24 * u); cx.fillStyle = '#10201a'; cx.fillText(t, 21, y + 17 * u); }

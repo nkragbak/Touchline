@@ -58,10 +58,10 @@ function attackScene() {
 function placeScene(s,c) {
   const mates = H.ents.filter(e=>e.side==='a' && e!==c);
   if (s.k==='thru') {
-    // one man out wide, level with a flat back three: the gap is behind them
+    // one man out wide, level with a spread back three well ahead of the ball: the gap is behind them
     const side = 1;   // the run is down the right
-    mates.forEach(e=>{ e.x = c.x + side*21; e.y = c.y-10.5; e.lane = {x:e.x,dy:0}; e.tx=e.x; e.ty=e.y; });
-    H.ents.filter(e=>e.side==='d').forEach((e,i)=>{ e.x = c.x + side*[-3,-14,4][i%3]; e.y = c.y-11.5; e.tx=e.x; e.ty=e.y; });
+    mates.forEach(e=>{ e.x = c.x + side*24; e.y = c.y-12; e.lane = {x:e.x,dy:0}; e.tx=e.x; e.ty=e.y; });
+    H.ents.filter(e=>e.side==='d').forEach((e,i)=>{ e.x = c.x + side*[-14,-5,3][i%3]; e.y = c.y-14; e.tx=e.x; e.ty=e.y; });
     return;
   }
   mates.forEach((e,i)=>{

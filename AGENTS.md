@@ -109,6 +109,12 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+
+### 2026-12-17 · Claude · Stikning med fingerguide, straffesparkskamera, guidetekst
+- `thruHint()` (practice.js, kaldt fra `g3Hud`): i Stikning-øvelsen tegner en animeret finger først en stiplet gul linje fra medspilleren frem mod mål. Når løbet er tegnet, tapper fingeren i en pulserende ring 12 m fremme på løbet. Fingeren vises kun, mens ingen aflevering er i gang, og fingeren ikke er nede.
+- Opstillingen er spredt: drill x 28, medspiller +24/−12, forsvarere +[−14,−5,3]/−14, så ingen står oven på løberen. Stik 12 m frem lykkes 17/18 i headless-test og 12/12 via UI.
+- `g3ShotPose`: kameraet står 1,6 m bag bolden i 0,8 m højde og hælder 0,22 rad. Bolden ligger nu ved ca. 79 % af højden i stedet for at blive skåret af i bunden. Det giver plads til at trække baglæns på mobil, og gælder også for frispark.
+- offerGuide nævner nu også stikningen.
 ### 2026-12-17 · Codex · Release 0.4.6
 - Opgaven om rettet opstart er udført. Native filer fra 6ebcf25 med Android versionCode 10, versionName 0.4.6 og samme APK-certifikat som 0.4.5. Begge filer indeholder identisk HTML inklusive øvelsen Stikning. Downloads og SHA256.txt ligger i site/ i dette repo.
 - check_backups.py venter på den udskudte opstart af sikkerhedskopiering. Den og check_career.py bestod i begge formater. I Chromium blev en karriere med spillet kamp fra 0.4.5 åbnet i 0.4.6 med identisk opdateringskopi via indholdet fra APK-filerne. Ingen fysisk enhedstest.
