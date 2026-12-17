@@ -19,7 +19,7 @@ const TF_STEP = 20;
 const VIEWS = [['home', 'Klub'], ['inbox', 'Beskeder'], ['squad', 'Trup'], ['tactics', 'Taktik'], ['training', 'Træning'], ['transfers', 'Transfers'], ['staff', 'Stab'], ['league', 'Liga'], ['club', 'Kontor'], ['rules', 'Sådan spiller du']];
 
 /* a club or player name that opens its card */
-const clink = (c, txt) => c ? `<button class="clk" data-act="club" data-id="${c.id}">${txt ?? esc(c.name)}</button>` : esc(txt ?? '');
+const clink = (c, txt) => c?.country ? esc(txt ?? c.name) : c ? `<button class="clk" data-act="club" data-id="${c.id}">${txt ?? esc(c.name)}</button>` : esc(txt ?? '');
 const plink = (p, txt) => p ? `<button class="clk" data-act="player" data-id="${p.id}">${txt ?? esc(pname(p))}</button>` : esc(txt ?? '');
 function crest(c, sz = 34) {
   return `<svg class="crest" width="${sz}" height="${sz * 1.15}" viewBox="0 0 40 46" aria-hidden="true"><path d="M20 1 L38 7 V22 C38 34 29 41 20 45 C11 41 2 34 2 22 V7 Z" fill="${c.c1}" stroke="${c.c2}" stroke-width="2.5"/><path d="M20 3 V44 C29 40 36 33 36 22 V8 Z" fill="${c.c2}" opacity=".28"/><text x="20" y="27" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="12" fill="${c.c2}">${esc(c.short)}</text></svg>`;
@@ -205,7 +205,7 @@ function showPlayer(id, card) {
   } else {
     const q = S.u.scoutQ.includes(p.id);
     acts = `${f.k < 100 ? `<button class="btn" data-act="scout" data-id="${p.id}" ${q ? 'disabled' : ''}>${q ? 'Spejdes' : 'Send spejder'}</button>` : ''}
-      <button class="btn go" data-act="bid" data-id="${p.id}">${p.club == null ? 'Tilbyd kontrakt' : 'Afgiv bud'}</button>${p.club != null && !lo ? `<button class="btn" data-act="loanin" data-id="${p.id}">Spørg om leje</button>` : ''}`;
+      <button class="btn go" data-act="bid" data-id="${p.id}">${p.club == null ? 'Tilbyd kontrakt' : 'Afgiv bud'}</button>${p.club != null && !c.country && !lo ? `<button class="btn" data-act="loanin" data-id="${p.id}">Spørg om leje</button>` : ''}`;
   }
   if (!ours) acts += `<button class="btn" data-act="follow" data-id="${id}">${U().watch?.[id]?'Fjern fra ønskeliste':'Følg spiller'}</button>`;
   if (card) acts = card;
@@ -648,7 +648,7 @@ function vTraining() {
 function vTransfers() {
   const u = U();
   let list = Object.values(S.players).filter(p => !isMine(p) && !(p.loan && p.loan.from === u.club));
-  if (TF.loan) list = list.filter(p => p.club != null && !p.loan && (p.age <= 23 || squadRank(p) > NEED[p.pos]));
+  if (TF.loan) list = list.filter(p => p.club != null && !clubById(p.club).country && !p.loan && (p.age <= 23 || squadRank(p) > NEED[p.pos]));
   if (TF.free) list = list.filter(p => p.club == null);
   if (TF.pos) list = list.filter(p => p.pos === TF.pos);
   if (TF.age) list = list.filter(p => p.age <= TF.age);

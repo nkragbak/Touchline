@@ -284,6 +284,38 @@ def check(browser, url, width, height):
       if(!msg?.body.includes('100 kampe for klubben') || msg.body.includes('Mål i debuten') ||
         msg.data?.rep == null || !U().reps.some(r=>r.id===msg.data.rep)) throw Error('result milestone or report link');
     """)
+    run("genWorld('dk'); startCareer(1,'Test'); closeIntake(); S.week=1; closeModal(); VIEW='home'; renderHub()")
+    nav("transfers")
+    page.locator("summary", has_text="Spejderopgave").click()
+    page.select_option("#findCountry", "es")
+    page.select_option("#findPos", "FW")
+    page.select_option("#findKey", "sho")
+    page.select_option("#findWeeks", "3")
+    click("findPlayers")
+    run("""
+      recruitWeek(); recruitWeek();
+      if(U().found.length || U().assignment.left!==1)throw Error('duration');
+      recruitWeek(); renderView();
+      if(U().found.length!==4 || S.clubs.length!==24)throw Error('report');
+      for(const p of U().found.map(P)){
+        if(p.nation!=='es'||p.pos!=='FW'||p.age>23||askingPrice(p)>1500000||!loanTerms(p).no)throw Error('foreign filter');
+      }
+      window.testPid=U().found[0]; myClub().balance=1e8;
+      if(!save()||!loadSave().abroad[P(testPid).club])throw Error('foreign save');
+      showPlayer(testPid);
+    """)
+    page.locator(".pcard [data-act=bid]").click()
+    page.fill("#fee",str(run("return toCur(askingPrice(P(testPid)))")))
+    click("submitbid")
+    page.fill("#wage",str(run("return toCur(wageDemand(P(testPid)))")))
+    click("submitwage")
+    run("""
+      const p=P(testPid), b=foreignClub('it',0), cash=myClub().balance;
+      if(!isMine(p)||p.nation!=='es')throw Error('foreign purchase');
+      mail('Bud','Test','offer',{pid:p.id,club:b.id,fee:100000,done:false});
+      ACT.offer({id:S.inbox[0].id,ok:'1'});
+      if(p.club!==b.id||myClub().balance!==cash+100000||p.nation!=='es')throw Error('foreign sale');
+    """)
     page.close()
     assert not errors, errors
     print(width, height, "quickMatch goals per game", results)

@@ -9,7 +9,7 @@ const firstPhase = () => 2 * (divSize() - 1);
 const seasonWeeks = () => firstPhase() + (isSplit() ? divSize() - 2 : 0);
 /* growth per week is tuned for an 18-week season; longer seasons give the same total over the year */
 const wkScale = () => 18 / seasonWeeks();
-const clubById = id => S.clubs[id];
+const clubById = id => S.clubs[id] ?? S.abroad?.[id];
 const P = id => S.players[id];
 const clubPlayers = cid => Object.values(S.players).filter(p => p.club === cid);
 const U = () => S.u;
@@ -575,6 +575,7 @@ const isRegular = p => p.club != null && clubLineup(p.club).lineup.some(x => x.p
 const LOAN_ROLE = { starter: 'Fast mand', rotation: 'På bænken', backup: 'Reserve' };
 /* the terms another club wants for lending us one of their players, or why they won't */
 function loanTerms(p) {
+  if (clubById(p.club)?.country) return { no: 'Udenlandske klubber sælger kun spillere.' };
   const key = `t${p.id}|${S.season}|${S.week}|${p.club}|${loansIn().length}|${myClub().balance > 0}`;
   if (!LOANC.has(key)) { if (LOANC.size > 400) LOANC.clear(); LOANC.set(key, loanTerms0(p)); }
   return LOANC.get(key);
@@ -668,8 +669,8 @@ function aiOffers() {
     const chance = p.listed ? 0.35 : (ovr(p) > 60 && rnd() < 0.5 ? 0.035 : 0.008);
     if (rnd() > chance) continue;
     const buyers = S.clubs.filter(c => c.id !== S.u.club && c.balance > value(p) * 0.9 && c.rep >= myClub().rep - 25);
-    if (!buyers.length) continue;
-    const b = pick(buyers);
+    const b = !buyers.length || rnd() < .3 ? overseasBuyer(p) : pick(buyers);
+    if (!b) continue;
     const fee = Math.round(value(p) * rf(p.listed ? 0.75 : 0.9, p.listed ? 1.1 : 1.35) / 5000) * 5000;
     if (S.inbox.some(m => m.type === 'offer' && m.data && m.data.pid === p.id && !m.data.done)) continue;
     if(p.buyout && fee>=p.buyout && b.balance>=p.buyout) {
@@ -690,7 +691,7 @@ function aiTransfers() {
   const pos = pick(['DF', 'MF', 'FW', 'MF', 'GK']);
   const mine = clubPlayers(buyer.id).filter(p => p.pos === pos && !p.loan);
   const worst = mine.sort((a, b) => ovr(a) - ovr(b))[0];
-  const target = Object.values(S.players).filter(p => p.pos === pos && p.club !== buyer.id && p.club !== S.u.club && !p.loan && (!worst || ovr(p) > ovr(worst) + 2) && askingPrice(p) < buyer.balance * 0.35)
+  const target = Object.values(S.players).filter(p => !clubById(p.club)?.country && p.pos === pos && p.club !== buyer.id && p.club !== S.u.club && !p.loan && (!worst || ovr(p) > ovr(worst) + 2) && askingPrice(p) < buyer.balance * 0.35)
     .sort(() => rnd() - 0.5)[0];
   if (!target) return;
   const fee = askingPrice(target), from = target.club;
@@ -1023,7 +1024,7 @@ function endSeason() {
   return summary;
 }
 function topScorers(div) {
-  return Object.values(S.players).filter(p => p.club != null && clubById(p.club).div === div && p.gls > 0).sort((a, b) => b.gls - a.gls || a.apps - b.apps).slice(0, 10);
+  return Object.values(S.players).filter(p => p.club != null && !clubById(p.club).country && clubById(p.club).div === div && p.gls > 0).sort((a, b) => b.gls - a.gls || a.apps - b.apps).slice(0, 10);
 }
 
 /* ---------- save ---------- */

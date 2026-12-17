@@ -1,3 +1,32 @@
+// Keep only clubs involved in reports or offers outside the domestic fixture list.
+function foreignClub(country, index) {
+  const abroad = S.abroad ||= {};
+  const id = 1000 + (country.charCodeAt(0)*128 + country.charCodeAt(1))*100 + index;
+  if (abroad[id]) return abroad[id];
+  const [name, short, c1, c2] = NATIONS[country].clubs[index];
+  const div = index < DIV_SIZE ? 1 : 2;
+  const rep = Math.round((div === 1 ? 84 : 60) - (index % DIV_SIZE) * 2);
+  return abroad[id] = { id, country, name:name+' ('+NATIONS[country].name+')', short, c1, c2, div, rep, balance:rep*rep*400 };
+}
+function overseasBuyer(p) {
+  const country = pick(Object.keys(NATIONS).filter(k => k !== S.nation));
+  const buyer = foreignClub(country, ri(0, ovr(p) > 60 ? 6 : 23));
+  return buyer.rep >= myClub().rep - 25 && buyer.balance >= value(p)*1.35 ? buyer : null;
+}
+function foreignReport(q) {
+  if (q.age < 15 || q.fee < 5000) return [];
+  const pool = [];
+  for (const i of shuffle(NATIONS[q.country].clubs.map((_, i) => i))) {
+    const club = foreignClub(q.country, i);
+    const age = ri(15, Math.min(34, q.age));
+    const level = Math.min(23 + club.rep*.54, myClub().rep*.55 + 27);
+    const p = genPlayer(q.pos, level + rf(-10, 5), age, q.country);
+    p.club = club.id;
+    if (willJoin(p) && askingPrice(p) <= q.fee) pool.push(p);
+    if (pool.length >= 4 + q.weeks + Math.floor(U().staff.scout.r / 4)) break;
+  }
+  return pool;
+}
 function watchState(p) {
   return { fee:askingPrice(p), unhappy:p.morale<45, last:p.contract<=1, loan:!loanTerms(p).no, club:p.club };
 }
@@ -5,26 +34,30 @@ function playerLink(p) {
   return `<button class="btn sm" data-act="player" data-id="${p.id}">${esc(fullname(p))} · ${roleOf(p)} · ${p.age} år</button>`;
 }
 function searchPanel() {
-  const u=U(), q=u.assignment, list=Object.keys(u.watch||{}).map(P).filter(Boolean);
+  const u=U(), q=u.assignment, last=u.lastSearch || {}, list=Object.keys(u.watch||{}).map(P).filter(Boolean);
   return `<section class="scoutDesk"><details ${$('.scoutDesk details')?.open?'open':''}><summary>Ønskeliste (${list.length})</summary>
   <div class="row">${list.map(playerLink).join('') || 'Åbn en spillerprofil for at følge pris, kontrakt, trivsel, bud og lejemuligheder.'}</div>
-  </details><details ${q || u.found?.length || $('.scoutDesk details:last-child')?.open?'open':''}><summary>Spejderopgave${q?' · '+q.left+' uger tilbage':''}</summary>
+  </details><details ${q || u.found?.length || $('.scoutDesk details:last-child')?.open?'open':''}><summary>Spejderopgave · ${NATIONS[q?.country || u.reportCountry || S.nation].name}${q?' · '+q.left+(q.left===1?' uge':' uger')+' tilbage':u.lastSearch?'':' · 11 lande'}</summary>
   ${q?`<p>${POS_LONG[q.pos]} · højst ${q.age} år · ${money(q.fee)} · ${ATTR_N[q.key]}</p>`:
-  `<div class="row"><label class="fld">Position<select id="findPos">${POS.map(k=>`<option value="${k}">${POS_LONG[k]}</option>`).join('')}</select></label>
-  <label class="fld">Styrke<select id="findKey">${ATTR.map(k=>`<option value="${k}">${ATTR_N[k]}</option>`).join('')}</select></label>
-  <label class="fld">Maks. alder<input type="number" min="15" max="45" id="findAge" value="23"></label>
-  <label class="fld">Maks. pris (${NAT().cur.toUpperCase()})<input type="number" min="0" id="findFee" value="${toCur(1500000)}"></label>
-  <button class="btn go" data-act="findPlayers">Søg i to uger</button></div>`}
-  ${(u.found||[]).map(P).filter(p=>p&&!isMine(p)).map(p=>`<p>${playerLink(p)} · ${money(askingPrice(p))} · ${ATTR_N[u.searched]} ${p.a[u.searched]}/20 · ${ovr(p)>teamStrength(u.club)?'Kan styrke holdet':'Mulig reserve'}</p>`).join('')}</details></section>`;
+  `<div class="row"><label class="fld">Land<select id="findCountry">${Object.keys(NATIONS).map(k=>`<option value="${k}" ${k===(u.reportCountry||S.nation)?'selected':''}>${originLabel(k)}</option>`).join('')}</select></label>
+  <label class="fld">Position<select id="findPos">${POS.map(k=>`<option value="${k}" ${k===last.pos?'selected':''}>${POS_LONG[k]}</option>`).join('')}</select></label>
+  <label class="fld">Styrke<select id="findKey">${ATTR.map(k=>`<option value="${k}" ${k===last.key?'selected':''}>${ATTR_N[k]}</option>`).join('')}</select></label>
+  <label class="fld">Maks. alder<input type="number" min="15" max="45" id="findAge" value="${last.age ?? 23}"></label>
+  <label class="fld">Maks. pris (${NAT().cur.toUpperCase()})<input type="number" min="0" id="findFee" value="${Math.round(toCur(last.fee ?? 1500000))}"></label>
+  <label class="fld">Varighed<select id="findWeeks">${[1,2,3].map(w=>`<option value="${w}" ${w===(last.weeks||2)?'selected':''}>${w} ${w===1?'uge':'uger'} · op til ${w+1} spillere</option>`).join('')}</select></label>
+  <button class="btn go" data-act="findPlayers">Send spejder</button></div>`}
+  ${!q && u.lastSearch && !u.found?.length ? '<p>Ingen fund. Prøv en højere aldersgrænse eller pris.</p>' : ''}
+  ${(u.found||[]).map(P).filter(p=>p&&!isMine(p)).map(p=>`<p>${playerLink(p)} · ${esc(clubById(p.club)?.name || 'Klubløs')} · ${money(askingPrice(p))} · ${ATTR_N[u.searched]} ${p.a[u.searched]}/20 · ${ovr(p)>teamStrength(u.club)?'Kan styrke holdet':'Mulig reserve'}</p>`).join('')}</details></section>`;
 }
 function recruitWeek() {
   const u=U(), q=u.assignment;
   if (q && --q.left<=0) {
-    const pool=Object.values(S.players).filter(p=>p.pos===q.pos && !isMine(p) && !p.loan && p.age<=q.age && askingPrice(p)<=q.fee && willJoin(p));
+    u.reportCountry=q.country || S.nation;
+    const pool=u.reportCountry!==S.nation ? foreignReport(q) : Object.values(S.players).filter(p=>!clubById(p.club)?.country && p.pos===q.pos && !isMine(p) && !p.loan && p.age<=q.age && askingPrice(p)<=q.fee && willJoin(p));
     const score=p=>p.a[q.key]*4+ovr(p);
-    u.found=pool.sort((a,b)=>score(b)-score(a)).slice(0,5).map(p=>{u.known[p.id]=100;return p.id;});
-    u.assignment=null; u.searched=q.key;
-    mail('Spejderens rapport',u.found.length?'Se vurderingerne under Transfers. '+u.found.map(id=>esc(fullname(P(id)))).join(', '):'Ingen interesserede spillere matcher kravene. Prøv en højere aldersgrænse eller pris.','staff');
+    u.found=pool.sort((a,b)=>score(b)-score(a)).slice(0,q.weeks ? q.weeks+1 : 5).map(p=>{S.players[p.id]=p;u.known[p.id]=100;return p.id;});
+    u.lastSearch=q; u.assignment=null; u.searched=q.key;
+    mail('Spejderens rapport · '+NATIONS[u.reportCountry].name,u.found.length?'Se vurderingerne under Transfers. '+u.found.map(id=>esc(fullname(P(id)))).join(', '):'Ingen interesserede spillere matcher kravene. Prøv en højere aldersgrænse eller pris.','staff');
   }
   for(const [id,old] of Object.entries(u.watch||{})) {
     const p=P(id);
@@ -68,8 +101,10 @@ Object.assign(ACT,{
   follow:d=>{const w=U().watch||={},p=P(+d.id); if(w[p.id])delete w[p.id];else w[p.id]=watchState(p);save();renderView();showPlayer(p.id);},
   findPlayers:()=>{
     const age=+$('#findAge').value,fee=fromCur(+$('#findFee').value);
-    if(age<15||age>45||fee<0||!Number.isFinite(fee)) return toast('Kontrollér alder og pris.');
-    U().assignment={pos:$('#findPos').value,key:$('#findKey').value,age,fee,left:2};save();renderView();
+    if(!Number.isInteger(age)||age<15||age>45||fee<0||!Number.isFinite(fee)) return toast('Kontrollér alder og pris.');
+    const weeks=+$('#findWeeks').value, country=$('#findCountry').value;
+    U().found=[];
+    U().assignment={country,weeks,pos:$('#findPos').value,key:$('#findKey').value,age,fee,left:weeks};save();renderView();
   },
   region:d=>{U().region=+d.i;save();renderView();$('#academy details').open=true;},
   mentor:d=>{U().mentor=U().mentor===+d.id?null:+d.id;save();renderView();$('#academy details').open=true;}

@@ -106,7 +106,7 @@ function faceSVG(who, size = 32, c1 = '#8a94a6', c2 = '#ffffff') {
 }
 /* a face in its owner's kit: club colours for players and staff at a club, grey for free agents */
 function face(who, size = 32) {
-  const cid = who.role ? S.u.club : who.club, c = cid != null ? S.clubs[cid] : null;
+  const cid = who.role ? S.u.club : who.club, c = cid != null ? clubById(cid) : null;
   const c1 = c ? (c.kit && c.kit.c1) || c.c1 : '#8a94a6', c2 = c ? (c.kit && c.kit.c2) || c.c2 : '#ffffff';
   return faceSVG(who, size, c1 === '#ffffff' || c1 === '#f8fafc' || c1 === '#f5f5f5' ? c2 : c1, c1 === '#ffffff' || c1 === '#f8fafc' || c1 === '#f5f5f5' ? '#ffffff' : c2);
 }

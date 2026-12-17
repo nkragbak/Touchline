@@ -109,7 +109,7 @@ function vRules() {
     <li>Under Klub kan du delegere opgaver til staben (Delegér). Tryk på dit ansigt øverst for din managerprofil, hvor du også kan ændre dit udseende.</li>
     <li>Tryk på en klub eller en spiller, fx i ligatabellen, kampprogrammet, topscorerlisten eller kamprapporten, for at se deres kort. ‹ Tilbage fører dig til det forrige kort.</li>
     <li> Omdømmet stiger med fem point, når du når sæsonmålet, og falder med fire, hvis du misser. Førstepladsen giver seks ekstra. Højere omdømme åbner for større klubber.</li>
-    <li>Brug Transfers til spejderopgaver. Følg en spiller fra hans profil. Ved køb kan du bytte en lavere pris for en del af næste salg eller en oprykningsbonus.</li>
+    <li>Under Transfers kan du sende en spejder til et af de 11 lande. Vælg position, styrke, maks. alder og pris. På én, to eller tre uger finder spejderen op til to, tre eller fire spillere. Du kan købe og sælge på tværs af lande. Lejeaftaler er kun mulige i din egen liga. Følg en spiller fra hans profil. Ved køb kan du bytte en lavere pris for en del af næste salg eller en oprykningsbonus.</li>
     <li>Højt pres giver flere erobringer, bredde giver flere indlæg, og lavt pres med direkte spil giver flere kontraer. Taktiske fordele øger chancen for netop den situation. Se specialer på spillerkortet.</li>
     <li>Efter 100 registrerede kampe for samme klub bliver spilleren klublegende.</li></ul>
   <h3>Personlighed</h3><ul class="rules">${traits}</ul>

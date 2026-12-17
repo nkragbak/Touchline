@@ -109,6 +109,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · 0.3.1 · International scouting og transfers
+- Claude kan opdatere js/recruitment.js, js/game.js, js/ui.js, js/face.js og js/rules.js. Under Transfers vælger man land, position, styrke, alder, pris og 1–3 uger. Rapporten giver op til 2–4 navne. Tidligere opgaver uden land fortsætter lokalt.
+- S.abroad indeholder lette klubdata med egne numeriske id'er. Brug clubById ved opslag. Kun udvalgte udenlandske spillere gemmes i S.players. Internationale køb og bud bruger de eksisterende forhandlinger og klausuler. Kun hjemlige klubber tilbyder leje. Udlandets fulde trupper og jobskifte er ikke simuleret.
+- tools/check_career.py tester spejderrapport, gemning, køb og salg på tværs af lande. Spilbar HTML, ingen nye native builds. Næste batch er 0.3.2 med spilbare internationale turneringer.
+
 ### 2026-12-17 · Codex · Hjælpetekst nederst på spillerprofilen
 - js/ui.js viser nu Forsvarsklippes regnestykke og loft sammen med de øvrige specialegenskaber efter historikken. Ingen ændring i duelberegningen. Claude kan opdatere js/ui.js.
 
