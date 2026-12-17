@@ -1067,10 +1067,89 @@ function metaOf(s) {
   try { if (s === S && S.week > 1) pos = posOf(c.id); } catch (e) { /* table not ready */ }
   return { club: c.name, short: c.short, c1: c.c1, c2: c.c2, mgr: s.u.name, season: s.season, week: s.week, div: c.div, pos, at: Date.now(), nation: s.nation, trophies: s.manager?.titles?.length ?? (s.u.trophies || []).length };
 }
-function save() {
+// Keep recovery data outside localStorage's small quota. Native bundles replace
+// the marker with a fingerprint of the game so updates cannot miss a backup.
+const BACKUP_BUILD = 'dev-0.4.5';
+const Backups = {
+  pending:Promise.resolve(), warned:false,
+  queue(job) {
+    this.pending=this.pending.then(job).catch(e=>{
+      console.warn('Backup',e);
+      if(!this.warned)toast('Automatisk kopi mislykkedes. Eksportér din karriere manuelt.');
+      this.warned=true;
+    });
+  },
+  database() {
+    return this.db ||= new Promise((resolve,reject)=>{
+      const req=indexedDB.open('touchline-recovery',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('copies');
+      req.onerror=()=>reject(req.error);
+      req.onsuccess=()=>resolve(req.result);
+    });
+  },
+  async transaction(fn) {
+    const db=await this.database();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction('copies','readwrite');
+      tx.onabort=()=>reject(tx.error);
+      const req=fn(tx.objectStore('copies'));
+      tx.oncomplete=()=>resolve(req?.result);
+    });
+  },
+  file(n,kind,raw) {
+    if(window.touchlineWriteSave)this.queue(()=>window.touchlineWriteSave(n,kind,raw));
+  },
+  snapshot(n,raw,upgrade=false) {
+    this.queue(async()=>{
+      const s=JSON.parse(raw);
+      if(!s?.clubs?.[s.u?.club]||!s.players||!s.fixtures)return;
+      const item={raw,at:Date.now(),n,upgrade};
+      await this.transaction(store=>{
+        if(upgrade)store.put(item,n+'-update');
+        else {
+          const key=n+'-weeks', req=store.get(key);
+          req.onsuccess=()=>store.put([item,...(req.result||[]).filter(x=>x.raw!==raw)].slice(0,3),key);
+        }
+      });
+      if(upgrade)Store.set('tl.backupBuild.'+n,BACKUP_BUILD);
+    });
+    if(upgrade)this.file(n,'update',raw);
+  },
+  init() {
+    for(let n=1;n<=SLOTS;n++){
+      const raw=Store.get(slotKey(n));
+      if(!raw)continue;
+      if(Store.get('tl.backupBuild.'+n)!==BACKUP_BUILD)this.snapshot(n,raw,true);
+      this.file(n,'current',raw);
+    }
+  },
+  clear(n) {
+    this.queue(()=>this.transaction(store=>{
+      store.delete(n+'-weeks');store.delete(n+'-update');
+    }));
+    Store.del('tl.backupBuild.'+n);
+    this.file(n,'current','');this.file(n,'update','');
+  },
+  async list(n) {
+    await this.pending;
+    const rows=await this.transaction(store=>store.getAll());
+    return rows.flat().filter(x=>!n||x.n===n).sort((a,b)=>b.at-a.at);
+  }
+};
+function writeCareer(n,s,replace=false) {
+  const prev=Store.getJSON(metaKey(n));
+  const changed=replace||!prev||prev.season!==s.season||prev.week!==s.week;
+  const old=changed&&Store.get(slotKey(n)), raw=JSON.stringify(s);
+  if(!Store.set(slotKey(n),raw))return false;
+  if(old&&old!==raw)Backups.snapshot(n,old);
+  if(!prev&&!old)Store.set('tl.backupBuild.'+n,BACKUP_BUILD);
+  Backups.file(n,'current',raw);
+  return Store.setJSON(metaKey(n),metaOf(s));
+}
+function save(replace=false) {
   if (!S || !S.u) return true;
   S.ver = SAVE_VER;
-  const ok = Store.setJSON(slotKey(SLOT), S) && Store.setJSON(metaKey(SLOT), metaOf(S));
+  const ok = writeCareer(SLOT,S,replace);
   if (!ok && !SAVE_WARNED && typeof toast === 'function') { SAVE_WARNED = true; toast('Spillet kunne ikke gemmes i denne browser. Tag en sikkerhedskopi af din karriere (siden Klub, Gem og sikkerhedskopi) for at beholde den.'); }
   return ok;
 }
@@ -1079,7 +1158,7 @@ function slotMeta(n) {
   if (!m) { const s = Store.getJSON(slotKey(n)); if (s && s.u && s.clubs) { m = metaOf(s); m.at = null; Store.setJSON(metaKey(n), m); } }
   return m;
 }
-function deleteSlot(n) { Store.del(slotKey(n)); Store.del(metaKey(n)); }
+function deleteSlot(n) { Backups.clear(n); Store.del(slotKey(n)); Store.del(metaKey(n)); }
 /* can this browser keep anything at all? (private windows and locked-down frames sometimes can't) */
 function storageOK() { const k = 'tl.probe'; if (!Store.set(k, '1')) return false; const ok = Store.get(k) === '1'; Store.del(k); return ok; }
 /* the file a career leaves as: a small wrapper so a stray JSON file isn't mistaken for a save */

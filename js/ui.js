@@ -1217,6 +1217,25 @@ function exportDialog(s) {
     <details class="expd"><summary>Vis gemmekoden</summary><textarea id="expcode" readonly rows="5" aria-label="Gemmekode">${esc(EXP.txt)}</textarea></details>
     <p class="muted small">Filen hedder ${esc(EXP.name)}. Kan du ikke hente filen, så kopiér gemmekoden i stedet, og indsæt den i en note eller en mail til dig selv.</p>`);
 }
+async function recoveryDialog(n) {
+  modal('<h2>Automatiske kopier</h2><p>Henter kopier …</p>',false,'recovering');
+  const box=document.querySelector('.recovering');
+  let rows;
+  try { rows=await Backups.list(n); }
+  catch { if(box.isConnected)toast('Lageret til kopier er utilgængeligt.'); box.textContent='Kunne ikke hente kopier.';return; }
+  if(!box.isConnected)return;
+  const buttons=rows.map((r,i)=>{
+    const s=JSON.parse(r.raw), club=s.clubs[s.u.club];
+    return `<button class="btn" data-copy="${i}">Plads ${r.n} · ${esc(club.name)} · Sæson ${s.season}, ${s.week?'uge '+s.week:'opstart'}${r.upgrade?' · Før opdatering':''}</button>`;
+  });
+  modal(`<h2>Automatiske kopier</h2><p>Vi gemmer de tre seneste ugeskift pr. plads og en særskilt kopi før en opdatering. Vælg en kopi og derefter en plads.</p>
+    <div style="display:grid;gap:8px">${buttons.join('')||'<p>Ingen kopier endnu.</p>'}</div>
+    ${window.touchlineWriteSave?'<p>Du kan også importere JSON-filer fra Dokumenter / Touchline / Saves.</p>':''}`);
+  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{
+    IMP=parseImport(rows[+b.dataset.copy].raw);
+    importDialog();
+  });
+}
 function importDialog() {
   const r = IMP, ok = r && r.s, c = ok ? r.s.clubs[r.s.u.club] : null, def = firstFree() ?? SLOT;
   const slotBtn = n => { const m = slotMeta(n); return `<button class="btn ${n === def ? 'go' : ''}" data-act="doimport" data-v="${n}">Plads ${n}${m ? ` <small>(erstatter ${esc(m.short || m.club)})</small>` : ' <small>(tom)</small>'}</button>`; };
@@ -1226,7 +1245,7 @@ function importDialog() {
     : `${r && r.err ? `<p class="note">${esc(r.err)}</p>` : ''}
       <label class="fld"><span>En sikkerhedskopi</span><input type="file" id="impfile" accept=".json,application/json,text/plain"></label>
       <p class="muted small">Eller indsæt en gemmekode:</p><textarea id="impcode" rows="4" aria-label="Gemmekode" placeholder='{"app":"touchline", …'></textarea>
-      <div class="row"><button class="btn go" data-act="readpaste">Læs koden</button><button class="btn ghost" data-act="close">Annullér</button></div>`}
+      <div class="row"><button class="btn go" data-act="readpaste">Læs koden</button><button class="btn" data-act="recovery">Automatiske kopier</button><button class="btn ghost" data-act="close">Annullér</button></div>`}
     ${ok ? '<div class="row"><button class="btn ghost" data-act="impreset">Vælg en anden fil</button></div>' : ''}`);
 }
 function backupPanel() {
@@ -1302,7 +1321,7 @@ const ACT = {
     const tgt = NEWSLOT ?? firstFree() ?? SLOT, m = slotMeta(tgt);
     if (m && !d.sure) return modal(`<h2>Erstat en karriere?</h2><p>Alle pladser er optaget. Starter du her, slettes <b>${esc(m.club)}</b> (sæson ${m.season}) på plads ${tgt}. Tag en sikkerhedskopi først, hvis du måske vil have den igen.</p><div class="row"><button class="btn danger" data-act="begin" data-sure="1">Erstat den</button><button class="btn" data-act="exportslot" data-v="${tgt}">Sikkerhedskopiér først</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
     const n = ($('#mgr') ? $('#mgr').value : '').trim(); closeModal();
-    useSlot(tgt); NEWSLOT = null; startCareer(pickClub, n); S.u.diff = START_DIFF; VIEW = 'home'; save(); renderHub();
+    useSlot(tgt); NEWSLOT = null; startCareer(pickClub, n); S.u.diff = START_DIFF; VIEW = 'home'; save(true); renderHub();
     if (!Store.get('tl.guideShown')) { offerGuide(); Store.set('tl.guideShown', '1'); }
   },
   loadgame: () => { S = loadSave(); VIEW = 'home'; renderHub(); },
@@ -1325,16 +1344,18 @@ const ACT = {
   quitnow: async () => {
     if (M || (S?.u && !saveBeforeExit())) return;
     if (typeof Cloud !== 'undefined' && Cloud.ok) { Cloud.flush(); await Promise.race([Cloud.chain, new Promise(r => setTimeout(r, 3000))]); }
+    await Backups.pending;
     if (window.touchlineQuit) return window.touchlineQuit();
     if (window.TouchlineFiles?.quit) return window.TouchlineFiles.quit();
     window.close();
     setTimeout(() => { if (!window.closed) modal(`<h2>Klar til at lukke</h2><p>Alt er gemt. Browseren lader ikke siden lukke sig selv, så luk fanen eller vinduet som normalt.</p><button class="btn" data-act="close">OK</button>`); }, 300);
   },
+  recovery: d => recoveryDialog(+d.v||0),
   slotmenu: d => {
     const n=+d.v, m=slotMeta(n);
-    if (m) modal(`<h2>${esc(m.club)} <small>Plads ${n}</small></h2><div class="row"><button class="btn" data-act="exportslot" data-v="${n}">Sikkerhedskopi</button><button class="btn danger" data-act="delslot" data-v="${n}">Slet karrieren</button></div>`);
+    if (m) modal(`<h2>${esc(m.club)} <small>Plads ${n}</small></h2><div class="row wrap"><button class="btn" data-act="exportslot" data-v="${n}">Sikkerhedskopi</button><button class="btn" data-act="recovery" data-v="${n}">Gendan</button><button class="btn danger" data-act="delslot" data-v="${n}">Slet karrieren</button></div>`);
   },
-  delslot: d => { const m = slotMeta(+d.v); modal(`<h2>Slet denne karriere?</h2><p><b>${esc(m.club)}</b>, sæson ${m.season}, på plads ${d.v}. Det kan ikke fortrydes, medmindre du har en sikkerhedskopi.</p><div class="row"><button class="btn danger" data-act="dodelslot" data-v="${d.v}">Slet den</button><button class="btn" data-act="exportslot" data-v="${d.v}">Sikkerhedskopiér først</button><button class="btn ghost" data-act="close">Annullér</button></div>`); },
+  delslot: d => { const m = slotMeta(+d.v); modal(`<h2>Slet denne karriere?</h2><p><b>${esc(m.club)}</b>, sæson ${m.season}, på plads ${d.v}. De automatiske kopier på denne plads slettes også.</p><div class="row"><button class="btn danger" data-act="dodelslot" data-v="${d.v}">Slet den</button><button class="btn" data-act="exportslot" data-v="${d.v}">Sikkerhedskopiér først</button><button class="btn ghost" data-act="close">Annullér</button></div>`); },
   dodelslot: d => { deleteSlot(+d.v); if (NEWSLOT === +d.v) NEWSLOT = null; closeModal(); toast('Karrieren er slettet.'); renderStart(); },
   exportslot: d => { const s = +d.v === SLOT && S && S.u ? S : loadSave(+d.v); if (s && s.u) exportDialog(s); },
   exportdlg: () => { save(); exportDialog(S); },
@@ -1344,11 +1365,13 @@ const ACT = {
   impreset: () => { IMP = null; importDialog(); },
   readpaste: () => { const t = document.getElementById('impcode').value; if (!t.trim()) return; IMP = parseImport(t); importDialog(); },
   doimport: d => { if (!IMP || !IMP.s) return; const n = +d.v, m = slotMeta(n);
-    if (m && !d.sure && !(S && S.u && n === SLOT)) return modal(`<h2>Erstat plads ${n}?</h2><p>Importerer du her, slettes <b>${esc(m.club)}</b> (sæson ${m.season}).</p><div class="row"><button class="btn danger" data-act="doimport" data-v="${n}" data-sure="1">Erstat den</button><button class="btn ghost" data-act="importdlg">Tilbage</button></div>`);
-    useSlot(n); S = IMP.s; IMP = null; save(); closeModal(); VIEW = 'home'; HSEL = null; PICK = null; renderHub(); toast(`Karrieren er importeret til plads ${n}.`); },
+    if (m && !d.sure) return modal(`<h2>Erstat plads ${n}?</h2><p>Importerer du her, slettes <b>${esc(m.club)}</b> (sæson ${m.season}).</p><div class="row"><button class="btn danger" data-act="doimport" data-v="${n}" data-sure="1">Erstat den</button><button class="btn ghost" data-act="importdlg">Tilbage</button></div>`);
+    IMP.s.ver=SAVE_VER;
+    if(!writeCareer(n,IMP.s,true))return toast('Kunne ikke gemme kopien. Kontrollér ledig plads.');
+    useSlot(n); S = IMP.s; IMP = null; closeModal(); VIEW = 'home'; HSEL = null; PICK = null; renderHub(); toast(`Karrieren er importeret til plads ${n}.`); },
   copyslot: d => { const n = +d.v, m = slotMeta(n);
     if (m && !d.sure) return modal(`<h2>Erstat plads ${n}?</h2><p>Kopierer du hertil, slettes <b>${esc(m.club)}</b> (sæson ${m.season}).</p><div class="row"><button class="btn danger" data-act="copyslot" data-v="${n}" data-sure="1">Erstat den</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
-    save(); const ok = Store.setJSON(slotKey(n), S) && Store.setJSON(metaKey(n), metaOf(S)); closeModal(); toast(ok ? `En kopi af karrieren ligger på plads ${n}. Du spiller stadig plads ${SLOT}.` : 'Kopien kunne ikke gemmes: browserens lager er fuldt eller blokeret.'); renderView(); },
+    save(); const ok = writeCareer(n,S,true); closeModal(); toast(ok ? `En kopi af karrieren ligger på plads ${n}. Du spiller stadig plads ${SLOT}.` : 'Kopien kunne ikke gemmes: browserens lager er fuldt eller blokeret.'); renderView(); },
   newcareer: () => { closeModal(); S = null; pickClub = null; renderStart(); },
   quit: () => { if (M || !saveBeforeExit()) return; closeModal(); guideStep = 0; S = null; pickClub = null; renderStart(); },
   rules: () => modal(`<h2>Styring i kampen</h2>${rulesControls()}<p class="muted small">Den fulde vejledning, også om hvordan hver egenskab bruges, finder du under Sådan spiller du i hovedmenuen.</p>`),
@@ -1506,6 +1529,7 @@ document.addEventListener('input', e => { if (e.target.id === 'tf-q') { TF.q = e
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!document.getElementById('modal').hidden) ACT.close(); else if (!M && document.querySelector('.quitx')) { e.preventDefault(); ACT.quitgame(); } });
 
 function start(data) {
+  Backups.init();
   if (data && data.clubs && data.u) S = data;
   else { const s = loadSave(); if (s && s.u) { S = null; } }
   if (S && S.u) renderHub(); else renderStart();

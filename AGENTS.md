@@ -109,6 +109,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · 0.4.5 · Lokal gendannelse
+- Claude kan opdatere js/game.js og js/ui.js. Hovedmenu → ••• → Gendan eller Importér en karriere → Automatiske kopier. IndexedDB holder tre tidligere tilstande pr. plads og en separat kopi ved første start efter ændret spilindhold. Sletning af pladsen fjerner også automatiske kopier. Manuel eksport er uændret.
+- native/bundle.py giver BACKUP_BUILD et fingeraftryk. Windows bruger fortsat samme WebView2-profil og spejler aktive pladser og opdateringskopier til Dokumenter/Touchline/Saves. Se native/README.md. Ingen ny cloudtjeneste.
+- tools/check_career.py og tools/check_backups.py bestod på 1400×900 og 844×390 med simuleret filbro. Windows krydskompileret og filfunktioner testet på Linux med go test savefiles.go savefiles_test.go. Afprøv på Windows og Android ved næste release. Offentlig udgave stadig 0.4.4.
+
 ### 2026-12-17 · Codex · Release 0.4.4 · Build 8
 - native/android/AndroidManifest.xml hævet til versionCode 8. EXE og APK bygget med native/build.sh fra ae65aea med denne versionsændring. Identisk indlejret HTML og samme APK-certifikat som 0.2.4.
 - Downloads på nkragbak.github.io/Touchline/ med SHA256.txt. Windows x64 er usigneret. Android er signeret med testnøglen. Anbefal backup inden opdatering.
