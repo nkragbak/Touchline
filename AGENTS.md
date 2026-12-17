@@ -90,7 +90,7 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 - `js/assistant.js` håndterer `u.duties`, `u.auto`, anbefalinger og udskiftninger. `u.defend` er uafhængig. `js/rules.js` indeholder nu “Sådan spiller du”.
 - `js/recruitment.js` håndterer `u.watch`, `u.assignment`, `club.prospects`, `p.buyout` og `p.sellTo`. `S.bonuses` skal overleve managerens klubskifte. Talentholdet ligger adskilt fra `S.players` indtil kontrakt.
 - `js/career.js` gemmer manageren i `S.manager`, spillerrækker i `p.history` og rekorder i `club.records`. Ved jobskifte beholdes kalender og pokal via `startCareer(id,name,true)`. Ved fyring må pladsen ikke slettes. Ældre karrierer får historik fra første registrerede kamp. Nye felter er valgfrie i gemmeformat 2.
-- `js/international.js` registrerer ni ekstra ligaer og navne for 36 nationaliteter før verdensoprettelse. `internationalSeason` skal køre inden op- og nedrykning. `S.intl` indeholder sæsonens fire internationale turneringer. `S.europe` gemmer sidste sæsons kvalifikation og udenlandske tabeller. Jobskifte foregår i den valgte liga og dens anden division.
+- `js/international.js` registrerer ni ekstra ligaer og navne for 36 nationaliteter før verdensoprettelse. `internationalSeason` skal køre inden op- og nedrykning. `S.intl` indeholder sæsonens fire internationale turneringer. `S.europe` gemmer sidste sæsons kvalifikation og udenlandske tabeller. Ved landeskift oversætter moveLeague klubnumre med foreignId.
 - Kør `python tools/check_career.py` med Playwright og Chromium. Testen bruger en midlertidig lokal server og separate browserkontekster. Den klikker i begge formater og bruger også spilmotoren direkte. Kontrollér 3D særskilt.
 - Ved udgivelse som Claude-artefakt skal alle nye scripts med i rækkefølgen fra `index.html`. Synkronisering via `window.claude` er ikke testet her.
 - Følg især mål pr. spillet chance, effekten af kort over flere sæsoner, hvor længe en uge tager på telefon, og gemmestørrelse efter mange sæsoner. Et fast testskud er ikke et estimat af en menneskelig spillers niveau.
@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · 0.3.3 · Internationale jobtilbud
+- Claude kan opdatere js/career.js, js/game.js, js/core.js, js/recruitment.js, js/international.js og js/rules.js. Tre udenlandske tilbud fra sæson 2. Ved fyring starter et udenlandsk job næste sæson. Kun den aktive liga har fulde trupper. Øvrige trupper gendannes ved skift med bevarede spillere fra den tidligere klub og transfers.
+- tools/check_career.py tester job, import og ny kamp. Klubhistorik, klausuler og manager følger med via oversatte klubnumre.
+
 ### 2026-12-17 · Codex · 0.3.2 · Fire spilbare internationale turneringer
 - Claude kan opdatere js/international.js, js/game.js, js/match.js, js/career.js, js/home.js, js/people.js, js/ui.js, js/report.js og js/rules.js. Ingen nye native builds.
 - Champions Cup har fire grupper med tre kampe pr. hold og derefter knockout. Europa Cup har 16 hold, American Cup har otte. De tre vindere og en brasiliansk gæst mødes i World Club Cup. Se Liga → Internationale turneringer. Første sæson bruger startrækkefølgen. Ved indlæsning af ældre sæsoner uden slutstilling bruges klubrækkefølgen, og passerede runder simuleres.

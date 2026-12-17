@@ -1,7 +1,8 @@
 // Keep only clubs involved in reports or offers outside the domestic fixture list.
+const foreignId = (country,index) => 1000 + (country.charCodeAt(0)*128 + country.charCodeAt(1))*100 + index;
 function foreignClub(country, index) {
   const abroad = S.abroad ||= {};
-  const id = 1000 + (country.charCodeAt(0)*128 + country.charCodeAt(1))*100 + index;
+  const id = foreignId(country,index);
   if (abroad[id]) return abroad[id];
   const [name, short, c1, c2] = NATIONS[country].clubs[index];
   const div = index < DIV_SIZE ? 1 : 2;

@@ -72,7 +72,7 @@ function vRules() {
   <h3>Gemning og sikkerhedskopier</h3><ul class="rules">
     <li>Din karriere gemmes automatisk i denne browser efter alt, hvad du gør. Der er ${SLOTS} karrierepladser; titelskærmen viser dem, og “Kopiér til plads” på Kontor laver en ekstra kopi at eksperimentere med.</li>
     <li>Sletter du browserens data, slettes de gemte karrierer. “Sikkerhedskopiér karrieren” (Kontor) giver dig en fil eller en gemmekode, du kan indsætte i en note. “Importér en karriere” på titelskærmen henter den tilbage, på denne enhed eller en anden.</li>
-    <li>Ved fyring fortsætter du med et nyt job. I opstarten kan du også selv skifte klub via Manager.</li></ul>
+    <li>Tryk på dit portræt i opstarten for at se jobtilbud. Fra sæson 2 kan du få job i udlandet. Dit omdømme og dine titler følger med. Bliver du fyret, kan du fortsætte her i landet med det samme eller starte i udlandet næste sæson.</li></ul>
   <h3>Anfører og dødbolde</h3><ul class="rules">
     <li>Vælg en anfører og dine skytter til straffespark, frispark og hjørnespark under Taktik (“Auto” bruger den bedste mand på banen). Anføreren bærer anførerbindet på holdkortet. Han løfter holdet en smule, mens han spiller, mere hvis han er Leder, og får dine peptalks i pausen til at virke bedre.</li>
     <li>Din straffesparksskytte tager det første spark i en straffesparkskonkurrence. Er en valgt skytte ikke på banen, overtager den bedste mand, der er.</li></ul>

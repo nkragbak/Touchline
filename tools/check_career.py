@@ -343,6 +343,27 @@ def check(browser, url, width, height):
        if(n!==count||t.winners[k]!==id||t.winners[3]!==id||U().trophies.length!==2)throw Error('winners '+country+n);
       }
     """)
+    run("""
+      genWorld('dk'); startCareer(3,'Test'); closeIntake(); S.week=6;
+      U().sacked=true; manager().games=5; manager().titles=['Tidligere titel'];
+      window.prevClub=myClub().name;
+      window.jobTarget=foreignJobs()[0];
+      gameOver();
+    """)
+    page.locator('[data-act=job][data-id="%s"]' % run('return jobTarget.id')).click()
+    click("acceptJob")
+    run("""
+      S=loadSave();
+      if(S.nation!=='es'||S.week!==0||S.season!==2||U().sacked||myClub().name!==jobTarget.name||
+         manager().games!==5||manager().titles.length!==1||foreignJobs().length||
+         !clubById(manager().clubs[0]).name.includes(prevClub))throw Error('foreign job');
+      if(S.clubs.length!==24||S.europe.league.length!==10||S.cup.s!==2||U().xi.filter(Boolean).length!==11)
+        throw Error('new league');
+      const imported=parseImport(exportText());
+      if(imported.err||imported.s.manager.clubs.length!==2)throw Error('job import');
+      closeIntake(); S.week=1; renderHub(); startMatch(nextFix());clearTimeout(MT);
+      if(M.on.o.length!==11)throw Error('new opponent');
+    """)
     page.close()
     assert not errors, errors
     print(width, height, "quickMatch goals per game", results)

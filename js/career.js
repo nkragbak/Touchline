@@ -6,7 +6,7 @@ function trackGame() {
   m.games++; m.styles[f]=(m.styles[f]||0)+1;
   const won=M.pens?M.pens.u>M.pens.o:M.g.u>M.g.o;
   if(won)m.wins++;
-  if(M.fix.intl==null&&M.fix.cup&&won&&M.fix.rd===S.cup.names.length-1)m.titles.push(S.season+' · '+cupName());
+  if(M.fix.intl==null&&M.fix.cup&&won&&M.fix.rd===S.cup.names.length-1)m.titles.push(S.season+' · '+cupName()+' · '+myClub().name);
 }
 function appearance(p,g,a) {
   const rows=p.history||=[];
@@ -101,13 +101,13 @@ function careerSeason(s) {
   if(s.promoted.includes(c.id))m.up++;
   if(s.relegated.includes(c.id))m.down++;
   m.rep=clamp(m.rep+(s.met?5:-4)+(s.pos===1?6:0),1,99);
-  if(s.pos===1)m.titles.push(s.season+' · '+s.div+'. division');
+  if(s.pos===1)m.titles.push(s.season+' · '+s.div+'. division · '+c.name);
   for(const p of Object.values(S.players)){
     const row=p.history?.at(-1);
     if(row?.s!==s.season)continue;
     row.title=[s.champs.includes(row.c)?'Divisionsmester':'',S.cup?.winner===row.c?cupName():''].filter(Boolean).join(' ');
   }
-  if(!U().sacked)mail('Jobtilbud','Se de interesserede klubber under Manager på forsiden. Du kan vælge et nyt job indtil sæsonstart.','staff');
+  if(!U().sacked)mail('Jobtilbud','Tryk på dit portræt for at se jobtilbud i ind- og udland. Du kan vælge et nyt job indtil sæsonstart.','staff');
 }
 function offers() {
   const m=manager(), clubs=S.clubs.filter(c=>c.id!==U().club).sort((a,b)=>a.rep-b.rep);
@@ -115,27 +115,134 @@ function offers() {
   const list=eligible.length>=3?eligible:clubs.slice(0,3);
   return [...new Set([list.at(-1),list[Math.floor(list.length/2)],list[(S.season+U().club)%list.length]])];
 }
+function jobClub(country,index) {
+  const name=NATIONS[country].clubs[index][0];
+  const id=foreignId(country,index), known=S.abroad?.[id];
+  const div=known?.div ?? (index<DIV_SIZE?1:2);
+  const rep=known?.rep ?? Math.round((div===1?84:60)-(index%DIV_SIZE)*2);
+  const balance=known?.balance ?? Math.round((div===1?2200000+rep*30000:500000+rep*12000)/10000)*10000;
+  return {country,id,index,name,rep,div,balance};
+}
+// Three stable destinations per job window. Viewing a job never generates a squad.
+function foreignJobs() {
+  const m=manager(), season=S.season+(S.week?1:0);
+  if((S.week&&!U().sacked)||season===1||(!U().sacked&&m.moved===season))return [];
+  const countries=Object.keys(NATIONS).filter(k=>k!==S.nation);
+  return [0,1,2].map(i=>{
+    const country=countries[((season-2)*3+U().club+i)%countries.length];
+    const limit=Math.max(38,m.rep+(U().sacked?0:17)-i*8);
+    const clubs=NATIONS[country].clubs.map((_,index)=>jobClub(country,index));
+    clubs.sort((a,b)=>b.rep-a.rep);
+    return clubs.find(c=>c.rep<=limit)||clubs.at(-1);
+  });
+}
+function jobList() {
+  const jobs=foreignJobs();
+  if(S.week&&!U().sacked)return '<p>Nye tilbud ved sæsonafslutningen.</p>';
+  const buttons=list=>list.map(c=>`<button class="btn" data-act="job" data-id="${c.id}">${c.country?originLabel(c.country)+' · ':''}${esc(c.name)} · ${c.div}. division</button>`).join('');
+  return `<div class="row">${buttons(offers())}</div>${jobs.length?`<h3>Udlandet · sæson ${S.season+(S.week?1:0)}</h3><div class="row">${buttons(jobs)}</div>`:''}`;
+}
+function jobDialog(d) {
+  const c=[...offers(),...foreignJobs()].find(x=>x.id===+d.id);
+  if(!c)return;
+  const country=c.country||S.nation;
+  const goal=c.country?objectiveByRank(c.div, NATIONS[country].clubs.filter((_,i)=>{
+    const other=jobClub(country,i);
+    return other.div===c.div && other.rep>c.rep;
+  }).length+1,DIV_SIZE,NATIONS[country].split):objectiveFor(c);
+  modal(`<h2>Tag jobbet i ${esc(c.name)}?</h2>
+    <p>${originLabel(country)} · ${c.div}. division · Saldo ${money(c.balance,NATIONS[country])}</p>
+    <p>Bestyrelsens mål er at <b>${objectiveText(goal)}</b>.</p>
+    ${c.country&&S.week?'<p>Resten af sæsonen simuleres. Du starter i den nye klub ved næste sæsonstart.</p>':''}
+    <p>Du beholder dit omdømme, dine titler og din managerhistorik. Du får ny stab, indbakke og kort.</p>
+    <div class="row"><button class="btn go" data-act="acceptJob" data-id="${c.id}">Tag jobbet</button><button class="btn" data-act="manager">Tilbage</button></div>`,true);
+}
+// Finish an interrupted season without awarding the dismissed manager any more titles.
+function finishVacancy() {
+  const record=JSON.parse(JSON.stringify(manager()));
+  for(;S.week<=seasonWeeks();S.week++){
+    playRound(false);
+    if(isSplit()&&!S.split&&S.week===firstPhase())splitLeague();
+  }
+  endSeason();
+  S.manager=record;
+}
+function moveLeague(job) {
+  if(S.week)finishVacancy();
+  const old=S, country=job.country, m=manager();
+  const ids=new Map();
+  // Local slot numbers are reusable. Translate every retained reference at the boundary.
+  for(const c of old.clubs){
+    const index=NAT().clubs.findIndex(x=>x[0]===c.name);
+    const foreign=foreignClub(old.nation,index<0?c.id:index);
+    ids.set(c.id,foreign.id);
+    const {rep,div,balance,records,academy,cap,kit}=c;
+    Object.assign(foreign,{rep,div,balance,records,academy,cap,kit});
+  }
+  NATIONS[country].clubs.forEach((_,i)=>ids.set(foreignId(country,i),i));
+  const map=id=>ids.get(id)??id;
+  const history=old.leagueHistory||{};
+  history[old.nation]=old.history;
+  const kept=Object.values(old.players).filter(p=>p.club!=null &&
+    (p.club===old.u.club || old.abroad[p.club] || p.sellTo!=null || p.transferred));
+  genWorld(country,old.uid);
+  Object.assign(S,{season:old.season,manager:m,abroad:old.abroad,leagueHistory:history,history:history[country]||[]});
+  delete history[country];
+  m.clubs=m.clubs.map(map);
+  S.bonuses=(old.bonuses||[]).map(b=>({...b,buyer:map(b.buyer),seller:map(b.seller)}));
+  for(const c of S.clubs){
+    const ext=foreignId(country,c.id), saved=S.abroad[ext];
+    c.rep=jobClub(country,c.id).rep;
+    if(saved){
+      for(const key of ['div','rep','balance','records','academy','cap','kit'])if(saved[key]!=null)c[key]=saved[key];
+      delete S.abroad[ext];
+    }
+  }
+  Object.assign(S.clubs[job.index],{balance:job.balance,rep:job.rep});
+  for(const p of kept){
+    p.club=map(p.club);
+    if(p.sellTo!=null)p.sellTo=map(p.sellTo);
+    if(p.academyClub!=null)p.academyClub=map(p.academyClub);
+    for(const row of p.history||[])row.c=map(row.c);
+    if(S.clubs[p.club]){
+      const replace=clubPlayers(p.club).find(x=>x.pos===p.pos&&x.id>=old.uid);
+      if(replace)delete S.players[replace.id];
+    }
+    S.players[p.id]=p;
+  }
+  const e=old.europe;
+  if(e){
+    const domestic=e.league.find(l=>l.code===country)?.rows.map(r=>S.clubs.find(c=>c.name===r.name)?.id).filter(id=>id!=null);
+    const rows=(e.domestic||[]).map(id=>({name:old.clubs[id].name,pts:e.points?.[id]??'–'}));
+    S.europe={season:e.season,domestic:domestic?.length>=4?domestic:undefined,winners:e.winners?.map(map),
+      league:[...e.league.filter(l=>l.code!==country),{code:old.nation,rows}]};
+  }
+  makeFixtures();makeCup();
+}
 function managerPanel() {
   const m=manager(),u=U(),r=myClub().records||{},f=Object.keys(m.styles).sort((a,b)=>m.styles[b]-m.styles[a])[0];
   modal(`<div class="mgrhead"><button class="mgrav big" data-act="lookEdit" title="Ret udseende">${mgrFace(96)}</button><div><h2>${u.sacked?'Du er blevet fyret':esc(u.name)}</h2><button class="btn sm" data-act="lookEdit">Ret udseende</button></div></div>
-  <p>${m.clubs.map(id=>esc(clubById(id).name)).join(' → ')}</p>
+  <p>${m.clubs.map(id=>esc(clubById(id).name)+(S.clubs[id]?' ('+NAT().name+')':'')).join(' → ')}</p>
   <p>Omdømme ${m.rep}/99 · ${m.games} kampe · ${Math.round(100*m.wins/(m.games||1))} % sejre · ${f||u.tac.formation}</p>
   <p>${m.up} oprykninger · ${m.down} nedrykninger · ${m.kids} talenter · største handel ${money(m.fees)}</p>
+  <h3>Jobtilbud</h3>${jobList()}
   <h3>Titler</h3><p>${m.titles.map(esc).join('<br>')||'Ingen endnu'}</p>
-  <h3>Klubrekorder</h3><p>${esc(r.name||'—')} · ${r.goals||0} mål i én kamp<br>${esc(r.regular||'—')} · ${r.games||0} kampe i én sæson</p>
-  <h3>Jobtilbud</h3>${!S.week||u.sacked?offers().map(c=>`<p><button class="btn" data-act="job" data-id="${c.id}">${esc(c.name)} · ${c.div}. division · ${money(c.balance)}</button></p>`).join(''):'Nye tilbud ved sæsonafslutningen.'}`,u.sacked);
+  <h3>Klubrekorder</h3><p>${esc(r.name||'—')} · ${r.goals||0} mål i én kamp<br>${esc(r.regular||'—')} · ${r.games||0} kampe i én sæson</p>`,u.sacked);
 }
 function changeClub(id) {
-  if((S.week&&!U().sacked)||!offers().some(c=>c.id===id))return;
-  const old=U(), m=manager();
+  const old=U(), job=[...offers(),...foreignJobs()].find(c=>c.id===id);
+  if((S.week&&!old.sacked)||!job)return;
   if(old.intake)closeIntake();
   myClub().academy=old.academy;
-  m.clubs.push(id);
+  if(job.country)moveLeague(job);
+  const local=job.index??id, m=manager();
+  m.clubs.push(local);
+  m.moved=S.season;
   S.inbox=[]; LOANC.clear();
   for(const k in talks)delete talks[k];
-  startCareer(id,old.name,true);
+  startCareer(local,old.name,true);
   Object.assign(U(),{diff:old.diff,duties:old.duties,auto:old.auto,look:old.look});
-  HSEL=null; PICK=null; VIEW='home';closeModal();save();renderHub();
+  HSEL=null; PICK=null; LDIV=null; SEL=null; CSEL=null; CK=null; VIEW='home';closeModal();save();renderHub();
 }
 /* the look editor: on the start screen and from the manager card. Every change shows at once. */
 function lookEditor() {
@@ -164,6 +271,6 @@ Object.assign(ACT,{
   lookRandom:()=>{ const kit=myLook().kit, L=lookFor(String(Math.random())); L.kit=kit; if (S && S.u) S.u.look=L; else START_LOOK=L; lookChanged(); },
   lookDone:()=>{ if (S && S.u) managerPanel(); else closeModal(); },
   manager:managerPanel,
-  job:d=>modal(`<h2>Tag jobbet i ${esc(clubById(+d.id).name)}?</h2><p>Du forlader din klub med det samme. Du beholder managerhistorikken. Stab, indbakke, kort og opgaver hører til klubben og nulstilles ved skift.</p><div class="row"><button class="btn go" data-act="acceptJob" data-id="${+d.id}">Tag jobbet</button><button class="btn" data-act="manager">Tilbage</button></div>`,true),
+  job:jobDialog,
   acceptJob:d=>changeClub(+d.id)
 });

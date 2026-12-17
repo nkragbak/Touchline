@@ -16,8 +16,8 @@ const U = () => S.u;
 const myClub = () => S.clubs[S.u.club];
 const isMine = p => p && p.club === S.u.club;
 
-function genWorld(nation = 'dk') {
-  S = { nation, uid: 1, season: 1, week: 0, clubs: [], players: {}, staffMarket: [], fixtures: {}, inbox: [], history: [], news: [] };
+function genWorld(nation = 'dk', uid = 1) {
+  S = { nation, uid, season: 1, week: 0, clubs: [], players: {}, staffMarket: [], fixtures: {}, inbox: [], history: [], news: [] };
   NAT().clubs.forEach((c, i) => {
     const div = i < DIV_SIZE ? 1 : 2;
     const rank = i % DIV_SIZE;
@@ -467,10 +467,12 @@ function closeIntake() {
 /* ---------- board ---------- */
 function repRank(c) { return S.clubs.filter(x => x.div === c.div && x.rep > c.rep).length + 1; }
 function objectiveFor(c) {
-  const r = repRank(c);
-  const n = divSize(), half = isSplit() ? n / 2 : 5;
-  if (c.div === 2) return r <= 2 ? { kind: 'promo', pos: 2 } : r <= 6 ? { kind: 'top', pos: half } : { kind: 'mid', pos: n - 3 };
-  return r <= 2 ? { kind: 'title', pos: 1 } : r <= 5 ? { kind: 'top', pos: 4 } : r <= 8 && isSplit() ? { kind: 'top', pos: half } : { kind: 'survive', pos: n - 2 };
+  return objectiveByRank(c.div,repRank(c),divSize(),isSplit());
+}
+function objectiveByRank(div,r,n,split) {
+  const half = split ? n / 2 : 5;
+  if (div === 2) return r <= 2 ? { kind: 'promo', pos: 2 } : r <= 6 ? { kind: 'top', pos: half } : { kind: 'mid', pos: n - 3 };
+  return r <= 2 ? { kind: 'title', pos: 1 } : r <= 5 ? { kind: 'top', pos: 4 } : r <= 8 && split ? { kind: 'top', pos: half } : { kind: 'survive', pos: n - 2 };
 }
 function objectiveText(o) {
   return { promo: 'rykke op (top 2)', top: `slutte i top ${o.pos}`, mid: `slutte sikkert midt i tabellen (nr. ${o.pos} eller bedre)`, title: 'vinde ligaen', survive: `undgå nedrykning (nr. ${o.pos} eller bedre)` }[o.kind];
@@ -543,6 +545,7 @@ function transfer(p, toClub, fee) {
   settleSale(p,from,toClub,fee);
   if (from != null && from !== S.u.club) clubById(from).balance += fee;
   if (toClub != null && toClub !== S.u.club) clubById(toClub).balance -= fee;
+  if (from===U().club || toClub===U().club) p.transferred=true;
   p.club = toClub; p.listed = false; p.morale = clamp(p.morale + 8, 0, 100); p.form = [];
   if (from === S.u.club) { const u = U(); u.xi = u.xi.map(id => (id === p.id ? null : id)); u.bench = u.bench.filter(id => id !== p.id); u.scoutQ = u.scoutQ.filter(id => id !== p.id); }
   if (toClub === S.u.club) S.u.known[p.id] = 100;
@@ -1038,7 +1041,7 @@ function useSlot(n) { SLOT = n; Store.set('tl.slot', String(n)); }
 function metaOf(s) {
   const c = s.clubs[s.u.club]; let pos = null;
   try { if (s === S && S.week > 1) pos = posOf(c.id); } catch (e) { /* table not ready */ }
-  return { club: c.name, short: c.short, c1: c.c1, c2: c.c2, mgr: s.u.name, season: s.season, week: s.week, div: c.div, pos, at: Date.now(), nation: s.nation, trophies: (s.u.trophies || []).length };
+  return { club: c.name, short: c.short, c1: c.c1, c2: c.c2, mgr: s.u.name, season: s.season, week: s.week, div: c.div, pos, at: Date.now(), nation: s.nation, trophies: s.manager?.titles?.length ?? (s.u.trophies || []).length };
 }
 function save() {
   if (!S || !S.u) return true;

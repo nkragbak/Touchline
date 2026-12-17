@@ -200,7 +200,7 @@ function finishInternational(f) {
   if(f.neutral && win){
     const prize=INT_PRIZES[f.intl];
     book('inc',INT_NAMES[f.intl],prize);
-    manager().titles.push(S.season+' · '+INT_NAMES[f.intl]);
+    manager().titles.push(S.season+' · '+INT_NAMES[f.intl]+' · '+myClub().name);
     (U().trophies ||= []).push({s:S.season,t:INT_NAMES[f.intl]});
     note='Vi har vundet '+INT_NAMES[f.intl]+' og '+money(prize)+'!';
   } else if(f.group==null)note=win?'Vi er videre!':'Vi er ude af turneringen.';
@@ -218,7 +218,7 @@ function internationalSeason(top) {
   const league=[];
   for(const [code,n] of Object.entries(NATIONS)){
     if(code===S.nation)continue;
-    const rows=n.clubs.slice(0,12).map(([name],i)=>({name,power:69-i*1.6,pts:0,gd:0}));
+    const rows=n.clubs.filter((_,i)=>(S.abroad?.[foreignId(code,i)]?.div ?? (i<DIV_SIZE?1:2))===1).map(([name],i)=>({name,power:69-i*1.6,pts:0,gd:0}));
     for(const a of rows)for(const b of rows)if(a!==b){
       const diff=poisson(1.35*a.power/b.power)-poisson(1.1*b.power/a.power);
       a.gd+=diff;b.gd-=diff;a.pts+=diff>0?3:diff?0:1;b.pts+=diff<0?3:diff?0:1;
@@ -226,7 +226,7 @@ function internationalSeason(top) {
     rows.sort((a,b)=>b.pts-a.pts||b.gd-a.gd);
     league.push({code,rows});
   }
-  S.europe={season:S.season,league,domestic:top.map(r=>r.id),winners:S.intl.winners};
+  S.europe={season:S.season,league,domestic:top.map(r=>r.id),points:Object.fromEntries(top.map(r=>[r.id,r.pts])),winners:S.intl.winners};
   delete S.visitor;
 }
 function internationalPanel() {

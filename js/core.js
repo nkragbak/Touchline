@@ -28,17 +28,17 @@ function wpick(items, wf) {
 }
 function poisson(l) { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= rnd(); } while (p > L); return k - 1; }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const currencyLabel = () => ({gbp:'£',usd:'$',eur:'€'}[NAT().cur] || 'kr.');
-function money(v) {
-  const n = NAT(), a = Math.abs(v) * n.rate, s = v < 0 ? '−' : '';
-  if (currencyLabel() === 'kr.') {
+const currencyLabel = (n=NAT()) => ({gbp:'£',usd:'$',eur:'€'}[n.cur] || 'kr.');
+function money(v, n=NAT()) {
+  const a = Math.abs(v) * n.rate, s = v < 0 ? '−' : '';
+  if (currencyLabel(n) === 'kr.') {
     if (a >= 1e6) return s + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace('.', ',') + ' mio. kr.';
     if (a >= 1e3) return s + (Math.round(a / (a >= 1e5 ? 1000 : 50)) * (a >= 1e5 ? 1000 : 50)).toLocaleString('da-DK') + ' kr.';
     return s + Math.round(a) + ' kr.';
   }
-  if (a >= 1e6) return s + currencyLabel() + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace('.', ',') + ' mio.';
-  if (a >= 1e3) return s + currencyLabel() + (Math.round(a / 1e3) * 1e3).toLocaleString('da-DK');
-  return s + currencyLabel() + Math.round(a);
+  if (a >= 1e6) return s + currencyLabel(n) + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace('.', ',') + ' mio.';
+  if (a >= 1e3) return s + currencyLabel(n) + (Math.round(a / 1e3) * 1e3).toLocaleString('da-DK');
+  return s + currencyLabel(n) + Math.round(a);
 }
 /* convert between internal units and the displayed currency (for inputs) */
 const toCur = v => Math.round(v * NAT().rate);
