@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · Testversion 0.2.4
+- `native/android/AndroidManifest.xml` hævet til versionCode 7, signeret med samme nøgle som 0.2.3. Til /Touchline/ bruges Windows-filen fra build-20261217-7 og APK bygget fra 745f617 med denne versionsændring. Identisk indlejret spil i begge filer.
+
 ### 2026-12-17 · Codex · Afslut fra karrieren
 - `js/ui.js` og `index.html` viser X i klubmenuer og før kamp. Esc åbner samme dialog. Gem og luk samt retur til titlen stopper ved gemmefejl. Ingen afslutning midt i en kamp eller øvelse. `native/android/Game.java` tilføjer TouchlineFiles.quit til næste APK.
 - Testet i Chromium ved 1400×900, 844×390 og 390×844 inkl. simuleret gemmefejl og Windows-lukkekald. Karrieretest bestået, Android-kilde kompileret. Ingen nye installationsfiler.
