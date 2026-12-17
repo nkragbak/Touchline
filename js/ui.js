@@ -181,11 +181,15 @@ function vSquad() {
 function showPlayer(id, card) {
   const p = P(id); if (!p) return;
   const mine = isMine(p), f = fuzz(p), c = p.club != null ? clubById(p.club) : null, ours = mine || (p.loan && p.loan.from === S.u.club);
+  const skills = specialties(p).map(k => {
+    if (k !== 'wall') return SIGNATURES[k];
+    const bonus = tackleBonus(p);
+    const total = mine || f.err === 0 ? `${p.a.tac} + ${bonus} = <b>${p.a.tac + bonus}</b>` : `+${bonus}`;
+    return `<b>${SIGNATURES.wall}</b> · ${total} i tacklingsdueller<br>Grundtal op til 20 · Med bonus op til ${20 + bonus}`;
+  });
   const attr = ATTR.filter(k => k !== 'gk' || p.pos === 'GK' || mine).map(k => {
     const v = p.a[k], lo = clamp(v - f.err, 1, 20), hi = clamp(v + f.err, 1, 20);
-    const bonus = k === 'tac' ? tackleBonus(p) : 0;
-    const duel = bonus ? `<div class="small"><b>${SIGNATURES.wall}</b> · ${mine || f.err === 0 ? `${v} + ${bonus} = <b>${v + bonus}</b>` : `+${bonus}`} i tacklingsdueller<br>Grundtal op til 20 · Med bonus op til ${20 + bonus}</div>` : '';
-    return `<div class="attr"><span>${ATTR_N[k]}</span>${bar(mine || f.err === 0 ? v : (lo + hi) / 2, 20, attrCls(v))}<b>${mine || f.err === 0 ? v : lo + '–' + hi}</b></div>${duel}`;
+    return `<div class="attr"><span>${ATTR_N[k]}</span>${bar(mine || f.err === 0 ? v : (lo + hi) / 2, 20, attrCls(v))}<b>${mine || f.err === 0 ? v : lo + '–' + hi}</b></div>`;
   }).join('');
   const rating = mine || f.err === 0 ? ovr(p) : `${f.lo}–${f.hi}`;
   let acts = '';
@@ -222,7 +226,7 @@ function showPlayer(id, card) {
       <dt>Sæson</dt><dd>${p.apps} ${p.apps === 1 ? 'kamp' : 'kampe'}, ${p.gls} mål, ${p.ast} oplæg</dd><dt>Snitkarakter</dt><dd>${p.apps ? dec(p.rsum / p.apps, 2) : '–'}</dd>
       ${ours ? '' : `<dt>Spejdet</dt><dd>${bar(f.k, 100)} ${Math.round(f.k)} %</dd>`}
     </dl></div>
-    ${historyPanel(p)}<p class="muted">${specialties(p).filter(k=>k !== 'wall').map(k=>SIGNATURES[k]).join('<br>')}</p><div class="row acts">${acts}</div></div>`);
+    ${historyPanel(p)}<p class="muted">${skills.join('<br>')}</p><div class="row acts">${acts}</div></div>`);
   if (!card) document.getElementById('modal').dataset.re = 'p:' + id;
 }
 

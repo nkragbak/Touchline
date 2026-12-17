@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · Hjælpetekst nederst på spillerprofilen
+- js/ui.js viser nu Forsvarsklippes regnestykke og loft sammen med de øvrige specialegenskaber efter historikken. Ingen ændring i duelberegningen. Claude kan opdatere js/ui.js.
+
 ### 2026-12-17 · Codex · Forsvarsklippe i spillerprofilen
 - js/ui.js viser grundtal, bonus og resultat ved Tackling. Ved usikre scoutingtal vises kun bonussen ved siden af intervallet. js/hl.js og js/situations.js deler samme bonus med profilen. Uændret kampbalance. Claude kan opdatere disse tre filer.
 
