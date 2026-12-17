@@ -61,6 +61,9 @@ def check(browser, url, width, height):
     assert page.locator(".hmapbox").is_visible()
     nav("home")
     page.locator(".hneeds [data-act=intake]").click()
+    assert page.locator(".yReveal .yBanner").is_visible()
+    run("intakeModal()")
+    assert not page.locator(".yReveal").count()
     assert page.locator(".ycard").evaluate_all("""cards=>cards.length>0 && cards.every(card=>{
       const info=card.querySelector("div"), buttons=card.querySelector(".yactions");
       return info.clientWidth>140 && info.getBoundingClientRect().bottom<=buttons.getBoundingClientRect().top
@@ -265,6 +268,9 @@ def check(browser, url, width, height):
     page.locator("#wage").fill(str(run("return toCur(wageDemand(P(testPid)))")))
     page.select_option("#terms", "starts")
     click("submitwage")
+    assert page.locator(".welcomeStats").is_visible()
+    assert page.locator(".reward strong").text_content() == run("return fullname(P(testPid))")
+    page.locator(".reward").click()
     run("""
       const p=P(window.testPid);
       if(p.nation!==window.oldNation)throw Error("nationality");
@@ -309,6 +315,9 @@ def check(browser, url, width, height):
     click("submitbid")
     page.fill("#wage",str(run("return toCur(wageDemand(P(testPid)))")))
     click("submitwage")
+    assert page.locator(".welcomeStats").is_visible()
+    assert page.locator(".reward strong").text_content() == run("return fullname(P(testPid))")
+    page.locator(".reward").click()
     run("""
       const p=P(testPid), b=foreignClub('it',0), cash=myClub().balance;
       if(!isMine(p)||p.nation!=='es')throw Error('foreign purchase');

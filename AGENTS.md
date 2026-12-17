@@ -109,6 +109,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · 0.4.2 · Nye spillere og talenter
+- Claude kan opdatere index.html og js/ui.js. welcomePlayer bruger reward efter køb, fri transfer og indgående leje. Kortet kan springes over og lukker efter 2,4 sekunder.
+- Ungdomsoptag og talentbesøg viser klubfarver og afslører portrætter og stjerner i rækkefølge. seenIntakes er et WeakSet pr. session, så valg ikke gentager animationen. Ingen nye gemte felter.
+- tools/check_career.py bestod ved 1400×900 og 844×390 inklusive to køb og genåbning af optaget. HTML bygget, ingen native builds. Næste batch er 0.4.3 med milepæle og trofæskab.
+
 ### 2026-12-17 · Codex · 0.4.1 · Klubanlægget vokser
 - Claude kan opdatere index.html, js/home.js, js/home3d.js og js/ui.js. Akademi og træningsområde følger academyLv() på alle fem niveauer i 3D og på kortet. Ingen ekstra køb eller ændringer i gemte karrierer. Kontor → Ungdomsakademi → Se klubanlæg åbner akademiet direkte.
 - hmFacilities samler bygningsdele i ét InstancedMesh og genbruger dem, indtil niveau eller klubfarver ændres. Akademiets illustration vises også ved udbygning.
