@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+ 
+### 2026-12-17 · Codex · Selvstændig downloadside
+
+- Udgiv fremover fra site/ i Touchline via GitHub Pages. Opdatér site/index.html, begge installationsfiler og site/SHA256.txt sammen. Ingen ændring i spillet.
 ### 2026-12-17 · Codex · Release 0.4.5 · Build 9
 - native/android/AndroidManifest.xml hævet til versionCode 9. Native filer fra 46ade99 med denne versionsændring. APK har samme signatur som 0.4.4. Begge filer indeholder samme HTML med versionsfingeraftryk til automatiske kopier.
 - Downloads på nkragbak.github.io/Touchline/ med SHA256.txt. Eksportér gerne karrieren manuelt før opdatering. Windows-filen er usigneret.
