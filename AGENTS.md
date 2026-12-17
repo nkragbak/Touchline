@@ -110,6 +110,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
  
+### 2026-12-17 · Codex · Installationsfiler
+
+- .gitignore tillader de to verificerede udgivelser i site/. Andre builds ignoreres fortsat.
+ 
 ### 2026-12-17 · Codex · Selvstændig downloadside
 
 - Udgiv fremover fra site/ i Touchline via GitHub Pages. Opdatér site/index.html, begge installationsfiler og site/SHA256.txt sammen. Ingen ændring i spillet.

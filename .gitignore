@@ -5,3 +5,6 @@ node_modules/
 builds/
 *.exe
 *.apk
+
+!site/Touchline.exe
+!site/Touchline.apk
