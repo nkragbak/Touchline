@@ -7,6 +7,7 @@ const TF = { pos: '', max: 0, age: 0, q: '', free: false, loan: false, n: 20 }; 
 // A device preference shared by all careers, including the start screen.
 const themeRoot = document.documentElement;
 try { if (localStorage.getItem('touchline.theme') === 'light') themeRoot.dataset.theme = 'light'; } catch {}
+const exitButton = `<button class="quitx" data-act="quitgame" title="Luk spillet (Esc)" aria-label="Luk spillet">✕</button>`;
 function themeSwitch() {
   return `<button class="themeSwitch" data-act="theme" aria-label="Lyst tema" aria-pressed="${themeRoot.dataset.theme === 'light'}" title="Skift mellem lyst og mørkt tema">
     <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -67,7 +68,7 @@ function renderStart() {
     const o = objectiveFor(c), st = Math.round(teamStrength(c.id));
     return `<button class="ccard ${c.id === pickClub ? 'on' : ''}" data-act="pickclub" data-id="${c.id}">${crest(c, 30)}<span><b>${esc(c.name)}</b><small>Trup ${st} · ${money(c.balance)} · mål: ${esc(objectiveText(o))}</small></span></button>`;
   };
-  app().innerHTML = `<div class="start">${themeSwitch()}<button class="quitx" data-act="quitgame" title="Luk spillet (Esc)" aria-label="Luk spillet">✕</button><div class="startbody">
+  app().innerHTML = `<div class="start">${themeSwitch()}${exitButton}<div class="startbody">
     <div class="hero">
       <div class="kicker">Fodboldmanager</div><h1>Touchline</h1>
       ${slotsPanel()}
@@ -96,7 +97,7 @@ function renderHub() {
   const fx = S.week > 0 ? nextFix() : null;
   const opp = fx ? clubById(fx.h === c.id ? fx.a : fx.h) : null;
   if (VIEW === 'prematch' && fx) {
-    app().innerHTML = '<main id="view" class="dayView"></main>';
+    app().innerHTML = `<main id="view" class="dayView"></main>${exitButton}`;
     return renderView();
   }
   const unread = S.inbox.filter(m => !m.read).length;
@@ -106,6 +107,7 @@ function renderHub() {
       <div class="when"><b>Sæson ${S.season} · ${S.week === 0 ? 'Opstart' : 'Uge ' + S.week + ' af ' + seasonWeeks()}</b><small>${opp ? 'Næste: ' + esc(opp.name) + (fx.cup ? ` (${esc(cupName())}, ${fx.neutral ? 'neutral bane' : fx.h === c.id ? 'hjemme' : 'ude'})` : fx.h === c.id ? ' (hjemme)' : ' (ude)') : 'Ingen kamp i denne uge'}</small></div>
       <div class="bal"><small>Saldo</small><b class="${c.balance < 0 ? 'neg' : ''}">${money(c.balance)}</b></div>
       ${themeSwitch()}<button class="btn go big" data-act="continue">${opp ? 'Kampdag' : 'Fortsæt'}</button>
+      ${exitButton}
     </header>
     <nav class="nav">${VIEWS.map(([k, l]) => `<button class="${(VIEW === 'grounds' ? 'home' : VIEW) === k ? 'on' : ''}" data-act="nav" data-v="${k}">${l}${k === 'inbox' && unread ? `<em>${unread}</em>` : ''}${k === 'training' && (S.u.cards || []).length ? `<em class="cd">${S.u.cards.length}</em>` : ''}</button>`).join('')}</nav>
     <main id="view" class="view"></main></div>`;
@@ -1170,6 +1172,13 @@ function fsExit() {
 }
 
 /* ---------- modal / toast ---------- */
+function saveBeforeExit() {
+  if (save()) return true;
+  modal(`<h2>Karrieren kunne ikke gemmes</h2>
+    <p>Spillet er stadig åbent. Gå til Kontor og tag en sikkerhedskopi, før du prøver igen.</p>
+    <button class="btn go" data-act="close">Tilbage til spillet</button>`);
+  return false;
+}
 function modal(html, locked, cls = '') {
   const m = document.getElementById('modal');
   m.innerHTML = `<div class="mbox ${cls}" role="dialog" aria-modal="true">${locked ? '' : '<button class="x" data-act="close" aria-label="Luk">×</button>'}${html}</div>`;
@@ -1214,13 +1223,23 @@ const ACT = {
   newslot: d => { NEWSLOT = +d.v; renderStart(); document.querySelector('.setup')?.scrollIntoView({ behavior: 'smooth' }); },
   /* the X on the start screen (or Escape): a reminder about saving, then the game closes. The Windows app closes its
      window; a browser tab usually cannot be closed by the page, so it says so instead. */
-  quitgame: () => modal(`<h2>Luk Touchline?</h2>
+  quitgame: () => {
+    if (M) return;
+    if (S?.u) return modal(`<h2>Afslut Touchline?</h2>
+      <p>Vi gemmer din karriere, før du lukker spillet eller går til titelskærmen.</p>
+      <div class="row"><button class="btn go" data-act="quitnow">Gem og luk spillet</button>
+      <button class="btn" data-act="quit">Tilbage til titelskærmen</button>
+      <button class="btn ghost" data-act="close">Annuller</button></div>`);
+    modal(`<h2>Luk Touchline?</h2>
     <p>Husk at gemme. Dine karrierer gemmes automatisk på denne enhed${typeof Cloud !== 'undefined' && Cloud.ok ? ' og på din Claude-konto' : ''}, så du kan fortsætte, hvor du slap.</p>
     <p class="muted small">${storageOK() ? 'Har du en lang karriere, så tag en sikkerhedskopi en gang imellem: tryk ••• ved karrieren og vælg Sikkerhedskopi.' : '<b>Spillet kan ikke gemme på denne enhed.</b> Tag en sikkerhedskopi (•••) før du lukker, ellers går karrieren tabt.'}</p>
-    <div class="row"><button class="btn danger" data-act="quitnow">Luk spillet</button><button class="btn go" data-act="close">Bliv</button></div>`),
+    <div class="row"><button class="btn danger" data-act="quitnow">Luk spillet</button><button class="btn go" data-act="close">Annuller</button></div>`);
+  },
   quitnow: async () => {
+    if (M || (S?.u && !saveBeforeExit())) return;
     if (typeof Cloud !== 'undefined' && Cloud.ok) { Cloud.flush(); await Promise.race([Cloud.chain, new Promise(r => setTimeout(r, 3000))]); }
     if (window.touchlineQuit) return window.touchlineQuit();
+    if (window.TouchlineFiles?.quit) return window.TouchlineFiles.quit();
     window.close();
     setTimeout(() => { if (!window.closed) modal(`<h2>Klar til at lukke</h2><p>Alt er gemt. Browseren lader ikke siden lukke sig selv, så luk fanen eller vinduet som normalt.</p><button class="btn" data-act="close">OK</button>`); }, 300);
   },
@@ -1244,7 +1263,7 @@ const ACT = {
     if (m && !d.sure) return modal(`<h2>Erstat plads ${n}?</h2><p>Kopierer du hertil, slettes <b>${esc(m.club)}</b> (sæson ${m.season}).</p><div class="row"><button class="btn danger" data-act="copyslot" data-v="${n}" data-sure="1">Erstat den</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
     save(); const ok = Store.setJSON(slotKey(n), S) && Store.setJSON(metaKey(n), metaOf(S)); closeModal(); toast(ok ? `En kopi af karrieren ligger på plads ${n}. Du spiller stadig plads ${SLOT}.` : 'Kopien kunne ikke gemmes: browserens lager er fuldt eller blokeret.'); renderView(); },
   newcareer: () => { closeModal(); S = null; pickClub = null; renderStart(); },
-  quit: () => { save(); S = null; pickClub = null; renderStart(); },
+  quit: () => { if (M || !saveBeforeExit()) return; closeModal(); guideStep = 0; S = null; pickClub = null; renderStart(); },
   rules: () => modal(`<h2>Styring i kampen</h2>${rulesControls()}<p class="muted small">Den fulde vejledning, også om hvordan hver egenskab bruges, finder du under Sådan spiller du i hovedmenuen.</p>`),
   nav: d => { VIEW = d.v; SEL = null; PICK = null; closeModal(); renderHub(); },
   skipKids:()=>{closeModal();continueWeek(true);},
@@ -1398,7 +1417,7 @@ document.addEventListener('change', e => {
   else if (t.dataset.act === 'tf' && t.tagName === 'SELECT') { TF[t.dataset.k] = t.dataset.k === 'pos' ? t.value : +t.value; TF.n = TF_STEP; renderView(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'tf-q') { TF.q = e.target.value; TF.n = TF_STEP; clearTimeout(ACT._q); ACT._q = setTimeout(() => { renderView(); const i = $('#tf-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!document.getElementById('modal').hidden) ACT.close(); else if (document.querySelector('.start .quitx')) { e.preventDefault(); ACT.quitgame(); } });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!document.getElementById('modal').hidden) ACT.close(); else if (!M && document.querySelector('.quitx')) { e.preventDefault(); ACT.quitgame(); } });
 
 function start(data) {
   if (data && data.clubs && data.u) S = data;

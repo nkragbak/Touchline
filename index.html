@@ -1207,6 +1207,20 @@ button,input,select,textarea{accent-color:var(--acc)}
 :root[data-theme=light] .match .feed li.goal-o{color:#982417}
 :root[data-theme=light] .match .feed li.yellow:after{background:#f9c514}
 :root[data-theme=light] .match .mctl :is(.btn:not(.go),.seg button:not(.on),.seg){color:#102e33;background:#edf3f3;border-color:#c8d8da}
+
+.top{position:relative;padding-right:calc(68px + env(safe-area-inset-right))}
+.top .quitx{position:absolute;top:50%;transform:translateY(-50%);right:calc(12px + env(safe-area-inset-right))}
+.day header,.prematch>.row:first-child{padding-right:52px}
+.quitx{display:grid;place-items:center;padding:0}
+@media(max-height:560px){
+ .top{padding-right:calc(54px + env(safe-area-inset-right))}
+ .top .quitx{width:36px;height:36px;right:calc(8px + env(safe-area-inset-right))}
+}
+@media(max-width:600px) and (orientation:portrait){
+ .top .themeSwitch{grid-column:2;grid-row:2;justify-self:end}
+ .top .bal{grid-column:1;grid-row:3;text-align:left}
+ .top .quitx{top:8px;transform:none;width:40px;height:40px}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

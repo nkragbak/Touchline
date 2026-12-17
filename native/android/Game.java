@@ -63,6 +63,9 @@ public final class Game extends Activity {
     }
 
     public final class Backup {
+        @JavascriptInterface public void quit() {
+            runOnUiThread(() -> Game.this.finish());
+        }
         @JavascriptInterface public void save(String name, String json) {
             runOnUiThread(() -> {
                 if (backup != null) return;
