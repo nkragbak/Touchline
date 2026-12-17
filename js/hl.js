@@ -927,7 +927,9 @@ function contacts() {
     const touch = (14 + e.p.a.dri*0.58 + (hasSkill(e.p,'touch') ? 3 : 0))/Math.sqrt(dv('pass'));
     if (difficulty <= touch) {
       b.curl = b.vz = 0; b.vx = e.vx; b.vy = e.vy;
+      const stuck = H.kick?.space && e.drawn && M.practice?.key === 'thru';
       b.owner = e; H.carrier = e; e.runPath = null; H.kick = null; H.dribT = null; H.tackleCD = 0.6 * dv('cd');
+      if (stuck) return end('thru', e);
       rate(e.id, 0.05); if (H.lastPasser && H.lastPasser !== e.id) rate(H.lastPasser, 0.08);
 
     } else {
@@ -976,6 +978,7 @@ function momentTip(kind, who, wood) {
   switch (kind) {
     case 'intercepted':
       if (!H.kick) return 'Forsvaret nåede først frem til den løse bold.';
+      if (H.kick.space && H.kick.to?.drawn) return 'Hans oppasser nåede bolden. Spil den længere frem på løbet, bag forsvaret.';
       return H.kick.lofted ? 'Forsvaret nåede ind under bolden. Prøv en kort pasning.'
         : 'En forsvarer stod i vejen. Prøv at løfte bolden.';
     case 'claimed':
@@ -1028,7 +1031,7 @@ function end(kind, who, wood) {
     goal: ['MÅL!', ''], saved: ['Reddet', `${who ? pname(who.p) : 'Målmanden'} redder fra ${nm}.`], claimed: ['Grebet', `${who ? pname(who.p) : 'Målmanden'} griber den.`],
     intercepted: ['Opsnappet', `${who ? pname(who.p) : 'En forsvarer'} læser den og bryder.`], tackled: ['Tacklet', `${who ? pname(who.p) : 'En forsvarer'} vinder bolden.`],
     offside: ['Offside', `Flaget går op mod ${who ? pname(who.p) : 'os'}.`], miss: ['Forbi', sh ? `${nm} ${b.z > BAR ? 'sender den højt over' : 'trækker den forbi'}.` : 'Den ruller ud til målspark.'],
-    out: ['Ude', 'Bolden ruller ud over linjen.'], closed: ['Gået i stå', 'Angrebet kommer ikke videre.'], back: ['Spillet tilbage', 'Bolden går tilbage, og angrebet bygges op forfra.']
+    out: ['Ude', 'Bolden ruller ud over linjen.'], thru: ['Stukket fri!', `${who ? pname(who.p) : 'Din medspiller'} er alene igennem.`], closed: ['Gået i stå', 'Angrebet kommer ikke videre.'], back: ['Spillet tilbage', 'Bolden går tilbage, og angrebet bygges op forfra.']
   }[kind];
   H.res = { kind, who, text: txt[1], tip: momentTip(kind, who, wood) };
   H.banner = wood ? `På ${wood}!` : txt[0];
@@ -1320,13 +1323,13 @@ function hlPointer(type, e) {
       if (p.run.length) {
         activate(p.ent);
         const stride = Math.max(2, Math.ceil(p.run.length/12));
-        p.ent.runPath = p.run.filter((q,i) => (p.run.length-1-i)%stride === 0);
+        p.ent.runPath = p.run.filter((q,i) => (p.run.length-1-i)%stride === 0); p.ent.drawn = true;
         const target = H.kick?.space;
         if (target && d2(target, p.run[p.run.length-1]) < 4) {
           H.kick.to = p.ent;
           H.queued = null;
         }
-        H.note = `Løb lagt for ${p.ent.p.ln}`; renderMUI();
+        H.note = `Løb lagt for ${p.ent.p.ln}`; renderMUI(); if (M.practice?.guided) guideShotTip();
       }
       return;
     }

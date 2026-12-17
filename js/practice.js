@@ -4,6 +4,7 @@ const DRILLS = {
   pen: { title: 'Straffespark', hint: 'Træk baglæns fra bolden, slip og tryk på den store bold.' },
   one: { title: 'Alene med målmanden', hint: 'Træk tilbage for at skyde. Træk ud over fuld kraft, så løber han med bolden; skub ind igen for at stoppe og sigte.', x: 34, y: 17, a: 0, d: 0 },
   three: { title: 'Tre mod to', hint: 'Tryk på græsset, og træk en medspiller hen til den gule ring.', x: 34, y: 26, a: 2, d: 2 },
+  thru: { title: 'Stikning', hint: 'Træk fra din medspiller frem bag forsvaret for at tegne hans løb. Tryk så på græsset langt fremme på løbet, bag forsvaret, for at stikke bolden ind.', x: 36, y: 38, a: 1, d: 3 },
   fk: { title: 'Frispark', hint: 'Sigt over muren. Ram under midten af bolden for at løfte den.' },
   air: { title: 'Indlæg og hovedstød', hint: 'Løft bolden ind foran mål. Træk fra modtageren, mens bolden er i luften.', x: 13, y: 16, a: 3, d: 2 }
 };
@@ -32,7 +33,7 @@ function practiceStart(key, guided = false) {
   const drill = DRILLS[key];
   document.getElementById('matchroot').innerHTML = `<section class="match practice" aria-label="Træningsbane">
     <div class="practiceBar"><button class="btn sm" data-act="drills">‹ Øvelser</button>
-    <strong>${guided ? '2 af 2 · Dit skud' : drill.title}</strong><span id="drillScore"></span>
+    <strong>${guided ? (key === 'thru' ? '3 af 3 · Stikning' : '2 af 3 · Dit skud') : drill.title}</strong><span id="drillScore"></span>
     <button class="btn sm" data-act="drillExit">Tilbage</button></div>
     <div class="practiceTip">${drill.hint}</div>
     <div id="pw" class="practicePitch"><div class="cvwrap"><canvas id="mcv" aria-label="Træningsbane"></canvas></div></div>
@@ -55,7 +56,8 @@ function practiceTry() {
 function practiceScore() {
   const d = M.practice, goal = H.res.kind === 'goal';
   d.wrongFinish = goal && d.key === 'air' && !H.shotInfo?.header;
-  d.streak = goal && !d.wrongFinish ? d.streak + 1 : 0;
+  const ok = d.key === 'thru' ? H.res.kind === 'thru' : goal && !d.wrongFinish;
+  d.streak = ok ? d.streak + 1 : 0;
   d.record = d.streak > d.best;
   if (d.record) {
     d.best = d.streak;
@@ -66,7 +68,7 @@ function practiceResult() {
   SFX.crowdStop();
   const d = M.practice, panel = document.getElementById('drillResult');
   const title = d.wrongFinish ? 'Mål! Prøv med hovedet' : H.banner;
-  const finish = d.guided ? '<button class="btn go" data-act="guideFinish">Afslut guiden</button>' :
+  const finish = d.guided ? (d.key === 'pen' ? '<button class="btn go" data-act="guideThru">Næste: stik en medspiller fri</button>' : '<button class="btn go" data-act="guideFinish">Afslut guiden</button>') :
     '<button class="btn" data-act="drills">Øvelser</button><button class="btn" data-act="drillExit">Tilbage</button>';
   panel.innerHTML = `<div class="panel"><h2>${esc(title)}</h2>
     ${H.res.tip ? `<p>${esc(H.res.tip)}</p>` : ''}
@@ -102,7 +104,7 @@ function offerGuide() {
 function guideBar() {
   const chosen = guideStep === 2;
   return `<aside class="guideBar" aria-live="polite">
-    <div><b>1 af 2 · ${chosen ? 'Holdet er klar' : 'Vælg dit hold'}</b>
+    <div><b>1 af 3 · ${chosen ? 'Holdet er klar' : 'Vælg dit hold'}</b>
     <div>${chosen ? 'Du kan stadig bytte to spillere ved at trække den ene over på den anden.' : 'Tryk på “Assistenten vælger” for at få hjælp til opstillingen, eller behold dit hold.'}</div></div>
     <button class="btn go" data-act="guideKick">${chosen ? 'Tag et straffespark' : 'Behold holdet og skyd'}</button>
     <button class="btn" data-act="guideStop">Afslut guide</button></aside>`;
@@ -120,7 +122,20 @@ function guideFinish() {
     <button class="btn go" data-act="close">Til klubben</button>`);
 }
 function guideShotTip() {
+  if (M?.practice?.key === 'thru') return guideThruTip();
   document.querySelector('.practiceTip').textContent = H.aim
     ? 'Tryk midt på den store bold for at skyde fladt. Tryk lidt længere nede for at løfte skuddet.'
     : 'Træk baglæns fra bolden, til pilen peger mod et hjørne af målet. Slip så.';
 }
+
+/* the guided through ball: draw the run, then play the ball into it */
+function guideThruTip() {
+  const tip = document.querySelector('.practiceTip'); if (!tip || !H) return;
+  const mate = H.ents.find(e => e.side === 'a' && e !== H.ball.owner && !e.gk);
+  tip.textContent = H.kick ? 'Se ham løbe på bolden …'
+    : mate?.drawn && mate.runPath?.length ? `Godt. Tryk nu på græsset langt fremme på ${mate.p.ln}s løb, bag forsvaret. Spiller du den for tæt på ham, når hans oppasser den.`
+    : `Sæt fingeren på ${mate ? mate.p.ln : 'din medspiller'} ude til højre, og træk lige frem forbi forsvaret mod målet. Så tegner du hans løb.`;
+}
+// the tip follows each finished touch in the through-ball drill
+document.addEventListener('pointerup', () => setTimeout(() => { if (M?.practice?.key === 'thru' && M.practice.guided && H && !H.over) guideThruTip(); }, 0), true);
+function guideThru() { practiceExit(false); practiceStart('thru', true); }

@@ -57,6 +57,13 @@ function attackScene() {
 }
 function placeScene(s,c) {
   const mates = H.ents.filter(e=>e.side==='a' && e!==c);
+  if (s.k==='thru') {
+    // one man out wide, level with a flat back three: the gap is behind them
+    const side = 1;   // the run is down the right
+    mates.forEach(e=>{ e.x = c.x + side*21; e.y = c.y-10.5; e.lane = {x:e.x,dy:0}; e.tx=e.x; e.ty=e.y; });
+    H.ents.filter(e=>e.side==='d').forEach((e,i)=>{ e.x = c.x + side*[-3,-14,4][i%3]; e.y = c.y-11.5; e.tx=e.x; e.ty=e.y; });
+    return;
+  }
   mates.forEach((e,i)=>{
     const dir = c.x < 34 ? 1 : -1;
     e.x = ['air','flank','cut'].includes(s.k) ? 34 + (i-1)*7 : clamp(c.x + dir*[10,-11,3,18][i],4,64);

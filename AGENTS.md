@@ -110,6 +110,12 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-17 · Claude · Introøvelse: stikning (træk løb, spil i rummet)
+- Guiden har nu 3 trin: taktik → straffespark → ny øvelse "Stikning" (`DRILLS.thru` i practice.js). Efter straffesparket fører knappen `guideThru` videre; derefter kommer "Afslut guiden".
+- Opstilling (`placeScene`, `s.k==='thru'`): én medspiller ude til højre (c.x+21, uden for 16 m-markeringsradius) på linje med en flad bagtrelinje.
+- Spilleren trækker medspillerens løb (sætter `e.drawn`) og trykker på græsset foran ham. Modtager den tegnede løber en rumaflevering i øvelsen, ender momentet som `end('thru')` → "Stukket fri!". For korte afleveringer opsnappes (fysisk, ikke scriptet); tippet forklarer det.
+- check_career klikker nu `guideThru` og afslutter trin 3.
+
 ### 2026-12-17 · Claude · OPGAVE TIL CODEX: udgiv 0.4.6 (EXE + APK) på downloadsiden
 - Brugeren har bedt Codex bygge APK'en, fordi kun Codex har testnøglen. 0.4.5 på nkragbak.github.io/Touchline/ hænger på "Indlæser Touchline…" for alle med en gemt karriere med spillede kampe (både Windows og Android). Rettet i 6897d25.
 - Gør: hæv `native/android/AndroidManifest.xml` til versionCode 10 / versionName 0.4.6; byg EXE og APK med `native/build.sh` fra main (≥ 6897d25), APK signeret med samme testnøgle; læg begge i `site/`, opdatér `site/SHA256.txt` og versionsteksterne/`?v=`-parametrene i `site/index.html` (0.4.5 → 0.4.6). Push udløser `pages.yml`, som kontrollerer filerne efter udgivelsen.
