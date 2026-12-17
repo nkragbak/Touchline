@@ -209,6 +209,20 @@ button{cursor:pointer}
 .mgrav{height:fit-content;align-self:center;border:0;padding:0;background:var(--panel);border-radius:50%;overflow:hidden;display:inline-flex;flex:0 0 auto;cursor:pointer;line-height:0;box-shadow:0 0 0 2px var(--line)}
 .mgrav:hover{box-shadow:0 0 0 2px var(--acc)}.mgrav.sm{cursor:default;vertical-align:middle;margin-right:8px}.mgrav.big{box-shadow:0 0 0 3px var(--acc)}
 .mgrrow{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) !important;align-items:end}.mgrrow .fld{min-width:0}.mgrav.start{width:64px;height:64px;align-self:end;margin-bottom:2px}
+.careerRoom h2,.careerRoom h4{margin:0}
+.cabinet{margin:12px 0;display:grid;grid-template-columns:repeat(3,1fr);background:#091824;border-radius:12px;border-bottom:5px solid #53667c;overflow:hidden}
+.cabinet div{text-align:center;padding:12px 2px;color:#8598a9;background:radial-gradient(ellipse at top,#ffffff12,transparent 76%)}
+.cabinet .won{color:#ffdc76;background:radial-gradient(ellipse at top,#bd8d4155,transparent 76%)}
+.cabinet svg{width:clamp(42px,10vh,76px);vertical-align:middle;filter:drop-shadow(0 3px 4px #0006)}
+.cabinet strong{font:800 30px 'Barlow Condensed',sans-serif;vertical-align:middle;margin-left:6px}
+.cabinet span{display:block;color:#e5edf5;font-size:clamp(12px,2vw,15px);margin-top:5px}
+.careerGoal,.careerEvent{display:flex;align-items:center;gap:12px}
+.careerGoal progress{flex:1;min-width:0;height:12px;accent-color:var(--acc)}
+.careerRoom h4{padding:5px 10px;background:var(--line);border-radius:5px}
+.careerEvent{padding:6px 10px;font-size:14px}
+.careerEvent svg{width:22px;color:#dfac36}
+.careerEvent i{margin:0 7px;border-radius:50%;background:var(--acc);width:8px;height:8px}
+.careerEvent span{margin-left:auto;text-align:right}
 .mgrhead{display:flex;gap:16px;align-items:center;margin-bottom:8px}.mgrhead h2{margin:0 0 6px}
 .lookedit{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start}.lprev{display:flex;flex-direction:column;align-items:center;gap:12px;position:sticky;top:0}
 .lprev svg{border-radius:50%;background:var(--panel);box-shadow:0 0 0 3px var(--acc)}.lrows h2{margin:0 0 6px}

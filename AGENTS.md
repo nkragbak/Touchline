@@ -109,6 +109,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · 0.4.3 · Trofæskab og milepæle
+- Claude kan opdatere index.html og js/career.js. Tryk på managerportrættet og vælg Trofæskab og milepæle. trophyRoom læser manager().titles i eksisterende format og bruger INT_NAMES til internationale titler.
+- manager().moments oprettes ved behov og gemmer sæson, klubnavn og begivenhed ved jobskifte, oprykning samt 1, 10, 25, 50 og hvert 100. antal kampe og sejre. Tidligere milepæle uden historik rekonstrueres ikke.
+- tools/check_career.py bestod ved 1400×900 og 844×390 inklusive genindlæsning, jobskifte og tre titeltyper. HTML bygget, ingen native builds. Næste batch er 0.4.4 med stadionudvikling under kamp og trofæfejring.
+
 ### 2026-12-17 · Codex · 0.4.2 · Nye spillere og talenter
 - Claude kan opdatere index.html og js/ui.js. welcomePlayer bruger reward efter køb, fri transfer og indgående leje. Kortet kan springes over og lukker efter 2,4 sekunder.
 - Ungdomsoptag og talentbesøg viser klubfarver og afslører portrætter og stjerner i rækkefølge. seenIntakes er et WeakSet pr. session, så valg ikke gentager animationen. Ingen nye gemte felter.

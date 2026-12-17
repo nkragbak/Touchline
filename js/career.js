@@ -1,11 +1,19 @@
 function manager() {
   return S.manager ||= {rep:Math.round(myClub().rep*.7),clubs:[myClub().id],games:0,wins:0,up:0,down:0,fees:0,kids:0,titles:[],styles:{}};
 }
+// Store names because club IDs change when switching countries.
+function careerMoment(label) {
+  (manager().moments ||= []).push({s:S.season,club:myClub().name,label});
+}
+function careerTarget(n) {
+  return [1,10,25,50].find(v=>v>n) || (Math.floor(n/100)+1)*100;
+}
 function trackGame() {
   const m=manager(), f=M.tac.u.formation;
   m.games++; m.styles[f]=(m.styles[f]||0)+1;
   const won=M.pens?M.pens.u>M.pens.o:M.g.u>M.g.o;
-  if(won)m.wins++;
+  if(m.games===careerTarget(m.games-1))careerMoment(m.games===1?'Første kamp':m.games+' kampe');
+  if(won && ++m.wins===careerTarget(m.wins-1))careerMoment(m.wins===1?'Første sejr':m.wins+' sejre');
   if(M.fix.intl==null&&M.fix.cup&&won&&M.fix.rd===S.cup.names.length-1)m.titles.push(S.season+' · '+cupName()+' · '+myClub().name);
 }
 function appearance(p,g,a) {
@@ -99,7 +107,10 @@ function historyPanel(p) {
 }
 function careerSeason(s) {
   const m=manager(), c=myClub();
-  if(s.promoted.includes(c.id))m.up++;
+  if(s.promoted.includes(c.id)){
+    m.up++;
+    careerMoment('Oprykning til 1. division');
+  }
   if(s.relegated.includes(c.id))m.down++;
   m.rep=clamp(m.rep+(s.met?5:-4)+(s.pos===1?6:0),1,99);
   if(s.pos===1)m.titles.push(s.season+' · '+s.div+'. division · '+c.name);
@@ -220,14 +231,40 @@ function moveLeague(job) {
   }
   makeFixtures();makeCup();
 }
+function trophyIcon(i) {
+  const shape=[
+    '<path d="M8 9h48L44 36l-12 9-12-9z"/><path fill="#fff6" d="M14 13h12l4 26z"/>',
+    '<path d="M15 10H4q0 24 24 23m21-23h11q0 24-24 23" fill="none" stroke="currentColor" stroke-width="5"/><path d="M13 5h38q0 34-19 36Q13 39 13 5"/>',
+    '<circle cx="32" cy="23" r="20"/><path fill="none" stroke="#674910" stroke-width="2" d="M13 23h38M32 4q-20 19 0 38 20-19 0-38Z"/>'
+  ][i];
+  return `<svg aria-hidden="true" viewBox="0 0 64 64" fill="currentColor"><path d="M28 34h8v15l10 4v4H18v-4l10-4Z"/>${shape}<path fill="#fffb" d="m32 12 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/><rect x="14" y="56" width="36" height="6" rx="2" fill="#8496ac"/></svg>`;
+}
+function trophyRoom() {
+  const m=manager(), counts=[0,0,0];
+  const titles=m.titles.map(t=>{
+    const [year,name,club]=t.split(' · ');
+    const kind=INT_NAMES.includes(name)?2:/^\d+\. division$/.test(name)?0:1;
+    counts[kind]++;
+    return {s:Number(year)||0,label:name||t,club,kind};
+  });
+  const rows=[...(m.moments||[]),...titles].reverse().sort((a,b)=>b.s-a.s);
+  const target=careerTarget(m.wins);
+  modal(`<div class="row"><button class="btn sm" data-act="manager">‹ Manager</button><h2>Trofæskab</h2></div>
+    <div class="cabinet">${['Divisionstitler','Pokalturneringer','Internationale titler'].map((name,i)=>
+      `<div class="${counts[i]?'won':''}">${trophyIcon(i)}<strong>${counts[i]}</strong><span>${name}</span></div>`).join('')}</div>
+    <div class="careerGoal"><b>${target===1?'Første sejr':target+' sejre'}</b><progress value="${m.wins}" max="${target}"></progress>${m.wins} / ${target}</div>
+    <h3>Karrierens milepæle</h3>
+    ${rows.map((r,i)=>`${i&&rows[i-1].s===r.s?'':`<h4>${r.s?'Sæson '+r.s:'Tidligere titler'}</h4>`}
+      <div class="careerEvent">${r.kind==null?'<i></i>':trophyIcon(r.kind)}<b>${esc(r.label)}</b><span>${esc(r.club||'')}</span></div>`).join('')||'<p>Din første kamp og din første sejr får hver sin plads her.</p>'}`,U().sacked,'careerRoom');
+}
 function managerPanel() {
   const m=manager(),u=U(),r=myClub().records||{},f=Object.keys(m.styles).sort((a,b)=>m.styles[b]-m.styles[a])[0];
   modal(`<div class="mgrhead"><button class="mgrav big" data-act="lookEdit" title="Ret udseende">${mgrFace(96)}</button><div><h2>${u.sacked?'Du er blevet fyret':esc(u.name)}</h2><button class="btn sm" data-act="lookEdit">Ret udseende</button></div></div>
+  <button class="btn sm" data-act="trophyRoom">Trofæskab og milepæle · ${m.titles.length} ${m.titles.length===1?"titel":"titler"} ›</button>
   <p>${m.clubs.map(id=>esc(clubById(id).name)+(S.clubs[id]?' ('+NAT().name+')':'')).join(' → ')}</p>
   <p>Omdømme ${m.rep}/99 · ${m.games} kampe · ${Math.round(100*m.wins/(m.games||1))} % sejre · ${f||u.tac.formation}</p>
   <p>${m.up} oprykninger · ${m.down} nedrykninger · ${m.kids} talenter · største handel ${money(m.fees)}</p>
   <h3>Jobtilbud</h3>${jobList()}
-  <h3>Titler</h3><p>${m.titles.map(esc).join('<br>')||'Ingen endnu'}</p>
   <h3>Klubrekorder</h3><p>${esc(r.name||'—')} · ${r.goals||0} mål i én kamp<br>${esc(r.regular||'—')} · ${r.games||0} kampe i én sæson</p>`,u.sacked);
 }
 function changeClub(id) {
@@ -242,6 +279,7 @@ function changeClub(id) {
   S.inbox=[]; LOANC.clear();
   for(const k in talks)delete talks[k];
   startCareer(local,old.name,true);
+  careerMoment('Nyt managerjob');
   Object.assign(U(),{diff:old.diff,duties:old.duties,auto:old.auto,look:old.look});
   HSEL=null; PICK=null; LDIV=null; SEL=null; CSEL=null; CK=null; VIEW='home';closeModal();save();renderHub();
 }
@@ -271,7 +309,7 @@ Object.assign(ACT,{
   lookSet:d=>{ myLook()[d.k]=JSON.parse(d.v); lookChanged(); },
   lookRandom:()=>{ const kit=myLook().kit, L=lookFor(String(Math.random())); L.kit=kit; if (S && S.u) S.u.look=L; else START_LOOK=L; lookChanged(); },
   lookDone:()=>{ if (S && S.u) managerPanel(); else closeModal(); },
-  manager:managerPanel,
+  manager:managerPanel, trophyRoom,
   job:jobDialog,
   acceptJob:d=>changeClub(+d.id)
 });

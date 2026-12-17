@@ -230,12 +230,21 @@ def check(browser, url, width, height):
       S=loadSave(); renderHub();
     """)
     click("manager")
+    click("trophyRoom")
+    assert page.locator(".careerEvent").count() == 2
+    assert page.locator(".careerGoal progress").get_attribute("max") == "10"
+    run("""const m=manager();m.titles=['1 · 2. division · A','2 · Pokalen · B','2 · Champions Cup · B'];trophyRoom()""")
+    assert page.locator(".cabinet .won").count() == 3
+    assert page.locator(".careerEvent svg").count() == 3
+    run("manager().titles=[]")
+    page.locator('.careerRoom [data-act=manager]').click()
     click("close")
     run("U().sacked=true;gameOver()")
     click("job")
     click("acceptJob")
     results = run("""
       if(!loadSave()||U().sacked||manager().clubs.length!==2)throw Error('job');
+      if(loadSave().manager.moments.at(-1).club!==myClub().name)throw Error('job milestone');
       const checks={};
       for(const k in NATIONS){
         genWorld(k); startCareer(1,'Test'); closeIntake(); S.week=1;
