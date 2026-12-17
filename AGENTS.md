@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · Forsvarsklippe i spillerprofilen
+- js/ui.js viser grundtal, bonus og resultat ved Tackling. Ved usikre scoutingtal vises kun bonussen ved siden af intervallet. js/hl.js og js/situations.js deler samme bonus med profilen. Uændret kampbalance. Claude kan opdatere disse tre filer.
+
 ### 2026-12-17 · Codex · 0.3.0 · Ligaer og nationaliteter
 - Spanien, USA, Frankrig, Italien, Tyskland, Holland og Portugal har hver to divisioner med 12 klubber. USA bruger en forenklet model med slutspil. Kun den valgte liga har fulde spillertrupper. Europacuppen simuleres med ti europæiske mestre og seks udtrukne sølvvindere.
 - Spillerens nationalitet følger spilleren. Gamle karrierer beholder navnene og får ligaens nationalitet, når den mangler. Profiler viser flag og land. Lokale navne, ungdomsoptag, valuta og taktiske præferencer er tilpasset.

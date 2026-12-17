@@ -953,7 +953,7 @@ function tackles(dt) {
   // a tackle comes when he commits to it; a jockeying defender only gets one in if the dribbler runs into him
   if (!d || d2(d, c) > (d.lunge ? 1.15 : 0.75)) return;
   H.tackleCD = 0.7 * dv('cd');
-  const p = clamp((0.24 + ((d.p.a.tac + (hasSkill(d.p,'wall')?2:0)) - ((c.p.a.dri + (hasSkill(c.p,'touch')?2:0)) * 0.7 + c.p.a.phy * 0.3)) * 0.03) * dv('tackle'), 0.04, 0.75);
+  const p = clamp((0.24 + ((d.p.a.tac + tackleBonus(d.p)) - ((c.p.a.dri + (hasSkill(c.p,'touch')?2:0)) * 0.7 + c.p.a.phy * 0.3)) * 0.03) * dv('tackle'), 0.04, 0.75);
   if (rnd() >= p) { rate(c.id, 0.05); return; }
   if (!M.practice && rnd() < 0.2) {
     if (rnd() < 0.15) card('o', d.id, false);

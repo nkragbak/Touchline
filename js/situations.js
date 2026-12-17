@@ -3,7 +3,7 @@ const SIGNATURES = {
   finish: 'Klinisk afslutter · +2 i afslutning uden pres',
   burst: 'Lynstarter · 8 % hurtigere det første sekund',
   pass: 'Spilfordeler · +2 i aflevering i dybden',
-  wall: 'Forsvarsklippe · +2 i tacklinger',
+  wall: 'Forsvarsklippe',
   air: 'Luftens konge · +2 ved hovedstød',
   big: 'Storkampsspiller · +1 i skud og afleveringer i pokalen',
   lead: 'Leder · dæmper holdets moraltab ved nederlag med ét point',
@@ -14,6 +14,7 @@ function specialties(p) {
   return keys.filter((k,i) => ((p.id * (37 + i * 12) + 13 * i) % 101) < 24).slice(0,3);
 }
 const hasSkill = (p,k) => specialties(p).includes(k);
+const tackleBonus = p => hasSkill(p, 'wall') ? 2 : 0;
 function attackScene() {
   const t = M.tac.u, out = M.on.u.filter(x => x.pos !== 'GK');
   if (!out.length) return null;
