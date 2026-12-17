@@ -109,7 +109,7 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
-### 2026-12-16 · Codex · Høj sol og lys kampstatistik
+### 2026-12-17 · Codex · Høj sol og lys kampstatistik
 - `js/hl3d.js` og `js/hl.js` bruger højere sol, lysere græs og blå himmel ved solskin. Samme vejrfordeling og fysik. `index.html` viser lyse statistikker og kommentarer i lyst tema. Bevar mørk baggrund ved nøglesituationer af hensyn til betjeningen.
 - Claude skal medtage alle tre filer. Testet i Chromium ved 1400×900 og 844×390 samt med tools/check_career.py og særskilt 3D-sammenligning.
 
