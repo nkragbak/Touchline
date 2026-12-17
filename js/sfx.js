@@ -111,6 +111,21 @@ const SFX = {
     }
   },
   /* the keeper's gloves / a body on the ball */
+  reward(build,gold) {
+    if(!this.ready())return;
+    const c=this.ctx, notes=build?[110,137,523,659,784,1047]:gold?[523,659,784,1047]:[659,880];
+    const nodes=notes.map((freq,i)=>{
+      const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*(build ? .115 : .08);
+      o.type=build&&i<2?'triangle':'sine';
+      o.frequency.value=freq;
+      g.gain.setValueAtTime(.001,t);
+      g.gain.exponentialRampToValueAtTime(.12,t+.009);
+      g.gain.exponentialRampToValueAtTime(.001,t+(freq<200 ? .1 : .34));
+      o.connect(g);g.connect(this.master);o.start(t);o.stop(t+.36);
+      return g;
+    });
+    return ()=>nodes.forEach(g=>g.disconnect());
+  },
   thud() {
     if (!this.ready()) return;
     const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();

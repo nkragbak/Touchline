@@ -138,7 +138,7 @@ function academySummer() {
 Object.assign(ACT,{
   reserveKid:d=>{
     const c=myClub(),I=U().intake,p=I?.ps.find(p=>p.id===+d.id);
-    if(!p||I.signed.includes(p.id))return;
+    if(!p||I.extra||I.signed.includes(p.id))return;
     c.prospects||=[];
     if(c.prospects.length>=3)return toast('Talentholdet har kun tre pladser.');
     p.initial=ovr(p);c.prospects.push(p);I.ps=I.ps.filter(x=>x!==p);

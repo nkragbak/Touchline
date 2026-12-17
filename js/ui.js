@@ -607,19 +607,73 @@ function popText(x, y, html, cls = '') {
   e.style.left = clamp(x, Math.min(150, innerWidth / 2), innerWidth - Math.min(150, innerWidth / 2)) + 'px'; e.style.top = y + 'px'; document.body.appendChild(e);
   setTimeout(() => e.remove(), 1600);
 }
-function levelUp(p, before, txt, tier, at) {
-  const x = at ? at.left + at.width / 2 : innerWidth / 2, y = at ? at.top + at.height / 2 : innerHeight / 2;
-  const c = p.club != null ? clubById(p.club) : null, cols = [TIER_COL[tier - 1], TIER_COL[tier - 1], '#ffffff', '#ff5a36', c ? c.c1 : '#3fbf7f'];
-  confetti(x, y, 50 + tier * 30, cols, 0.8 + tier * 0.15);
-  popText(x, y - 10, esc(txt), 't' + tier);
-  const now = ovr(p);
-  if (now > before) setTimeout(() => {
-    popText(innerWidth / 2, innerHeight * 0.42, `<span class="fc">${face(p, 64)}</span><b>${esc(pname(p))}</b><i>NIV ${before} → <u>${now}</u></i>`, 'big');
-    confetti(innerWidth / 2, innerHeight * 0.45, 140, cols, 1.25);
-  }, 350);
+function reward({title,tag,art,from,to,max,detail,footer,small=false,gold=false,after}) {
+  document.querySelector('.reward')?.click();
+  const el=document.createElement('button'), colors=kit(true);
+  el.type='button';
+  el.className='reward'+(small?' quick':'')+(gold?' golden':'');
+  el.style.setProperty('--club',colors[0]);
+  el.style.setProperty('--start',from/max);
+  el.style.setProperty('--end',to/max);
+  el.innerHTML=`<span class="rewardCard"><span class="rewardArt">${art}</span>
+    <span class="rewardTag">${esc(tag)}</span><strong>${esc(title)}</strong>
+    <span class="rewardScore">${from.toLocaleString('da-DK')} → <b>${to.toLocaleString('da-DK')}</b><em>+${(to-from).toLocaleString('da-DK')}</em></span>
+    <span class="rewardTrack"><i></i></span>
+    <span class="rewardDetail">${esc(detail)}</span>
+    <small>${esc(footer)}</small></span>`;
+  document.body.appendChild(el);
+  const old=document.activeElement;
+  el.focus({preventScroll:true});
+  const stop=SFX.reward(!small,gold);
+  if(!small || gold)confetti(innerWidth/2,innerHeight*.45,55,[...colors.slice(0,2),'#ffdf67','#ceff49'],.75);
+  const timer=setTimeout(()=>el.click(),small?(gold?1450:1050):2400);
+  el.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();el.click();}};
+  el.onclick=()=>{
+    clearTimeout(timer);
+    stop?.();
+    el.remove();
+    if(old?.isConnected)old.focus({preventScroll:true});
+    after?.();
+  };
+  return el;
 }
-
+function academyReward(from) {
+  const to=from+1, w=academyDates(to).find(x=>!academyDates(from).includes(x));
+  reward({title:'Ungdomsakademi',tag:to===5?'Højeste niveau':'Akademiet er udbygget',art:crest(myClub(),64),
+    from,to,max:5,gold:to===5,detail:`Ekstra talentbesøg i uge ${w}${S.week>=w?' fra næste sæson':''}`,
+    footer:'Bedre talenter · '+(to===5?'Maksimalt niveau':'Næste niveau '+money(ACADEMY_COST[to]))});
+}
+function cardValue(p,c,k){
+  if(c.t==='fit')return Math.round(p.fit);
+  if(c.t==='mor')return Math.round(p.morale);
+  if(c.t==='pot')return p.pot;
+  return p.a[k];
+}
+function cardReward(p,c,k,from,before){
+  const to=cardValue(p,c,k), now=ovr(p);
+  const gold=Math.floor(now/10)>Math.floor(before/10);
+  const stat=({fit:'Kondition',mor:'Moral',pot:'Potentiale'})[c.t]||ATTR_N[k];
+  const max=c.t==='pot'?99:['fit','mor'].includes(c.t)?100:20;
+  const el=reward({tag:gold?'Ny milepæl':stat,title:fullname(p),art:face(p,76),from,to,max,small:true,gold,
+    detail:stat+' · '+to+' af '+max, footer:'Niveau '+now});
+  if(!CALM && now>before){
+    const start=performance.now();
+    function count(t){
+      if(!el.isConnected)return;
+      const progress=clamp((t-start)/550,0,1);
+      el.querySelector('small').textContent='Niveau '+before+' → '+Math.round(before+progress*(now-before));
+      if(progress<1)requestAnimationFrame(count);
+    }
+    requestAnimationFrame(count);
+  }
+}
 function revealCards(after) {
+  if(U().newStand){
+    delete U().newStand;
+    const cap=myClub().cap;
+    return reward({title:'Ny tribune',tag:'Stadion er udvidet',art:crest(myClub(),64),
+      from:cap-2500,to:cap,max:cap,detail:'Flere pladser til fansene',footer:myClub().name,after:()=>revealCards(after)});
+  }
   const u = U(), L = u.newCards || []; u.newCards = [];
   if (!L.length) return after && after();
   REVEAL_AFTER = after || null;
@@ -767,9 +821,10 @@ function academyPanel() {
   const kids = clubPlayers(u.club).filter(p => p.age <= 19).sort((a, b) => youthEst(b) - youthEst(a));
   return `<section class="panel acad" id="academy"><h3>Ungdomsakademi <small>niveau ${lv} af 5</small></h3>
     ${youthPanel(kids)}<p><span class="lvl">${'■'.repeat(lv)}<i>${'■'.repeat(5 - lv)}</i></span> Ungdomstræner ${esc(yc.fn + ' ' + yc.ln)} (${yc.r}) · drift ${money(academyUpkeep(lv))} om ugen</p>
-    ${I ? `<p><b>${I.ps.length} talenter</b> venter: ${I.signed.length} af ${I.places} pladser brugt. <button class="btn sm go" data-act="intake">Mød årgangen</button></p>` : `<p class="muted small">Næste ungdomsoptag kommer ved starten af næste sæson.</p>`}
+    <p class="muted small">${lv===1?'Ét optag ved sæsonstart.':'Sæsonstart og talentbesøg i uge '+academyDates().join(', ')+'.'} ${I?'':academyNext()+'.'}</p>
+    ${I?`<p>${I.extra?'Talentbesøg til og med uge '+I.until:'Sæsonens ungdomsoptag'} · ${I.signed.length} af ${I.places} kontrakter brugt. <button class="btn sm go" data-act="intake">Mød talenterne</button></p>`:''}
     ${kids.length ? `<ul class="kv">${kids.slice(0, 6).map(p => `<li><span><button class="lnk" data-act="player" data-id="${p.id}">${esc(pname(p))}</button> <small>${p.age} · ${roleOf(p)}</small></span><b title="Ungdomstrænerens bud på hans potentiale">${stars(clamp(Math.round((youthEst(p) - 40) / 10), 1, 5))}</b></li>`).join('')}</ul>` : '<p class="muted small">Ingen teenagere i truppen.</p>'}
-    ${lv < 5 ? `<button class="btn" data-act="acadup">Udbyg til niveau ${lv + 1} (${money(cost)})</button><p class="muted small">Hvert niveau giver flere og bedre talenter, flere kontraktpladser om året og hurtigere udvikling for spillere på 19 år og derunder. Driften stiger også.</p>` : '<p class="muted small">Et akademi i topklasse.</p>'}</section>`;
+    ${lv < 5 ? `<button class="btn" data-act="acadup">Udbyg til niveau ${lv + 1} (${money(cost)})</button><p class="muted small">Næste niveau giver et ekstra talentbesøg i uge ${academyDates(lv+1).find(w=>!academyDates().includes(w))}, bedre talenter og hurtigere udvikling til og med 19 år. Drift ${money(academyUpkeep(lv+1))} om ugen.</p>` : '<p class="muted small">Et akademi i topklasse.</p>'}</section>`;
 }
 /* meeting the intake: each prospect with the youth coach's view, and a contract to offer or withdraw */
 function intakeModal() {
@@ -778,12 +833,13 @@ function intakeModal() {
   const card = p => { const on = I.signed.includes(p.id), est = youthEst(p), st = clamp(Math.round((est - 40) / 10), 1, 5);
     return `<li class="ycard ${on ? 'on' : ''}"><span class="fc lgf sm">${face(p, 60)}</span><div><b>${esc(fullname(p))}</b><small>${p.age} · ${roleOf(p)} · ${p.trait ? esc(TRAIT_N[p.trait]) : 'Stabil'}</small>
       <span class="yst"><em>${stars(st)}</em> NIV ${ovr(p)}${p.golden && yc.r >= 12 ? ' <i class="gold">Guldtalent</i>' : ''}</span><q>${esc(youthVerdict(p))}</q></div>
-      <div class="yactions">${!on && (myClub().prospects||[]).length<3?`<button class="btn sm" data-act="reserveKid" data-id="${p.id}">Talenthold</button>`:''}
-      ${on ? `<button class="btn sm" data-act="youthun" data-id="${p.id}">Træk tilbage</button>` : `<button class="btn sm go" data-act="youthsign" data-id="${p.id}" ${left ? '' : 'disabled'}>Skriv kontrakt</button>`}</div></li>`; };
-  modal(`<h2>Ungdomsoptag <small>Sæson ${I.s}</small></h2>
-    <p class="lead">Ungdomstræner ${esc(yc.fn + ' ' + yc.ln)} har ${I.ps.length} talenter til dig. Du kan tilbyde <b>${I.places}</b> af dem en treårig ungdomskontrakt (${money(I.ps[0] ? I.ps[0].wage : 0)} om ugen); <b>${left}</b> plads${left === 1 ? '' : 'er'} tilbage. Resten forlader klubben, når sæsonen starter.</p>
+      <div class="yactions">${!I.extra && !on && (myClub().prospects||[]).length<3?`<button class="btn sm" data-act="reserveKid" data-id="${p.id}">Talenthold</button>`:''}
+      ${on && I.extra ? '<b>Kontrakt underskrevet</b>' : on ? `<button class="btn sm" data-act="youthun" data-id="${p.id}">Træk tilbage</button>` : `<button class="btn sm go" data-act="youthsign" data-id="${p.id}" ${left ? '' : 'disabled'}>Skriv kontrakt</button>`}</div></li>`; };
+  modal(`<h2>${I.extra?'Talentbesøg':'Ungdomsoptag'} <small>Sæson ${I.s}</small></h2>
+    ${I.extra&&!left?'<p>Du har brugt kontraktpladsen for dette besøg.</p>':I.extra?`<p>Vælg senest i uge <b>${I.until}</b>. Du kan underskrive én bindende treårig kontrakt til ${money(I.ps[0]?.wage||100+academyLv()*40)} om ugen.</p>`: `
+    <p class="lead">Ungdomstræner ${esc(yc.fn + ' ' + yc.ln)} har ${I.ps.length} talenter til dig. Du kan tilbyde <b>${I.places}</b> af dem en treårig ungdomskontrakt (${money(I.ps[0] ? I.ps[0].wage : 0)} om ugen); <b>${left}</b> plads${left === 1 ? '' : 'er'} tilbage. Resten forlader klubben, når sæsonen starter.</p>`}
     <p class="muted small">Stjernerne er hans bud på hver spillers potentiale: jo bedre ungdomstræner (${yc.r}/20), jo tættere på sandheden.</p>
-    <p>Du kan også beholde op til tre på talentholdet til og med 19 år. De træner selv og kan få kontrakt efter opstarten.</p><ul class="yintake">${I.ps.map(card).join('')}</ul>
+    ${I.extra?'':'<p>Du kan også beholde op til tre på talentholdet til og med 19 år. De træner selv og kan få kontrakt efter opstarten.</p>'}<ul class="yintake">${I.ps.map(card).join('')}</ul>
     <div class="row end"><button class="btn go" data-act="close">Færdig</button></div>`);
 }
 /* the kit editor: your shirt, its pattern, shorts and socks. Seen on the pitch in both match views. */
@@ -1089,7 +1145,7 @@ function completeWeek(res) {
   let summary = null;
   if (isSplit() && !S.split && S.week === firstPhase() + 1) splitLeague();
   if (S.week > seasonWeeks()) summary = endSeason();
-  else internationalFixture();
+  else { academyVisit(); internationalFixture(); }
   save();
   VIEW = 'home'; HSEL = null; PICK = null;
   renderHub();
@@ -1340,12 +1396,10 @@ const ACT = {
   cusem: d => { ACT.close(); ACT.cuse(d, null); },
   cuse: (d, el) => {
     const p = P(+d.id), c = myCards().find(x => cardKey(x) === CSEL);
-    const at = el && el.getBoundingClientRect(), before = p && ovr(p);
-    const t = c && useCard(CSEL, +d.id, c.t === 'wild' ? CK : null);
-    if (!t) return;
-    save(); toast(`${pname(p)}: ${t}`);
-    const lbl = c.t === 'attr' || c.t === 'wild' ? `+${c.v} ${ATTR_N[c.t === 'wild' ? CK : c.k]}` : t;
-    requestAnimationFrame(() => levelUp(p, before, lbl, c.v, at));
+    if(!c||!p)return;
+    const k=c.t==='wild'?CK:c.k, from=cardValue(p,c,k), before=ovr(p);
+    if(!useCard(CSEL,p.id,k))return;
+    save();cardReward(p,c,k,from,before);
     if (!myCards().some(x => cardKey(x) === CSEL)) CSEL = null;
     const y = scrollY, top = $('#view').scrollTop; renderHub(); $('#view').scrollTop = top; scrollTo(0, y);
     document.querySelectorAll('.cpl li').forEach(li => { if (li.querySelector(`[data-id="${p.id}"]`)) li.classList.add('flash'); });
@@ -1393,7 +1447,7 @@ const ACT = {
   intake: () => intakeModal(),
   youthsign: d => { if (signYouth(+d.id)) { save(); intakeModal(); renderView(); } },
   youthun: d => { if (unsignYouth(+d.id)) { save(); intakeModal(); renderView(); } },
-  acadup: () => { const lv = academyLv(), cost = ACADEMY_COST[lv], c = myClub(); if (lv >= 5) return; if (c.balance < cost) return toast('Der er ikke penge nok til at udbygge akademiet.'); book('exp', `Udbygning af akademiet til niveau ${lv + 1}`, -cost); U().academy = lv + 1; mail('Akademiet er udbygget', `Ungdomsakademiet er nu på niveau ${lv + 1}. Forvent flere og bedre talenter fra næste ungdomsoptag.`, 'board'); save(); renderHub(); },
+  acadup: () => { const lv = academyLv(), cost = ACADEMY_COST[lv], c = myClub(); if (lv >= 5) return; if (c.balance < cost) return toast('Der er ikke penge nok til at udbygge akademiet.'); book('exp', `Udbygning af akademiet til niveau ${lv + 1}`, -cost); c.academy = U().academy = lv + 1; mail('Akademiet er udbygget', `Ungdomsakademiet er nu på niveau ${lv + 1}. Forvent flere og bedre talenter fra næste ungdomsoptag.`, 'board'); save(); renderHub(); academyReward(lv); },
   sokick: d => soKick(+d.v, soAIDive()),
   sodive: d => soKick(soAIZone(), +d.v),
   soend: () => soEnd(),

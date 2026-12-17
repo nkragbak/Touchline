@@ -63,7 +63,7 @@ function vRules() {
     <li>Uafgjort efter 90 minutter betyder 30 minutters forlænget spilletid og derefter straffespark. I straffesparkskonkurrencen vælger du hjørnet for hver af vores skytter, og hvilken vej vores målmand kaster sig mod deres. Hjørnerne er sværere at redde og lettere at ramme forbi.</li>
     <li>Hver vundet runde giver præmiepenge, hjemmekampe giver billetindtægter, og finalen spilles på neutral bane. At slå en større klub glæder bestyrelsen; at tabe til en mindre gør ikke.</li></ul>
   <h3>Ungdomsakademiet</h3><ul class="rules">
-    <li>Hver sommer præsenterer akademiet en gruppe 15- til 17-årige. Mød dem i opstarten og tilbyd ungdomskontrakter til dem, du vil have; der er kun få pladser, og resten forlader klubben, når sæsonen starter.</li>
+    <li>Hver udbygning giver ét ekstra talentbesøg pr. sæson. Vælg én af to lokale spillere inden for to uger. Aftalen er bindende. Besøget koster ikke ekstra. Hver sommer præsenterer akademiet en gruppe 15- til 17-årige. Mød dem i opstarten og tilbyd ungdomskontrakter til dem, du vil have; der er kun få pladser, og resten forlader klubben, når sæsonen starter.</li>
     <li>Stjernerne er ungdomstrænerens bud på et talents potentiale. En bedre ungdomstræner giver bedre talenter og et mere præcist bud.</li>
     <li>En udbygning af akademiet (Kontor) giver flere og bedre talenter, flere pladser og hurtigere udvikling for spillere på 19 år og derunder, men koster mere i ugentlig drift.</li></ul>
   <h3>Sværhedsgrad</h3><ul class="rules">

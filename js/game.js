@@ -418,13 +418,28 @@ function cupRun() {
 const academyLv = () => (S.u && S.u.academy) || 1;
 const ACADEMY_COST = [0, 350000, 750000, 1300000, 2100000]; // to go from level n to n + 1
 const academyUpkeep = lv => 900 + lv * 900;
-function genIntake() {
+// Upgrades add fixed dates without moving or repeating visits already on the calendar.
+function academyDates(lv=academyLv()){
+  return [.5,.25,.75,.875].slice(0,lv-1).map(f=>Math.round(seasonWeeks()*f)).sort((a,b)=>a-b);
+}
+function academyNext(){
+  const w=academyDates().find(w=>w>S.week);
+  return w?'Næste talentbesøg i uge '+w:'Næste ungdomsoptag ved sæsonstart';
+}
+function academyVisit(){
+  const u=U();
+  if(u.intake?.extra && S.week>u.intake.until)closeIntake();
+  if(u.intake || u.sacked || !academyDates().includes(S.week))return;
+  const I=genIntake(true);
+  mail('To nye talenter på besøg',`Du kan skrive kontrakt med én af dem til og med uge ${I.until}. Mød dem under Kontor → Ungdomsakademi.`,'staff');
+}
+function genIntake(extra=false) {
   const u = U(), c = myClub(), ys = u.staff.youth.r, lv = academyLv(), n = 3 + lv + (ys >= 14 ? 1 : 0), ps = [];
-  let area=u.region||0;
+  let area=extra?0:u.region||0;
   if(c.balance<[0,40000,90000][area]) area=0;
-  if(!area&&u.region)mail('Lokalt ungdomsoptag','Saldoen rakte kun til lokal rekruttering.','staff');
+  if(!extra&&!area&&u.region)mail('Lokalt ungdomsoptag','Saldoen rakte kun til lokal rekruttering.','staff');
   if(area)book('exp','Talentjagt',-[0,40000,90000][area]);
-  for (let k = 0; k < n+(area===1?2:0); k++) {
+  for (let k = 0; k < (extra?2:n+(area===1?2:0)); k++) {
     const p = genPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'MF', 'FW', 'FW']), 23 + c.rep * 0.22 + ys * 0.5 + lv * 2 + rf(-5, 4), ri(15, 17), area===2 ? foreignOrigin() : S.nation);
     let pot = ovr(p) + ri(8, 18) + Math.round(ys * 0.8 + lv * 2.2 + rf(-5, 6));
     if (rnd() < 0.03 + lv * 0.025) { pot += ri(8, 14); p.golden = true; }
@@ -435,7 +450,8 @@ function genIntake() {
     ps.push(p);
   }
   ps.sort((a, b) => youthEst(b) - youthEst(a));
-  u.intake = { s: S.season, ps, places: 2 + Math.ceil(lv / 2), signed: [] };
+  u.intake = { s:S.season, ps, places:extra?1:2+Math.ceil(lv/2), signed:[], extra,
+    until:extra?Math.min(seasonWeeks(),S.week+1):0 };
   return u.intake;
 }
 /* the youth coach's estimate of a prospect's potential: off by up to ±12 from a poor coach, ±2 from the best */
@@ -451,7 +467,7 @@ function signYouth(id) {
   return true;
 }
 function unsignYouth(id) {
-  const u = U(), I = u.intake; if (!I || !I.signed.includes(id)) return false;
+  const u = U(), I = u.intake; if (!I || I.extra || !I.signed.includes(id)) return false;
   const p = S.players[id]; if (p && p.apps) return false;
   delete S.players[id]; I.signed = I.signed.filter(x => x !== id); const q = I.ps.find(x => x.id === id); if (q) { q.club = null; delete q.academyClub; }
   return true;
@@ -460,9 +476,9 @@ function unsignYouth(id) {
 function closeIntake() {
   const u = U(), I = u.intake; if (!I) return;
   const left = I.ps.filter(p => !I.signed.includes(p.id));
-  for (const p of left) if (rnd() < 0.45) { p.club = null; p.contract = 0; S.players[p.id] = p; }
+  for (const p of left) if (!I.extra && rnd() < 0.45) { p.club = null; p.contract = 0; S.players[p.id] = p; }
   manager().kids+=I.signed.length;
-  if (I.signed.length) mail('Ungdomsoptag: kontrakter underskrevet', `${I.signed.map(id => P(id) ? esc(fullname(P(id))) + ' (' + POS_N[P(id).pos] + ')' : '').filter(Boolean).join(', ')} kommer i truppen på ungdomskontrakt.`, 'staff');
+  if (!I.extra && I.signed.length) mail('Ungdomsoptag: kontrakter underskrevet', `${I.signed.map(id => P(id) ? esc(fullname(P(id))) + ' (' + POS_N[P(id).pos] + ')' : '').filter(Boolean).join(', ')} kommer i truppen på ungdomskontrakt.`, 'staff');
   if (left.length) mail('Ungdomsoptag: ikke tilbudt kontrakt', `${left.length} ${left.length > 1 ? 'talenter' : 'talent'} fra akademiet fik ikke tilbudt kontrakt og har forladt klubben.`, 'staff');
   u.intake = null;
 }
@@ -897,7 +913,7 @@ function weekFinances(homeGame) {
   book('exp', 'Spillerlønninger', -wageBill());
   book('exp', 'Lønninger til staben', -staffBill());
   book('exp', `Ungdomsakademi (niveau ${academyLv()})`, -academyUpkeep(academyLv()));
-  if (u.expand > 0) { u.expand--; if (!u.expand) { c.cap += 2500; mail('Tribuneudvidelsen er færdig', `Stadion har nu plads til ${c.cap.toLocaleString('da-DK')}.`, 'board'); } }
+  if (u.expand > 0) { u.expand--; if (!u.expand) { c.cap += 2500; u.newStand=true; mail('Tribuneudvidelsen er færdig', `Stadion har nu plads til ${c.cap.toLocaleString('da-DK')}.`, 'board'); } }
   // AI balances drift
   for (const x of S.clubs) if (x.id !== c.id) x.balance += sponsorWeekly(x) * 0.25 + rf(-5000, 8000);
 }
@@ -949,6 +965,7 @@ function processWeek(userResult) {
 
 /* ---------- season end ---------- */
 function endSeason() {
+  if(U().intake?.extra)closeIntake();
   const u = U(), c = myClub();
   // a cup that isn't finished (say, a save from mid-season) is played out
   if (S.cup && S.cup.s === S.season) for (let g = 0; g < 8 && S.cup.winner == null; g++) playCupRound(S.cup.weeks[S.cup.rounds.length - 1]);

@@ -377,6 +377,40 @@ def check(browser, url, width, height):
       closeIntake(); S.week=1; renderHub(); startMatch(nextFix());clearTimeout(MT);
       if(M.on.o.length!==11)throw Error('new opponent');
     """)
+    run("""
+      M=null; document.body.classList.remove('inmatch'); document.getElementById('matchroot').innerHTML='';
+      genWorld('dk'); startCareer(1,'Test'); closeIntake(); S.week=1;
+      closeModal(); VIEW='club';renderHub();myClub().balance=1e8;
+    """)
+    click("acadup")
+    assert page.locator(".reward").is_visible()
+    page.locator(".reward").click()
+    run("""
+      for(const country of ['dk','en']){
+        genWorld(country);startCareer(1,'Test');closeIntake();
+        for(let lv=1;lv<=5;lv++){
+          U().academy=lv;U().region=2;
+          const cash=myClub().balance;
+          let visits=0;
+          for(S.week=1;S.week<=seasonWeeks();S.week++){
+            academyVisit();
+            const I=U().intake;
+            if(!I)continue;
+            if(I.until===S.week)continue;
+            visits++;
+            if(I.ps.length!==2||I.places!==1||!signYouth(I.ps[0].id)||signYouth(I.ps[1].id)||unsignYouth(I.ps[0].id))throw Error('extra contract');
+            if(visits===1){save();S=loadSave();}
+          }
+          if(visits!==lv-1||U().intake||cash!==myClub().balance)throw Error('academy dates');
+        }
+      }
+      S.week=1;VIEW='home';renderHub();
+      const p=clubPlayers(1).find(p=>p.pos==='DF');p.a.tac=19;p.pot=99;
+      const card={t:'attr',k:'tac',v:3};U().cards=[card];CSEL=cardKey(card);
+      ACT.cuse({id:p.id});
+      if(p.a.tac!==20||myCards().length||document.querySelector('.rewardScore em').textContent!=='+1')throw Error('gain');
+      document.querySelector('.reward').click();
+    """)
     page.close()
     assert not errors, errors
     print(width, height, "quickMatch goals per game", results)

@@ -1221,6 +1221,28 @@ button,input,select,textarea{accent-color:var(--acc)}
  .top .bal{grid-column:1;grid-row:3;text-align:left}
  .top .quitx{top:8px;transform:none;width:40px;height:40px}
 }
+.reward{position:fixed;inset:0;z-index:190;display:grid;place-items:center;width:100%;height:100%;border:0;background:#030d16a8;color:#f5fbff;text-align:center;padding:8px;cursor:pointer;font:inherit;--accent:#ceff49}
+.reward.golden{--accent:#ffda62}
+.rewardCard{display:grid;justify-items:center;gap:7px;position:relative;overflow:hidden;width:min(410px,94vw);padding:24px 16px;border:1px solid #ffffff36;border-radius:20px;background:radial-gradient(ellipse at 50% -40%,var(--club),transparent 72%),#0a1c24;box-shadow:0 20px 70px #0009;animation:rewardIn .26s ease-out}
+.rewardArt{display:grid;filter:drop-shadow(0 0 15px #ffffff42)}
+.rewardTag,.rewardCard strong,.rewardScore{font:800 30px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.rewardTag{font-size:15px;letter-spacing:2px;color:var(--accent)}
+.rewardScore{color:#a7bac3;position:relative;font-size:34px}
+.rewardScore b,.rewardDetail{color:var(--accent)}
+.rewardScore em{position:absolute;left:110%;font-size:20px;color:var(--accent);animation:rewardRise .5s ease-out}
+.rewardTrack{width:78%;height:9px;border-radius:8px;overflow:hidden;background:#ffffff20;margin:4px 0}
+.rewardTrack i{display:block;height:100%;background:var(--accent);transform-origin:left;transform:scaleX(var(--end));animation:rewardFill .55s .12s both}
+.rewardDetail{font-weight:bold;animation:rewardIn .25s .3s both}
+.rewardCard small{color:#deebee;font-size:14px;animation:rewardIn .22s .45s both}
+.reward.quick .rewardCard{padding:16px;gap:4px}
+.reward.quick small{animation-delay:.1s}
+.reward.golden .rewardCard:after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff5,transparent 65%);animation:rewardShine .9s .15s both}
+@keyframes rewardIn{from{opacity:0;transform:translateY(10px) scale(.96)}}
+@keyframes rewardRise{from{opacity:0;transform:translateY(20px)}}
+@keyframes rewardFill{from{transform:scaleX(var(--start))}}
+@keyframes rewardShine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(max-height:430px){.rewardCard{padding:12px;gap:4px}.rewardArt{zoom:.8}}
+@media(prefers-reduced-motion:reduce){.reward *,.reward.golden .rewardCard:after{animation:none!important}.reward.golden .rewardCard:after{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

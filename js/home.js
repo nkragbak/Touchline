@@ -72,7 +72,7 @@ function homeBuildings() {
         .concat([u.scoutQ.length ? `${u.scoutQ.length} ${u.scoutQ.length > 1 ? 'spillere' : 'spiller'} under observation` : 'Ingen under observation', `${clubPlayers(c.id).filter(p => p.listed).length} af vores på transferlisten`]),
       acts: bids.length ? [['Svar på buddet', 'hmail', String(bids[0].id)], ['Transfermarked', 'nav', 'transfers']] : [['Transfermarked', 'nav', 'transfers']] },
     { id: 'academy', name: 'Akademi', x: 87, y: 82.3, badge: u.intake ? String(u.intake.ps.length) : '', tone: 'gold', title: `Ungdomsakademi (niveau ${academyLv()})`,
-      sub: u.intake ? `${u.intake.ps.length} talenter venter · ${u.intake.signed.length} af ${u.intake.places} underskrevet` : 'Næste ungdomsoptag kommer til sommer',
+      sub: u.intake ? `${u.intake.ps.length} talenter venter · ${u.intake.signed.length} af ${u.intake.places} underskrevet` : academyNext(),
       lines: [`${young.length} ${young.length === 1 ? 'spiller' : 'spillere'} på 19 år eller derunder i truppen`, `Ungdomstræner: ${yc.fn} ${yc.ln} (${yc.r})`],
       acts: u.intake ? [['Mød talenterne', 'intake', ''], ['Akademi', 'acadnav', '']] : [['Akademi', 'acadnav', ''], ['Se truppen', 'nav', 'squad']] }
   ];
@@ -80,7 +80,7 @@ function homeBuildings() {
 function needsYou() {
   const u = U(), now = [], later = [];
   const left = u.intake ? u.intake.places - u.intake.signed.length : 0;
-  if (left > 0 && u.intake.ps.length > u.intake.signed.length) now.push({ act: 'intake', t: 'Mød de unge talenter', s: `Du har ${left} ${left === 1 ? 'ledig plads' : 'ledige pladser'}. Vælg før sæsonstart.` });
+  if (left > 0 && u.intake.ps.length > u.intake.signed.length) now.push({ act: 'intake', t: 'Mød de unge talenter', s: `Du har ${left} ${left === 1 ? 'ledig plads' : 'ledige pladser'}. ${u.intake.extra?'Vælg senest i uge '+u.intake.until+'.':'Vælg før sæsonstart.'}` });
   const out = u.xi.map(P).filter(p => p && !available(p));
   if (out.length) now.push({ act: 'nav', v: 'tactics', t: 'Ret din startopstilling',
     s: `${out.slice(0, 2).map(pname).join(' og ')}${out.length > 2 ? ' og ' + (out.length - 2) + ' andre' : ''} kan ikke spille.` });

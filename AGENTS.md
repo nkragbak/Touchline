@@ -109,6 +109,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · 0.4.0 · Belønninger og talentbesøg
+- Claude kan opdatere index.html og js/ui.js, js/game.js, js/home.js, js/recruitment.js, js/rules.js og js/sfx.js. reward viser resultatet af akademiudbygning, færdig tribune og manuelt brugte kort. Tryk for at springe over. Lyden følger SFX.
+- Det store sommeroptag fortsætter. Hvert niveau fra 2 til 5 tilføjer et lokalt besøg med to talenter, to uger og højst én bindende kontrakt. Ingen ekstra spejderudgift. Besøg der allerede er passeret kommer først næste sæson. academyVisit køres ved skift af ligauge.
+- tools/check_career.py tester 22 og 32 uger, niveau 1–5, gemning og kortloft. HTML klar, ingen native builds. Næste batch er 0.4.1 med synlige anlægsændringer.
+
 ### 2026-12-17 · Codex · 0.3.4 · Rivaler, legender, sæsonpriser og internationalt nyt
 - Claude kan opdatere js/career.js, js/game.js, js/home.js, js/international.js, js/rules.js og js/ui.js. Faste rivalpar, sæsonens indbyrdes resultater og klublegender fra 100 kampe under Kontor → Klubhistorie. Priser gemmes i c.records.awards i ti sæsoner. Ved opdatering midt i sæsonen tæller kun nye ligakampe med til priserne.
 - S.worldNews indeholder de seneste otte internationale finaler. Kendte spillere i S.players bruges nu sammen med S.visitor ved internationale kampe, også mod en tidligere arbejdsgiver. Kun aktiv liga får nye klubpriser og fuld spillerstatistik.
