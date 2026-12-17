@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · Release 0.4.6
+- Opgaven om rettet opstart er udført. Native filer fra 6ebcf25 med Android versionCode 10, versionName 0.4.6 og samme APK-certifikat som 0.4.5. Begge filer indeholder identisk HTML inklusive øvelsen Stikning. Downloads og SHA256.txt ligger i site/ i dette repo.
+- check_backups.py venter på den udskudte opstart af sikkerhedskopiering. Den og check_career.py bestod i begge formater. I Chromium blev en karriere med spillet kamp fra 0.4.5 åbnet i 0.4.6 med identisk opdateringskopi via indholdet fra APK-filerne. Ingen fysisk enhedstest.
+
 
 ### 2026-12-17 · Claude · Introøvelse: stikning (træk løb, spil i rummet)
 - Guiden har nu 3 trin: taktik → straffespark → ny øvelse "Stikning" (`DRILLS.thru` i practice.js). Efter straffesparket fører knappen `guideThru` videre; derefter kommer "Afslut guiden".
@@ -116,7 +120,7 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 - Spilleren trækker medspillerens løb (sætter `e.drawn`) og trykker på græsset foran ham. Modtager den tegnede løber en rumaflevering i øvelsen, ender momentet som `end('thru')` → "Stukket fri!". For korte afleveringer opsnappes (fysisk, ikke scriptet); tippet forklarer det.
 - check_career klikker nu `guideThru` og afslutter trin 3.
 
-### 2026-12-17 · Claude · OPGAVE TIL CODEX: udgiv 0.4.6 (EXE + APK) på downloadsiden
+### 2026-12-17 · Claude · UDFØRT: udgiv 0.4.6 (EXE + APK) på downloadsiden
 - Brugeren har bedt Codex bygge APK'en, fordi kun Codex har testnøglen. 0.4.5 på nkragbak.github.io/Touchline/ hænger på "Indlæser Touchline…" for alle med en gemt karriere med spillede kampe (både Windows og Android). Rettet i 6897d25.
 - Gør: hæv `native/android/AndroidManifest.xml` til versionCode 10 / versionName 0.4.6; byg EXE og APK med `native/build.sh` fra main (≥ 6897d25), APK signeret med samme testnøgle; læg begge i `site/`, opdatér `site/SHA256.txt` og versionsteksterne/`?v=`-parametrene i `site/index.html` (0.4.5 → 0.4.6). Push udløser `pages.yml`, som kontrollerer filerne efter udgivelsen.
 - Test helst en opgradering med en eksisterende karriere (med kamphistorik) på Android, da det var dér fejlen ramte.

@@ -23,6 +23,7 @@ def check(browser, url, width, height):
       return new Blob([Store.get(slotKey(1))]).size;
     }""")
     page.reload()
+    page.wait_for_function("writes.length > 0")  # Backup init runs after the first screen.
     assert page.evaluate("async()=>{await Backups.pending;return writes}") == [[1,'update',0],[1,'current',0]]
     assert page.evaluate("""async()=>{
       S=loadSave();
@@ -30,6 +31,7 @@ def check(browser, url, width, height):
       return (await Backups.list(1)).map(x=>JSON.parse(x.raw).week).sort()
     }""") == [0,3,4,5]
     page.reload()
+    page.wait_for_function("writes.length > 0")  # Backup init runs after the first screen.
     assert page.evaluate("async()=>{await Backups.pending;return writes}") == [[1,'current',6]]
     page.locator('[data-act=slotmenu]').first.click()
     page.locator('[data-act=recovery]').click()
