@@ -1,0 +1,31 @@
+name: Import Touchline download page
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-downloads.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: nkragbak/nkragbak.github.io
+          ref: 57c7d3ee8255f40443214a71f33ffc4781054893
+          sparse-checkout: Touchline
+          path: source
+          persist-credentials: false
+      - run: |
+          set -eu
+          test ! -e site
+          cp -a source/Touchline site
+          (cd site && sha256sum -c SHA256.txt)
+          sed -i '/^## Seneste ændringer/a\ \n### 2026-12-17 · Codex · Selvstændig downloadside\n\n- Udgiv fremover fra site/ i Touchline via GitHub Pages. Opdatér site/index.html, begge installationsfiler og site/SHA256.txt sammen. Ingen ændring i spillet.' AGENTS.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site AGENTS.md
+          git commit -m "Import verified Touchline downloads and landing page"
+          git push origin HEAD:main
