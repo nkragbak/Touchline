@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · Release 0.4.5 · Build 9
+- native/android/AndroidManifest.xml hævet til versionCode 9. Native filer fra 46ade99 med denne versionsændring. APK har samme signatur som 0.4.4. Begge filer indeholder samme HTML med versionsfingeraftryk til automatiske kopier.
+- Downloads på nkragbak.github.io/Touchline/ med SHA256.txt. Eksportér gerne karrieren manuelt før opdatering. Windows-filen er usigneret.
+
 ### 2026-12-17 · Codex · 0.4.5 · Lokal gendannelse
 - Claude kan opdatere js/game.js og js/ui.js. Hovedmenu → ••• → Gendan eller Importér en karriere → Automatiske kopier. IndexedDB holder tre tidligere tilstande pr. plads og en separat kopi ved første start efter ændret spilindhold. Sletning af pladsen fjerner også automatiske kopier. Manuel eksport er uændret.
 - native/bundle.py giver BACKUP_BUILD et fingeraftryk. Windows bruger fortsat samme WebView2-profil og spejler aktive pladser og opdateringskopier til Dokumenter/Touchline/Saves. Se native/README.md. Ingen ny cloudtjeneste.
