@@ -347,7 +347,7 @@ function texSign(text, bg) {
     g.fillStyle = bg; g.fillRect(0, 0, W, Hh);
     g.fillStyle = lum(bg) > 0.65 ? '#14181c' : '#ffffff';
     g.font = '800 46px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text.toUpperCase(), W / 2, Hh / 2 + 2);
+    g.fillText(text.toUpperCase(), W / 2, Hh / 2 + 2, W-30);
   });
 }
 const SPONSORS = {
@@ -429,7 +429,7 @@ function g3Stand(o) {
   const roof = box(o.L + 2, 0.45, depth, g3Mat('#8f979f'), 0, roofY + 0.4, roofFront + depth / 2 - 0.5); roof.rotation.x = 0.04; roof.castShadow = true;
   const top = [roof];
   for (let x = -hl + 6; x <= hl - 5; x += 12) { const beam = box(0.35, 0.9, depth, steel, x, roofY + 1.0, roofFront + depth / 2 - 0.5); beam.rotation.x = 0.04; top.push(beam); }
-  const fascia = box(o.L + 2, 1.6, 0.3, g3Mat('#ffffff'), 0, roofY + 0.2, roofFront - 0.6); fascia.userData.sign = o.fascia;
+  const fascia = box(o.L + 2, 1.6, 0.3, new THREE.MeshLambertMaterial(), 0, roofY + 0.2, roofFront - 0.6); fascia.userData.sign = o.fascia;
   // gable ends: a fan from the front wall up the rake to the back
   for (const sx of [-hl, hl]) {
     const P = [[0, 0], [0, front + 0.3], [back + 0.2, roofY + 0.3], [back + 0.2, 0]];
@@ -784,15 +784,6 @@ function g3Build() {
   g3Goal(0, 1); g3Goal(105, -1);
   g3CornerFlags();
   G3.boards = new THREE.Group(); S.add(G3.boards);
-  // the ground: a two-tier main stand with boxes on the far touchline, big single tiers behind both goals,
-  // a stand behind the camera, open corners with the floodlight pylons
-  G3.stands = [
-    g3Stand({ at: [-9, 52.5], face: 'x-', L: 112, tiers: [{ rows: 14 }, { rows: 16, gap: 2.8, boxes: true }], fascia: 'club', roofOver: 1.5 }),
-    g3Stand({ at: [77, 52.5], face: 'x+', L: 112, tiers: [{ rows: 18 }], fascia: 'sponsor', roofOver: 2 }),
-    g3Stand({ at: [34, -10], face: 'y-', L: 80, tiers: [{ rows: 22 }], fascia: 'club', roofOver: 3 }),
-    g3Stand({ at: [34, 115], face: 'y+', L: 80, tiers: [{ rows: 22 }], fascia: 'sponsor', roofOver: 3, away: [-40, -12] })
-  ];
-  try { g3Crowd(); } catch (e) { console.warn("Crowd unavailable", e); G3.crowd = null; }
   G3.dugouts = [g3Dugout(42), g3Dugout(63)];
   g3TechnicalAreas();
   // floodlights
@@ -852,6 +843,36 @@ function g3Build() {
   G3.cf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.2, 0.13), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide }), 380);
   G3.cf.visible = false; G3.cf.frustumCulled = false; S.add(G3.cf); G3.cfP = [];
 }
+// A compressed scale keeps the crowd within the original mobile budget.
+function g3Stadium(cap) {
+  const rows=clamp(Math.round(cap/1250),6,22);
+  if(G3.standRows===rows)return;
+  for(const st of G3.stands||[]){
+    G3.scene.remove(st.g);
+    st.g.traverse(m=>m.geometry?.dispose());
+    // Concrete, steel and club colours share the global material cache.
+    for(const m of [...st.rakes,st.fascia]){
+      m.material.map?.dispose();
+      m.material.dispose();
+    }
+  }
+  if(G3.crowd){
+    const {body}=G3.crowd;
+    G3.scene.remove(body);
+    body.dispose(); body.geometry.dispose();
+    body.material.map.dispose(); body.material.dispose();
+    G3.crowd=null;
+  }
+  const tiers=(n,double)=>double ? [{rows:Math.ceil(n/2)},{rows:Math.floor(n/2),gap:2.8,boxes:true}] : [{rows:n}];
+  G3.stands=[
+    g3Stand({at:[-9,52.5],face:'x-',L:112,tiers:tiers(rows+Math.round(rows*.36),rows>=13),fascia:'club',roofOver:1.5}),
+    g3Stand({at:[77,52.5],face:'x+',L:112,tiers:tiers(Math.round(rows*.82),rows>=21),fascia:'sponsor',roofOver:2}),
+    g3Stand({at:[34,-10],face:'y-',L:80,tiers:tiers(rows,rows>=18),fascia:'club',roofOver:3}),
+    g3Stand({at:[34,115],face:'y+',L:80,tiers:tiers(rows,rows>=18),fascia:'sponsor',roofOver:3,away:[-40,-12]})
+  ];
+  G3.standRows=rows;
+  try { g3Crowd(); } catch (e) { console.warn("Crowd unavailable", e); G3.crowd = null; }
+}
 /* per-match dressing: home colours in the stand, club name on the roof and the clubhouse, sponsors by league */
 function g3Prep() {
   if (!M || G3.match === M) return;
@@ -859,6 +880,9 @@ function g3Prep() {
   for (const mat of g3Shirts.values()) mat.dispose();
   g3Shirts.clear();
   const home = M.home ? myClub() : oppClub();
+  const neutral=M.fix?.neutral;
+  const capacity=neutral?30000:home.cap||18000;
+  g3Stadium(capacity);
   const swap = (m, t) => { if (m.material.map) m.material.map.dispose(); m.material.map = t; m.material.needsUpdate = true; };
   const away = M.home ? oppClub() : myClub(), texs = {};
   const seats = (rows, isAway) => texs[rows + (isAway ? 'a' : 'h')] || (texs[rows + (isAway ? 'a' : 'h')] = isAway ? texSeats(rows, away.c1, away.c2, '#7d838a', 0) : texSeats(rows, home.c1, home.c2, home.c1, 0));
@@ -871,10 +895,9 @@ function g3Prep() {
   for (const st of G3.stands) {
     for (const r of st.rakes) swap(r, seats(r.userData.rows, r.userData.away));
     st.g.traverse(m => { if (m.userData && m.userData.club) m.material = g3Mat(home.c1); });
-    const t = st.fascia.userData.sign === 'club' ? texSign(home.name, home.c1) : texSign(S.nation === 'dk' ? 'TOUCHLINE · SUPERLIGA' : 'TOUCHLINE · LIGA', '#14213d');
+    const t = st.fascia.userData.sign === 'club' ? texSign(neutral?'TOUCHLINE · FINALE':home.name+' · '+capacity.toLocaleString('da-DK'), neutral?'#14213d':home.c1) : texSign(S.nation === 'dk' ? 'TOUCHLINE · SUPERLIGA' : 'TOUCHLINE · LIGA', '#14213d');
     t.wrapS = THREE.RepeatWrapping; t.repeat.set(st.fascia.geometry.parameters.width / 40, 1);
-    if (st.fascia.material.map) st.fascia.material.map.dispose();
-    st.fascia.material = new THREE.MeshLambertMaterial({ map: t });
+    swap(st.fascia,t);
   }
   const nat = S.nation === 'dk' ? 'dk' : 'en';
   if (G3.nat !== nat) {

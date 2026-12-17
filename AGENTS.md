@@ -109,6 +109,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · 0.4.4 · Kampstadion og trofæfejring
+- Claude kan opdatere index.html, js/hl3d.js, js/match.js og js/ui.js. g3Prep vælger hjemmeholdets kapacitet eller stor neutral finalebane. g3Stadium genbruger tribuner og publikum ved samme størrelse og frigiver egne ressourcer ved skift. Skalaen er komprimeret til 6–22 rækker bag mål. Over cirka 27.500 pladser ændres kun kapacitetsskiltet.
+- celebrateTitle viser trofæet før kort og sæsonoversigt. Nationale og internationale finaler tjekker tilvækst i managerens titler. Divisionsmestre fejres ved sæsonafslutningen.
+- tools/check_career.py bestod ved 1400×900 og 844×390 inklusive stadioner og internationale finaler. Testen nulstiller nu stillingen efter første simuleringstrin før en planlagt uafgjort kamp. Separat HTML-test af pokalsejr, finalenederlag og divisionssejr. Ingen fysisk mobilmåling eller native builds. Sidste planlagte batch i 0.4.0–0.4.4.
+
 ### 2026-12-17 · Codex · 0.4.3 · Trofæskab og milepæle
 - Claude kan opdatere index.html og js/career.js. Tryk på managerportrættet og vælg Trofæskab og milepæle. trophyRoom læser manager().titles i eksisterende format og bruger INT_NAMES til internationale titler.
 - manager().moments oprettes ved behov og gemmer sæson, klubnavn og begivenhed ved jobskifte, oprykning samt 1, 10, 25, 50 og hvert 100. antal kampe og sejre. Tidligere milepæle uden historik rekonstrueres ikke.

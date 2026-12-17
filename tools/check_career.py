@@ -44,7 +44,19 @@ def check(browser, url, width, height):
     click("guideKick")
     assert run("return G3.active && !!document.querySelector('.cvwrap.g3 #mgl')")
     # The remaining drill checks exercise game logic without submitting more GPU frames.
-    run("G3.r.render=()=>{}")
+    run("""G3.r.render=()=>{};
+      const cap=myClub().cap, refresh=()=>{G3.match=null;g3Prep()};
+      myClub().cap=8000;refresh();
+      const small=G3.crowd.body;refresh();
+      if(G3.crowd.body!==small)throw Error('stadium cache');
+      myClub().cap+=2500;refresh();
+      if(G3.crowd.body.count<=small.count||small.parent)throw Error('stadium expansion');
+      M.home=false;refresh();
+      if(G3.standRows!==clamp(Math.round(oppClub().cap/1250),6,22))throw Error('away ground');
+      M.fix.neutral=true;refresh();
+      if(G3.standRows!==22||G3.stands[2].rakes.length!==2)throw Error('final ground');
+      M.home=true;delete M.fix.neutral;myClub().cap=cap;refresh();
+    """)
     run("""
       H.wait=false;
       Object.assign(H.ball,{owner:null,x:GL-.03,y:.05,z:1,vy:-22});
@@ -349,13 +361,18 @@ def check(browser, url, width, height):
         VIEW='prematch'; renderHub();
         startMatch(f);clearTimeout(MT);
         if(M.on.o.length!==11)throw Error('visitors');
+        M.g.u=M.g.o=0; // startMatch runs a tick before the scripted draw.
         if(f.group!=null && n===0){
           fullTime();if(M.phase!=='ft')throw Error('group draw');
         }else if(f.neutral){
           fullTime();if(!M.et)throw Error('knockout');
           M.pens={u:5,o:4};
         }else M.g.u=4;
-        finishMatch();closeModal();n++;
+        finishMatch();
+        const cup=document.querySelector('.titleCup');
+        if(!!cup!==!!f.neutral)throw Error('final celebration');
+        if(cup)cup.click();
+        closeModal();n++;
         if(S.week!==w||nextFix()?.intl!=null)throw Error('week');
        }
        if(n!==count||t.winners[k]!==id||t.winners[3]!==id||U().trophies.length!==2)throw Error('winners '+country+n);

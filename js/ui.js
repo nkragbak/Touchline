@@ -608,6 +608,11 @@ function popText(x, y, html, cls = '') {
   e.style.left = clamp(x, Math.min(150, innerWidth / 2), innerWidth - Math.min(150, innerWidth / 2)) + 'px'; e.style.top = y + 'px'; document.body.appendChild(e);
   setTimeout(() => e.remove(), 1600);
 }
+function celebrateTitle(kind,title,season,after) {
+  reward({gold:true,tag:['Divisionsmester','Pokalvinder','International mester'][kind],
+    art:`<span class="titleCup">${trophyIcon(kind)}</span>`,title,profile:myClub().name,
+    detail:'Sæson '+season,footer:'Nyt trofæ i dit trofæskab',after});
+}
 function welcomePlayer(p,tag,footer) {
   reward({title:fullname(p),tag,footer,detail:myClub().name,
     art:`<span class="welcomeFace">${face(p,98)}${crest(myClub(),40)}</span>`,
@@ -1164,7 +1169,9 @@ function completeWeek(res) {
   VIEW = 'home'; HSEL = null; PICK = null;
   renderHub();
   if (S.u.sacked) return;
-  revealCards(summary ? () => seasonModal(summary) : null);
+  const next=()=>revealCards(summary ? () => seasonModal(summary) : null);
+  if(summary?.pos===1)celebrateTitle(0,summary.div+'. division',summary.season,next);
+  else next();
 }
 function seasonModal(s) {
   const ch = s.champs.map(id => esc(clubById(id).name));

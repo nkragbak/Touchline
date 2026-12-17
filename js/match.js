@@ -352,6 +352,7 @@ function soEnd() {
 
 /* finishing: write results into the world */
 function finishMatch() {
+  const previousTitles=manager().titles.length;
   trackGame();
   const f = M.fix, u = U();
   let REP = null; try { REP = M.rep || matchReport(); keepReport(REP); } catch (e) { console.error(e); }
@@ -393,7 +394,9 @@ function finishMatch() {
     tagRep();
     M=null; MO=null; save();
     document.getElementById('matchroot').innerHTML=''; document.body.classList.remove('inmatch');
-    VIEW='home'; HSEL=null; PICK=null; renderHub(); revealCards();
+    VIEW='home'; HSEL=null; PICK=null; renderHub();
+    if(manager().titles.length>previousTitles)celebrateTitle(2,INT_NAMES[f.intl],S.season,()=>revealCards());
+    else revealCards();
     return;
   }
   if (f.cup) {
@@ -406,7 +409,9 @@ function finishMatch() {
     M = null; MO = null;
     cupAfterMatch(); save();
     document.getElementById('matchroot').innerHTML = ''; document.body.classList.remove('inmatch');
-    VIEW = 'home'; HSEL = null; PICK = null; renderHub(); revealCards();
+    VIEW = 'home'; HSEL = null; PICK = null; renderHub();
+    if(manager().titles.length>previousTitles)return celebrateTitle(1,cupName(),S.season,()=>revealCards());
+    revealCards();
     if (won) setTimeout(() => { const k = kit(true); confetti(innerWidth / 2, innerHeight * 0.35, f.neutral ? 220 : 110, [k[0], k[1], '#ffd23f', '#ffffff']); }, 250);
     return;
   }

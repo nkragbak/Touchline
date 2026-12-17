@@ -1247,6 +1247,12 @@ button,input,select,textarea{accent-color:var(--acc)}
  .yReveal .yst em{display:inline-block;animation-delay:calc(var(--delay) + 160ms)}
  .welcomeStats{animation:rewardIn .24s .18s both}
 }
+.titleCup{display:block;color:#ffda62;width:104px;filter:drop-shadow(0 0 16px #fbaa3655)}
+.titleCup svg{display:block;width:100%}
+@media(prefers-reduced-motion:no-preference){
+ .titleCup{animation:liftCup .75s ease-out both}
+ @keyframes liftCup{0%{opacity:0;transform:translateY(50px) scale(.5)}70%{transform:translateY(-6px) scale(1.09)}}
+}
 .reward.golden{--accent:#ffda62}
 .rewardCard{display:grid;justify-items:center;gap:7px;position:relative;overflow:hidden;width:min(410px,94vw);padding:24px 16px;border:1px solid #ffffff36;border-radius:20px;background:radial-gradient(ellipse at 50% -40%,var(--club),transparent 72%),#0a1c24;box-shadow:0 20px 70px #0009;animation:rewardIn .26s ease-out}
 .rewardArt{display:grid;filter:drop-shadow(0 0 15px #ffffff42)}
