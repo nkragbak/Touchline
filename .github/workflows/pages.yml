@@ -19,10 +19,18 @@ jobs:
       - uses: actions/checkout@v4
       - run: cd site && sha256sum -c SHA256.txt
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - uses: actions/deploy-pages@v4
         id: deployment
+      - name: Verify published downloads
+        run: |
+          set -eu
+          base=https://nkragbak.github.io/Touchline
+          cd "$RUNNER_TEMP"
+          for file in index.html Touchline.exe Touchline.apk; do
+            curl -fsSL --retry 4 "$base/$file?check=$GITHUB_SHA" -o "$file"
+          done
+          cmp index.html "$GITHUB_WORKSPACE/site/index.html"
+          sha256sum -c "$GITHUB_WORKSPACE/site/SHA256.txt"
