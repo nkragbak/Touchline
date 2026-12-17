@@ -1193,6 +1193,20 @@ button,input,select,textarea{accent-color:var(--acc)}
 :root[data-theme=light] .o1{color:var(--red)}
 :root[data-theme=light] .o3{color:var(--g2)}
 :root[data-theme=light] .o4{color:#006479}
+
+/* Match statistics use the selected theme. Keep controls over the pitch dark. */
+:root[data-theme=light] .match:not(.mom){background:#e8f0f1}
+:root[data-theme=light] .match .pw.live .hint{color:#49646a}
+:root[data-theme=light] .match :is(.mside,.mdash){color:#102e33;--mut:#49646a;--yel:#885600}
+:root[data-theme=light] .match :is(.mside,.dcard){background:#fff;border-radius:8px}
+:root[data-theme=light] .match .mside{padding:8px}
+:root[data-theme=light] .match :is(.dhead,.ptop div,.ptop b,.thirds b,.lanes b,.srows b,.dtab h4 span,.feed li.big,.feed li.goal){color:#102e33}
+:root[data-theme=light] .match :is(.dcard h4,.dcard h4 small,.lanes,.thirds,.dsub,.leg,.srows span,.feed li i,.feed li.quiet){color:#49646a}
+:root[data-theme=light] .match .msvg text{fill:#49646a}
+:root[data-theme=light] .match .feed li{border-color:#dbe8e9}
+:root[data-theme=light] .match .feed li.goal-o{color:#982417}
+:root[data-theme=light] .match .feed li.yellow:after{background:#f9c514}
+:root[data-theme=light] .match .mctl :is(.btn:not(.go),.seg button:not(.on),.seg){color:#102e33;background:#edf3f3;border-color:#c8d8da}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

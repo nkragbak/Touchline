@@ -208,7 +208,7 @@ function texNet() {
   return tex;
 }
 const SKIES = {
-  sun: [['#3f7fc4', 0], ['#86b6e0', 0.36], ['#dbe9ef', 0.49], ['#c9d8cf', 0.52], ['#8fa88f', 1]],
+  sun: [['#3f7fc4', 0], ['#70bffc', 0.36], ['#ceecff', 0.49], ['#c9d8cf', 0.52], ['#8fa88f', 1]],
   cloud: [['#7f8c98', 0], ['#a9b4bd', 0.36], ['#cfd6db', 0.49], ['#bcc6c2', 0.52], ['#7f9180', 1]],
   rain: [['#4e5964', 0], ['#76818b', 0.36], ['#a3acb3', 0.49], ['#959f9c', 0.52], ['#66766a', 1]],
   storm: [['#363f48', 0], ['#5a646d', 0.36], ['#89929a', 0.49], ['#7d8683', 0.52], ['#56645a', 1]],
@@ -231,7 +231,7 @@ function texGlow() { return cvTex(64, 64, g => { const r = g.createRadialGradien
 function texFlake() { return cvTex(32, 32, g => { const r = g.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }); }
 /* light, sky, turf and the falling weather for this match */
 const WX3 = {
-  sun: { fog: ['#cfdde6', 150, 520], hemi: ['#d6e8ff', '#849574', 0.58], sun: ['#ffe1b9', 1.54], direction: [36, 30, 17], exp: 1.0 },
+  sun: { fog: ['#cfdde6', 150, 520], hemi: ['#e1f2ff', '#abc18f', 0.83], sun: ['#fff1d6', 1.64], direction: [21, 49, 12], exp: 1.09 },
   cloud: { fog: ['#b9c3ca', 110, 460], hemi: ['#e3e9ee', '#4a5f48', 0.95], sun: ['#e9edf2', 0.55], exp: 1.05 },
   rain: { fog: ['#8d98a1', 60, 300], hemi: ['#c6d0d8', '#3a4b39', 0.78], sun: ['#dfe6ee', 0.38], exp: 0.97, wet: 0.7, glow: true },
   storm: { fog: ['#727d86', 40, 220], hemi: ['#b9c3cb', '#33433a', 0.72], sun: ['#dfe6ee', 0.28], exp: 0.95, wet: 1, glow: true },

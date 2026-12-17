@@ -1482,23 +1482,24 @@ function line3(x1, y1, x2, y2, cam) {
   cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke();
 }
 function drawWorld(cam, homeKit) {
-  // sky and stand
-  const sky = cx.createLinearGradient(0, 0, 0, HOR + 40); sky.addColorStop(0, '#0b1a2b'); sky.addColorStop(1, '#1d3346');
+  const sunny = M.wx === "sun";
+  const sky = cx.createLinearGradient(0, 0, 0, HOR + 40); sky.addColorStop(0, sunny ? '#65bafa' : '#0b1a2b'); sky.addColorStop(1, sunny ? '#dcf3ff' : '#1d3346');
   cx.fillStyle = sky; cx.fillRect(0, 0, CW, CH);
   const st = [proj(-40, -14, 0, cam), proj(108, -14, 0, cam), proj(108, -14, 16, cam), proj(-40, -14, 16, cam)];
-  if (st.every(Boolean)) quad(st, '#161d24');
+  if (st.every(Boolean)) quad(st, sunny ? '#647781' : '#161d24');
   const cols = [homeKit[0], homeKit[1], '#d9d9d9', '#3a3f45', homeKit[0], '#8a8f96', '#ffffff'];
   for (const c of CROWD) { const s = proj(c.x, -14, c.z, cam); if (!s) continue; cx.fillStyle = cols[c.c]; cx.fillRect(s[0], s[1], Math.max(1.5, s[2] * 0.35), Math.max(1.5, s[2] * 0.35)); }
-  // floodlight glow
-  const gl = cx.createRadialGradient(CW * 0.15, 6, 2, CW * 0.15, 6, 120); gl.addColorStop(0, 'rgba(255,255,230,.35)'); gl.addColorStop(1, 'rgba(255,255,230,0)'); cx.fillStyle = gl; cx.fillRect(0, 0, CW, 140);
-  const gr = cx.createRadialGradient(CW * 0.85, 6, 2, CW * 0.85, 6, 120); gr.addColorStop(0, 'rgba(255,255,230,.35)'); gr.addColorStop(1, 'rgba(255,255,230,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, CW, 140);
+  if (!sunny) {
+    const gl = cx.createRadialGradient(CW * 0.15, 6, 2, CW * 0.15, 6, 120); gl.addColorStop(0, 'rgba(255,255,230,.35)'); gl.addColorStop(1, 'rgba(255,255,230,0)'); cx.fillStyle = gl; cx.fillRect(0, 0, CW, 140);
+    const gr = cx.createRadialGradient(CW * 0.85, 6, 2, CW * 0.85, 6, 120); gr.addColorStop(0, 'rgba(255,255,230,.35)'); gr.addColorStop(1, 'rgba(255,255,230,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, CW, 140);
+  }
   // grass
-  const far = proj(34, -14, 0, cam); cx.fillStyle = '#12502f'; cx.fillRect(0, far ? far[1] : HOR, CW, CH);
+  const far = proj(34, -14, 0, cam); cx.fillStyle = sunny ? '#429439' : '#12502f'; cx.fillRect(0, far ? far[1] : HOR, CW, CH);
   const near = cam.y - 0.8;
   for (let i = -1; i < 14; i++) {
     const y0 = i * 5.25, y1 = Math.min(near, y0 + 5.25); if (y0 >= near) break;
     const a = proj(-30, y0, 0, cam), b = proj(98, y0, 0, cam), c = proj(98, y1, 0, cam), d = proj(-30, y1, 0, cam);
-    if (a && b && c && d) quad([a, b, c, d], i % 2 ? '#17663c' : '#145a35');
+    if (a && b && c && d) quad([a, b, c, d], sunny ? (i % 2 ? '#65b94a' : '#57a943') : i % 2 ? '#17663c' : '#145a35');
   }
   // ad boards
   const ad = [proj(-12, -4, 0, cam), proj(80, -4, 0, cam), proj(80, -4, 0.9, cam), proj(-12, -4, 0.9, cam)];

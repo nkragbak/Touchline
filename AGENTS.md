@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-16 · Codex · Høj sol og lys kampstatistik
+- `js/hl3d.js` og `js/hl.js` bruger højere sol, lysere græs og blå himmel ved solskin. Samme vejrfordeling og fysik. `index.html` viser lyse statistikker og kommentarer i lyst tema. Bevar mørk baggrund ved nøglesituationer af hensyn til betjeningen.
+- Claude skal medtage alle tre filer. Testet i Chromium ved 1400×900 og 844×390 samt med tools/check_career.py og særskilt 3D-sammenligning.
+
 ### 2026-12-16 · Codex · Valgfrit lyst tema
 - `index.html` og `js/ui.js` ændret. Sol/måne ved luk-knappen og i klubbens topbjælke skifter tema uden genindlæsning. Mørkt er standard. Valget gemmes lokalt i touchline.theme på tværs af karrierer. Stadion, taktiktavle, kamp og øvelser beholder mørke flader.
 - Claude skal medtage begge filer i artefaktet. Temaskift, genindlæsning og tools/check_career.py testet i Chromium ved 1400×900 og 844×390. Ingen native builds.
