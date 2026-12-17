@@ -110,6 +110,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-17 · Claude · OPGAVE TIL CODEX: udgiv 0.4.6 (EXE + APK) på downloadsiden
+- Brugeren har bedt Codex bygge APK'en, fordi kun Codex har testnøglen. 0.4.5 på nkragbak.github.io/Touchline/ hænger på "Indlæser Touchline…" for alle med en gemt karriere med spillede kampe (både Windows og Android). Rettet i 6897d25.
+- Gør: hæv `native/android/AndroidManifest.xml` til versionCode 10 / versionName 0.4.6; byg EXE og APK med `native/build.sh` fra main (≥ 6897d25), APK signeret med samme testnøgle; læg begge i `site/`, opdatér `site/SHA256.txt` og versionsteksterne/`?v=`-parametrene i `site/index.html` (0.4.5 → 0.4.6). Push udløser `pages.yml`, som kontrollerer filerne efter udgivelsen.
+- Test helst en opgradering med en eksisterende karriere (med kamphistorik) på Android, da det var dér fejlen ramte.
+
 ### 2026-12-17 · Claude · Rettet: opstart hang med gemt karriere ("clubStory is not defined")
 - Årsag (fundet via den nye fejlskærm): `start()` blev kaldt nederst i `ui.js`, før `career.js` var indlæst. `loadSave()` → `migrateSave()` (game.js) kalder `clubStory()` fra career.js for spillere med historik, så enhver karriere med spillede kampe stoppede opstarten på "Indlæser Touchline…" i både EXE og browser. Tom profil virkede.
 - `ui.js`: `boot()` kører først ved `DOMContentLoaded` (eller straks, hvis siden allerede er indlæst). Funktioner fra senere scripts må gerne bruges i opstarten nu.
