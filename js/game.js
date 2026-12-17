@@ -10,8 +10,8 @@ const seasonWeeks = () => firstPhase() + (isSplit() ? divSize() - 2 : 0);
 /* growth per week is tuned for an 18-week season; longer seasons give the same total over the year */
 const wkScale = () => 18 / seasonWeeks();
 const clubById = id => S.clubs[id] ?? S.abroad?.[id];
-const P = id => S.players[id];
-const clubPlayers = cid => Object.values(S.players).filter(p => p.club === cid);
+const P = id => S.players[id] ?? S.visitor?.players[id];
+const clubPlayers = cid => S.visitor && cid===S.visitor.club ? Object.values(S.visitor.players) : Object.values(S.players).filter(p => p.club === cid);
 const U = () => S.u;
 const myClub = () => S.clubs[S.u.club];
 const isMine = p => p && p.club === S.u.club;
@@ -327,7 +327,7 @@ function cupTie(week) {
   return r ? r.ties.find(f => f.h === S.u.club || f.a === S.u.club) || null : null;
 }
 /* the next match we have to play this week: a cup tie first, then the league */
-function nextFix() { const ct = cupTie(S.week); if (ct && ct.hg == null) return ct; return myFixture(S.week); }
+function nextFix() { const intl=internationalFixture(); if(intl)return intl; const ct = cupTie(S.week); if (ct && ct.hg == null) return ct; return myFixture(S.week); }
 function cupWinner(f) { return f.hg > f.ag ? f.h : f.ag > f.hg ? f.a : f.pens && f.pens[0] > f.pens[1] ? f.h : f.a; }
 const cupRoundName = k => S.cup.names[k];
 const cupPrize = k => CUP_PRIZE[S.cup.names.length - 1 - k] || 40000;

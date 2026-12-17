@@ -104,7 +104,7 @@ function renderHub() {
   app().innerHTML = `<div class="hub">
     <header class="top"><strong class="wordmark">Touchline</strong>
       <div class="who">${crest(c, 38)}<button class="mgrav" data-act="manager" title="${esc(u.name)}" aria-label="Manager: ${esc(u.name)}">${mgrFace(38)}</button><div><b>${esc(c.name)}</b><small>${esc(u.name)} · ${c.div}. division · ${S.week > 1 ? 'nr. ' + posOf(c.id) : 'opstart'}</small></div></div>
-      <div class="when"><b>Sæson ${S.season} · ${S.week === 0 ? 'Opstart' : 'Uge ' + S.week + ' af ' + seasonWeeks()}</b><small>${opp ? 'Næste: ' + esc(opp.name) + (fx.cup ? ` (${esc(cupName())}, ${fx.neutral ? 'neutral bane' : fx.h === c.id ? 'hjemme' : 'ude'})` : fx.h === c.id ? ' (hjemme)' : ' (ude)') : 'Ingen kamp i denne uge'}</small></div>
+      <div class="when"><b>Sæson ${S.season} · ${S.week === 0 ? 'Opstart' : 'Uge ' + S.week + ' af ' + seasonWeeks()}</b><small>${opp ? 'Næste: ' + esc(opp.name) + (fx.cup ? ` (${esc(INT_NAMES[fx.intl] || cupName())}, ${fx.neutral ? 'neutral bane' : fx.h === c.id ? 'hjemme' : 'ude'})` : fx.h === c.id ? ' (hjemme)' : ' (ude)') : 'Ingen kamp i denne uge'}</small></div>
       <div class="bal"><small>Saldo</small><b class="${c.balance < 0 ? 'neg' : ''}">${money(c.balance)}</b></div>
       ${themeSwitch()}<button class="btn go big" data-act="continue">${opp ? 'Kampdag' : 'Fortsæt'}</button>
       ${exitButton}
@@ -207,7 +207,8 @@ function showPlayer(id, card) {
     acts = `${f.k < 100 ? `<button class="btn" data-act="scout" data-id="${p.id}" ${q ? 'disabled' : ''}>${q ? 'Spejdes' : 'Send spejder'}</button>` : ''}
       <button class="btn go" data-act="bid" data-id="${p.id}">${p.club == null ? 'Tilbyd kontrakt' : 'Afgiv bud'}</button>${p.club != null && !c.country && !lo ? `<button class="btn" data-act="loanin" data-id="${p.id}">Spørg om leje</button>` : ''}`;
   }
-  if (!ours) acts += `<button class="btn" data-act="follow" data-id="${id}">${U().watch?.[id]?'Fjern fra ønskeliste':'Følg spiller'}</button>`;
+  if (S.visitor?.players[id]) acts='<small>Gæstespiller i den internationale turnering</small>';
+  else if (!ours) acts += `<button class="btn" data-act="follow" data-id="${id}">${U().watch?.[id]?'Fjern fra ønskeliste':'Følg spiller'}</button>`;
   if (card) acts = card;
   if(p.buyout) acts+=`<small>Frikøb · ${money(p.buyout)}</small>`;
   if(p.sellTo!=null) acts+=`<small>20 % af salget til ${esc(clubById(p.sellTo).name)}</small>`;
@@ -832,7 +833,7 @@ function vPrematch() {
   const first = home ? c : o, second = home ? o : c;
   // our side carries the manager: avatar and name under the club name
   const tname = t => t === c ? `<span class="tside"><b>${clink(t)}</b><button class="mgrtag" data-act="manager">${mgrFace(30)}<small>${esc(U().name)}</small></button></span>` : `<b>${clink(t)}</b>`;
-  const competition = fx.cup ? cupName() + ' · ' + cupRoundName(fx.rd) : c.div + '. division';
+  const competition = fx.intl!=null ? intLabel(fx) : fx.cup ? cupName() + ' · ' + cupRoundName(fx.rd) : c.div + '. division';
   const wx = WEATHER[weatherFor(fx)];
   const mentality = ['Bussen','Forsigtig','Balance','Offensiv','Alt frem'][u.tac.mentality + 2];
   const status = warn.find(w => w.includes('tom.')) || warn.find(w => w.includes('kondition')) || warn[0];
@@ -986,7 +987,8 @@ function renderPanel() {
   if (M.phase === 'ft') {
     const rows = Object.entries(M.played.u).map(([id, pos]) => ({ p: P(+id), pos, r: M.rat[id] })).filter(x => x.p).sort((a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos));
     const best = rows.slice().sort((a, b) => b.r - a.r)[0];
-    const res = M.pens ? (M.pens.u > M.pens.o ? 'Videre efter straffespark' : 'Ude efter straffespark') : M.g.u > M.g.o ? (M.fix.cup ? 'Videre' : 'Sejr') : M.g.u === M.g.o ? 'Uafgjort' : M.fix.cup ? 'Slået ud' : 'Nederlag';
+    const knockout=M.fix.cup && M.fix.group==null;
+    const res = M.fix.intl!=null && M.fix.neutral ? ((M.pens ? M.pens.u>M.pens.o : M.g.u>M.g.o) ? "Pokalen er vores!" : "Tabt finale") : M.pens ? (M.pens.u > M.pens.o ? 'Videre efter straffespark' : 'Ude efter straffespark') : M.g.u > M.g.o ? (knockout ? 'Videre' : 'Sejr') : M.g.u === M.g.o ? 'Uafgjort' : knockout ? 'Slået ud' : 'Nederlag';
     e.innerHTML = `<div class="pbox"><h2>${res}: ${esc(scoreText())}${M.pens ? ` <small>(${M.pens.u}–${M.pens.o} i straffesparkskonkurrencen)</small>` : M.et ? ' <small>efter forlænget spilletid</small>' : ''}</h2>
       <p>${M.ev.map(x => `${esc(pname(P(x.p)))} ${x.min}′${x.s === 'o' ? ' (' + esc(oppClub().short) + ')' : ''}`).join(' · ') || 'Ingen mål.'}</p>
       <div class="scroll"><table class="tbl compact"><thead><tr><th>Pos.</th><th>Spiller</th><th>Kondition</th><th>Karakter</th></tr></thead><tbody>${rows.map(x => `<tr class="${x === best ? 'me' : ''}"><td><span class="pos ${x.pos}">${POS_N[x.pos]}</span></td><td>${esc(pname(x.p))}${M.inj[x.p.id] ? ' <span class="tag inj">Skadet</span>' : ''}${M.yc[x.p.id] === 2 ? ' <span class="tag ban">Rødt</span>' : M.yc[x.p.id] ? ' <span class="tag ctr">Gult</span>' : ''}</td><td>${bar(M.fit[x.p.id], 100)}</td><td class="num"><b>${dec(x.r)}</b></td></tr>`).join('')}</tbody></table></div>
@@ -1071,7 +1073,7 @@ function continueWeek(confirmed=false) {
     return modal(`<h2>Afslut ungdomsoptaget?</h2><p>Du har ${I.places-I.signed.length} ledige pladser. Resten af årgangen forlader akademiet.</p><div class="row"><button class="btn go" data-act="intake">Mød årgangen</button><button class="btn" data-act="skipKids">Gå videre</button></div>`);
   if (S.u.sacked) return gameOver();
   ensureCup();
-  if (S.week === 0) { closeIntake(); processWeek(null); S.week = 1; save(); VIEW = 'home'; HSEL = null; PICK = null; renderHub(); return revealCards(); }
+  if (S.week === 0) { closeIntake(); processWeek(null); S.week = 1; internationalFixture(); save(); VIEW = 'home'; HSEL = null; PICK = null; renderHub(); return revealCards(); }
   const fx = nextFix();
   if (fx && fx.hg == null) { prepareTeam(fx); VIEW = 'prematch'; return renderHub(); }
   completeWeek(null);
@@ -1087,6 +1089,7 @@ function completeWeek(res) {
   let summary = null;
   if (isSplit() && !S.split && S.week === firstPhase() + 1) splitLeague();
   if (S.week > seasonWeeks()) summary = endSeason();
+  else internationalFixture();
   save();
   VIEW = 'home'; HSEL = null; PICK = null;
   renderHub();

@@ -34,7 +34,7 @@ function matchReport() {
     return { id, n: name(id), pos, r: Math.round(clamp(r, 3, 10) * 10) / 10, fit: Math.round(M.fit[id] ?? 0), why, sub: !!subOn[id] };
   }).sort((a, b) => a.sub - b.sub || POS.indexOf(a.pos) - POS.indexOf(b.pos));
   const R = {
-    id: M.no, s: S.season, wk: S.week, home: M.home, cup: !!M.fix.cup, et: !!M.et, pens: M.pens ? { ...M.pens } : null,
+    id: M.no, s: S.season, wk: S.week, home: M.home, cup: !!M.fix.cup, tournament: M.fix.intl!=null ? intLabel(M.fix) : null, et: !!M.et, pens: M.pens ? { ...M.pens } : null,
     name: { u: c.short, o: o.short }, full: { u: c.name, o: o.name }, col, g: { ...M.g }, len: Math.max(M.et ? 120 : 90, M.min),
     st: { shots: { ...st.shots }, on: { ...st.on }, xg: { u: +st.xg.u.toFixed(2), o: +st.xg.o.toFixed(2) }, poss: { ...st.poss }, pass: { ...st.pass }, passOk: { ...st.passOk },
       corners: { ...st.corners }, fouls: { ...st.fouls }, yel: { ...st.yel }, red: { ...st.red }, grid: st.grid.slice() },
@@ -166,7 +166,7 @@ function analysisHTML(R) {
   const tips = `<section class="dcard antips"><h4>Assistentens vurdering</h4><ul>${R.tips.map(t => `<li class="${t.tone}"><i aria-hidden="true">${t.tone === 'g' ? '▲' : t.tone === 'b' ? '▼' : '•'}</i><span>${esc(t.t)}</span></li>`).join('') || '<li class="n"><i>•</i><span>Intet skilte sig ud. En helt almindelig eftermiddag.</span></li>'}</ul></section>`;
   const mus = R.mu ? `<section class="dcard anmu"><h4>Taktiske fordele <small>minutter i kraft</small></h4>${R.mu.length ? `<ul>${R.mu.map(x => `<li class="${x.s === 'u' ? 'g' : 'b'}"><i aria-hidden="true">${x.s === 'u' ? '▲' : '▼'}</i><span><b>${esc(x.n)}</b> for ${esc(nm[x.s])} · ${esc(x.e)}</span><em>${x.m} min.</em></li>`).join('')}</ul>` : '<p class="dsub">Ingen af holdene havde en taktisk fordel i kampen.</p>'}</section>` : '';
   const goals = R.ev.length ? `<p class="angoals">${R.ev.map(e => `${sw(e.s)}${esc(e.n)} ${e.m}′${e.a ? ` <small>(${esc(e.a)})</small>` : ''}`).join(' · ')}</p>` : '';
-  return `<div class="anhead"><small>${res}${R.cup ? ' · pokal' : ''}${R.et && !R.pens ? ' · efter forlænget spilletid' : ''}${R.pens ? ` · ${R.pens.u}–${R.pens.o} i straffespark` : ''}</small><h2>${score}</h2>${goals}</div>
+  return `<div class="anhead"><small>${res}${R.tournament ? ' · '+esc(R.tournament) : R.cup ? ' · pokal' : ''}${R.et && !R.pens ? ' · efter forlænget spilletid' : ''}${R.pens ? ` · ${R.pens.u}–${R.pens.o} i straffespark` : ''}</small><h2>${score}</h2>${goals}</div>
     <div class="dgrid"><div class="dcol">${tips}${mus}${race}${maps}</div><div class="dcol">${stats}${rat}</div></div><div class="antip" hidden></div>`;
 }
 function showAnalysis(R) {

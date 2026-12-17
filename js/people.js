@@ -131,7 +131,7 @@ function pressQuestion(fx, o) {
   const streak = r => { let n = 0; for (let i = last.length - 1; i >= 0 && last[i] === r; i--) n++; return n; };
   const top = clubPlayers(c.id).sort((a, b) => b.gls - a.gls)[0];
   if (fx.cup && o.div < c.div) return { k: 'upset', q: `${o.name} spiller en division over jer. Kan I lave en overraskelse?` };
-  if (fx.cup) return { k: 'cup', q: `Hvor seriøst tager I ${cupName()}?` };
+  if (fx.cup) return { k: 'cup', q: `Hvor seriøst tager I ${INT_NAMES[fx.intl] || cupName()}?` };
   if (streak('L') >= 3) return { k: 'job', q: `Det er ${streak('L')} nederlag i træk. Står dit job på spil?` };
   if (streak('W') >= 3) return { k: 'run', q: `${streak('W')} sejre i træk. Hvor længe kan det her fortsætte?` };
   if (S.week > 3 && c.div === o.div && Math.abs(posOf(c.id) - posOf(o.id)) <= 2) return { k: 'six', q: `I ligger nr. ${posOf(c.id)}, de ligger nr. ${posOf(o.id)}. Er det en seks-points-kamp?` };

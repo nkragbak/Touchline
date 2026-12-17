@@ -82,54 +82,177 @@ function originLabel(code){
   return flag+' '+n.name;
 }
 
-function internationalSeason(top) {
-  const league=[],teams=[],runners=[];
-  function qualify(code,rows){
-    if(code==='us')return;
-    teams.push(rows[0]);
-    runners.push(rows[1]);
-  }
+// One calendar for all four competitions. Only the manager's opponent needs a squad.
+const INT_NAMES = ['Champions Cup','Europa Cup','American Cup','World Club Cup'];
+const INT_PRIZES = [500000,250000,300000,600000];
+const intLabel = f => INT_NAMES[f.intl]+' · '+f.stage;
+const ourTie = f => f.h===U().club || f.a===U().club;
+function guestClub(i) {
+  const [name,country,short,color]=[
+    ['Toronto North','ca','TOR','#a42438'],['Vancouver Harbour','ca','VAN','#235889'],
+    ['Monterrey Sol','mx','MON','#ce7122'],['Puebla Azul','mx','PUE','#247284'],
+    ['Rio Estrela','br','RIO','#167654']
+  ][i];
+  const id=900+i;
+  S.abroad ||= {};
+  S.abroad[id] ||= {id,name:name+' ('+origins[country].name+')',country,short,c1:color,c2:'#ffffff',rep:i===4?86:72,div:1,balance:2e6};
+  return id;
+}
+function startInternational() {
+  const domestic=S.europe?.domestic || S.clubs.filter(c=>c.div===1).map(c=>c.id);
+  const a=[],b=[],america=[];
   for(const [code,n] of Object.entries(NATIONS)){
-    if(n===NAT()){
-      qualify(code,top.slice(0,2).map(row=>{
-        const c=clubById(row.id);
-        return {name:c.name,id:c.id,power:teamStrength(c.id)};
-      }));
-      continue;
+    const last=S.europe?.league?.find(l=>l.code===code)?.rows;
+    const ids=code===S.nation ? domestic : [0,1,2,3].map(i=>{
+      const rank=n.clubs.findIndex(c=>c[0]===last?.[i]?.name);
+      return foreignClub(code,rank<0?i:rank).id;
+    });
+    if(code==='us'){america.push(...ids.slice(0,4)); continue;}
+    a.push(ids[0]);
+    (['en','es','de','it','fr','pt'].includes(code)?a:b).push(ids[1]);
+    b.push(ids[2]);
+    if(code==='en'||code==='es') b.push(ids[3]);
+  }
+  america.push(...[0,1,2,3].map(guestClub));
+  const free=[];
+  for(let w=2;w<=seasonWeeks();w++) if(!S.cup?.weeks.includes(w)) free.push(w);
+  const weeks=Array.from({length:8},(_,i)=>free[Math.round(i*(free.length-1)/7)]);
+  shuffle(a);
+  const groups=[0,4,8,12].map(i=>a.slice(i,i+4));
+  S.intl={season:S.season,weeks,groups,entries:[a,shuffle(b),shuffle(america),[]],winners:[],rounds:[]};
+  drawInternational();
+}
+function groupTable(g) {
+  const t=S.intl, rows=t.groups[g].map(id=>({id,pts:0,gd:0,gf:0}));
+  for(const round of t.rounds) for(const f of round){
+    if(f.group!==g || f.hg==null) continue;
+    for(const id of [f.h,f.a]){
+      const r=rows.find(x=>x.id===id), home=id===f.h;
+      const d=home?f.hg-f.ag:f.ag-f.hg;
+      r.pts+=d>0?3:d===0?1:0; r.gd+=d; r.gf+=home?f.hg:f.ag;
     }
+  }
+  return rows.sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf);
+}
+function drawInternational() {
+  const t=S.intl, rd=t.rounds.length, ties=[];
+  if(rd>=8)return;
+  function add(intl,h,a,stage,group){
+    ties.push({intl,h,a,stage,group,rd,cup:true,neutral:stage==='Finale',hg:null,ag:null,w:t.weeks[rd]});
+  }
+  if(rd<3) t.groups.forEach((g,i)=>{
+    const [a,b,c,d]=[[0,1,2,3],[2,0,1,3],[3,0,1,2]][rd];
+    const label='Gruppe '+'ABCD'[i]+' · '+(rd+1)+'/3';
+    add(0,g[a],g[b],label,i); add(0,g[c],g[d],label,i);
+  });
+  if(rd===6)t.entries[3]=[...t.winners.slice(0,3),guestClub(4)];
+  for(const [k,start] of [3,2,3,6].entries()){
+    if(rd<start || (rd>=6 && k!==3))continue;
+    let ids=t.entries[k];
+    if(rd>start)ids=t.rounds[rd-1].filter(f=>f.intl===k).map(cupWinner);
+    else if(k===0){
+      const tables=t.groups.map((_,i)=>groupTable(i));
+      ids=tables.flatMap((rows,i)=>[rows[0].id,tables[i^1][1].id]);
+    }
+    for(let i=0;i<ids.length;i+=2)add(k,ids[i],ids[i+1],({16:'Ottendedelsfinale',8:'Kvartfinale',4:'Semifinale',2:'Finale'})[ids.length]);
+  }
+  t.rounds.push(ties);
+}
+function visitingSquad(id) {
+  const c=clubById(id);
+  if(!c.country || S.visitor?.club===id)return;
+  Object.assign(c,{formation:c.formation||'4-3-3',mentality:0,fam:75,cap:32000});
+  const players={};
+  for(const [pos,count] of Object.entries({GK:2,DF:7,MF:7,FW:5})){
+    for(let i=0;i<count;i++){
+      const p=genPlayer(pos,28+c.rep*.48+rf(-8,6),undefined,c.country);
+      p.club=id; players[p.id]=p;
+    }
+  }
+  S.visitor={club:id,players};
+}
+function internationalFixture(until=S.week,simulate=false) {
+  if(!S.u || !until)return null;
+  if(S.intl?.season!==S.season)startInternational();
+  const t=S.intl;
+  while(!t.done && t.weeks[t.rounds.length-1]<=until){
+    const round=t.rounds.at(-1), mine=round.find(ourTie);
+    if(!simulate && mine && mine.hg==null && mine.w===until){
+      visitingSquad(mine.h===U().club?mine.a:mine.h);
+      return mine;
+    }
+    for(const f of round){
+      if(f.hg==null){
+        const ratio=clubById(f.h).rep/clubById(f.a).rep;
+        f.hg=poisson((f.neutral?1.25:1.4)*ratio); f.ag=poisson(1.25/ratio);
+        if(f.group==null && f.hg===f.ag)f.pens=penSim(f.h,f.a);
+      }
+      if(f.neutral)t.winners[f.intl]=cupWinner(f);
+    }
+    if(t.rounds.length===8)t.done=true;
+    else drawInternational();
+  }
+  return null;
+}
+function finishInternational(f) {
+  const win=f.group==null?cupWinner(f)===U().club:M.g.u>M.g.o;
+  let note='';
+  if(f.neutral && win){
+    const prize=INT_PRIZES[f.intl];
+    book('inc',INT_NAMES[f.intl],prize);
+    manager().titles.push(S.season+' · '+INT_NAMES[f.intl]);
+    (U().trophies ||= []).push({s:S.season,t:INT_NAMES[f.intl]});
+    note='Vi har vundet '+INT_NAMES[f.intl]+' og '+money(prize)+'!';
+  } else if(f.group==null)note=win?'Vi er videre!':'Vi er ude af turneringen.';
+  internationalFixture();
+  if(f.group!=null){
+    const rank=groupTable(f.group).findIndex(r=>r.id===U().club)+1;
+    note='Nr. '+rank+' i gruppen. '+(f.rd===2?(rank<=2?'Vi er videre!':'Vi er ude af turneringen.'):'De to bedste går videre.');
+  }
+  const pens=M.pens?' ('+M.pens.u+'–'+M.pens.o+' på straffe)':'';
+  mail(intLabel(f),esc(scoreText()+pens+' mod '+oppClub().name+'. '+note),'result');
+  for(const p of clubPlayers(U().club))p.fit=Math.min(100,p.fit+14+U().staff.fitness.r*.5);
+}
+function internationalSeason(top) {
+  internationalFixture(seasonWeeks(),true);
+  const league=[];
+  for(const [code,n] of Object.entries(NATIONS)){
+    if(code===S.nation)continue;
     const rows=n.clubs.slice(0,12).map(([name],i)=>({name,power:69-i*1.6,pts:0,gd:0}));
     for(const a of rows)for(const b of rows)if(a!==b){
       const diff=poisson(1.35*a.power/b.power)-poisson(1.1*b.power/a.power);
       a.gd+=diff;b.gd-=diff;a.pts+=diff>0?3:diff?0:1;b.pts+=diff<0?3:diff?0:1;
     }
     rows.sort((a,b)=>b.pts-a.pts||b.gd-a.gd);
-    league.push({code,rows});qualify(code,rows);
+    league.push({code,rows});
   }
-  // The ten champions qualify directly. Draw six second-placed clubs for a full bracket.
-  teams.push(...shuffle(runners).slice(0,16-teams.length));
-  const scores=[];
-  let draw=shuffle(teams);
-  while(draw.length>1){
-    const next=[];
-    for(let i=0;i<draw.length;i+=2){
-      const a=draw[i],b=draw[i+1],x=poisson(1.25*a.power/b.power),y=poisson(1.25*b.power/a.power);
-      const winner=x===y?(rnd()<a.power/(a.power+b.power)?a:b):x>y?a:b;
-      scores.push(a.name+' '+x+'–'+y+' '+b.name+(x===y?' · '+winner.name+' vinder på straffe':''));
-      next.push(winner);
-    }
-    draw=next;
-  }
-  const champ=draw[0];
-  S.europe={season:S.season,league,scores,champ:champ.name};
-  if(champ.id===U().club){
-    book('inc','Europacuppen',300000);manager().titles.push(S.season+' · Europacuppen');
-  }
-  mail('Europacuppen · '+champ.name+' vinder','Se resultater og udenlandske ligaer under Liga.','news');
+  S.europe={season:S.season,league,domestic:top.map(r=>r.id),winners:S.intl.winners};
+  delete S.visitor;
 }
 function internationalPanel() {
   const e=S.europe;
-  return `<details class="panel"><summary>Europacuppen og udlandet${e?' · sæson '+e.season:''}</summary>
-  <p>De ti europæiske mestre og seks lodtrukne sølvvindere mødes efter sæsonen. Kampene simuleres på neutral bane ud fra holdstyrke. Præmie til vinderen · ${money(300000)}.</p>
-  ${e?`<h3>${esc(e.champ)} vinder</h3>${e.scores.map((s,i)=>`<p>${i<e.scores.length-7?'Ottendedelsfinale':i<e.scores.length-3?'Kvartfinale':i<e.scores.length-1?'Semifinale':'Finale'} · ${esc(s)}</p>`).join('')}
-  ${e.league.map(l=>`<details><summary>${NATIONS[l.code].name} · 22 kampe</summary><ol>${l.rows.map(r=>`<li>${esc(r.name)} · ${r.pts} point</li>`).join('')}</ol></details>`).join('')}`:''}</details>`;
+  if(S.intl?.season!==S.season)startInternational();
+  const t=S.intl, me=U().club;
+  const club=id=>id===me?'<b>'+esc(myClub().name)+'</b>':esc(clubById(id).name);
+  const own=t.entries.findIndex(ids=>ids.includes(me));
+  const next=t.rounds.flat().find(f=>ourTie(f)&&f.hg==null);
+  const info=next?intLabel(next)+' · uge '+next.w:own<0?'Ikke kvalificeret':INT_NAMES[own]+' · fra uge '+t.weeks[[0,2,3][own]];
+  const format=['Fire grupper. De to bedste går videre på point, målforskel og scorede mål.','16 hold · knockout','Fire amerikanske klubber og fire gæster fra Canada og Mexico.','De tre pokalvindere og en gæst fra Brasilien.'];
+  return `<details class="panel"><summary>Internationale turneringer · ${esc(info)}</summary>
+    <p>${S.nation==='us'?'Top 4 spiller American Cup.':`Nr. 1${['en','es','de','it','fr','pt'].includes(S.nation)?' og 2':''} spiller Champions Cup. Resten af top ${['en','es'].includes(S.nation)?4:3} spiller Europa Cup.`} Pladserne følger sidste sæsons 1. division. I første sæson gælder startrækkefølgen.</p>
+    ${INT_NAMES.map((name,k)=>{
+      const matches=t.rounds.flat().filter(f=>f.intl===k);
+      return `<details ${next?.intl===k?'open':''}><summary>${name} · ${t.winners[k]!=null?'Vinder · '+club(t.winners[k]):'Fra uge '+t.weeks[[0,2,3,6][k]]}</summary>
+        <p>${format[k]} Vinderpræmie · ${money(INT_PRIZES[k])}</p>
+        ${k===0?t.groups.map((g,i)=>`<details ${g.includes(me)?'open':''}><summary>Gruppe ${'ABCD'[i]}</summary><ol>${groupTable(i).map(r=>`<li>${club(r.id)} · ${r.pts} point · målscore ${r.gf}–${r.gf-r.gd}</li>`).join('')}</ol></details>`).join(''):''}
+        ${[true,false].map(ours=>{
+          const fixtures=matches.filter(f=>ourTie(f)===ours);
+          if(!fixtures.length)return '';
+          const rows=fixtures.map(f=>`<p><small>Uge ${f.w} · ${f.stage}</small> · ${club(f.h)} ${f.hg==null?'–':f.hg+'–'+f.ag} ${club(f.a)} ${f.pens?'('+f.pens.join('–')+' på straffe)':''}</p>`).join('');
+          return ours?rows:`<details><summary>Andre kampe (${fixtures.length})</summary>${rows}</details>`;
+        }).join('')}</details>`;
+    }).join('')}
+    ${e?`<details><summary>Udlandet · sæson ${e.season}</summary>
+      ${e.winners?.map((id,i)=>`<p>${INT_NAMES[i]} · ${club(id)}</p>`).join('') || esc(e.champ||'')}
+      ${e.league.map(l=>`<details><summary>${NATIONS[l.code].name} · 22 kampe</summary><ol>${l.rows.map(r=>`<li>${esc(r.name)} · ${r.pts} point</li>`).join('')}</ol></details>`).join('')}</details>`:''}</details>`;
 }

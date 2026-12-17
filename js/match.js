@@ -258,7 +258,7 @@ function halfTime() {
 }
 function fullTime() {
   // cup ties can't end level: thirty minutes more, then penalties
-  if (M.fix.cup && M.g.u === M.g.o && !M.pens) {
+  if (M.fix.cup && M.fix.group==null && M.g.u === M.g.o && !M.pens) {
     clearTimeout(MT); SFX.whistle(2);
     if (!M.et) { M.et = true; M.min = 90; M.etEnd = 120 + ri(0, 2); M.phase = 'et'; say(`Slutfløjt efter 90 minutter: ${scoreText()}. Forlænget spilletid!`, 'big'); renderPanel(); return; }
     say('Stadig lige efter forlænget spilletid. Straffesparkskonkurrence!', 'big'); return startShootout();
@@ -388,6 +388,14 @@ function finishMatch() {
   matchCards(res, motm && !!M.played.u[motm[0]], M.challengeCard);
   if(f.cup)staffCards();
   const oc = oppClub();
+  if (f.intl!=null) {
+    finishInternational(f);
+    tagRep();
+    M=null; MO=null; save();
+    document.getElementById('matchroot').innerHTML=''; document.body.classList.remove('inmatch');
+    VIEW='home'; HSEL=null; PICK=null; renderHub(); revealCards();
+    return;
+  }
   if (f.cup) {
     const won = cupWinner(f) === u.club, rn = cupRoundName(f.rd), pens = M.pens ? ` (${M.pens.u}–${M.pens.o} efter straffespark)` : M.et ? ' efter forlænget spilletid' : '';
     mail(`${cupName()}, ${rn.toLowerCase()}: ${won ? 'videre' : 'ude'}`, `${esc(scoreText())}${pens} mod ${esc(oc.name)}. ${won ? (f.rd === S.cup.names.length - 1 ? '<b>Vi har vundet pokalen!</b>' : 'Vi er videre til næste runde.') : 'Pokaleventyret er slut for denne gang.'}`, 'news');

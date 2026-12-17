@@ -106,6 +106,7 @@ function vRules() {
     <li>Kraften i dit træk vælger et placeret skud eller et kraftskud; højden vælger du med, hvor du rammer bolden. Hvor hurtigt bolden flyver, afhænger af skyttens afslutning, og om han bruger sit stærke ben.</li>
     <li>Dribling gør ikke en spiller hurtigere med bolden; den hjælper ham med at tage imod og beholde bolden i en duel.</li></ul>
   <h3>Din karriere</h3><ul class="rules">
+    <li>Åbn Liga og vælg Internationale turneringer for at se, hvilke pladser der giver adgang. Spil kampene på Kampdag før ugens ligakamp. Vind Champions Cup, Europa Cup eller American Cup for at komme med i World Club Cup.</li>
     <li>Under Klub kan du delegere opgaver til staben (Delegér). Tryk på dit ansigt øverst for din managerprofil, hvor du også kan ændre dit udseende.</li>
     <li>Tryk på en klub eller en spiller, fx i ligatabellen, kampprogrammet, topscorerlisten eller kamprapporten, for at se deres kort. ‹ Tilbage fører dig til det forrige kort.</li>
     <li> Omdømmet stiger med fem point, når du når sæsonmålet, og falder med fire, hvis du misser. Førstepladsen giver seks ekstra. Højere omdømme åbner for større klubber.</li>

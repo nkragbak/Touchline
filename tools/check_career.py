@@ -250,12 +250,12 @@ def check(browser, url, width, height):
           if(isSplit()&&S.week===firstPhase())splitLeague();
         }
         endSeason();
-        if(!save()||!loadSave().europe||S.europe.scores.length!==15 || S.europe.league.length!==10)throw Error('season');
+        if(!save()||!loadSave().europe||S.europe.winners.length!==4 || S.intl.rounds.flat().length!==56 || S.europe.league.length!==10)throw Error('season');
       }
       U().sacked=false; VIEW='home'; renderHub(); return checks;
     """)
     nav("league")
-    page.locator("summary", has_text="Europacuppen").first.click()
+    page.locator("summary", has_text="Internationale turneringer").first.click()
     run("""myClub().balance=1e8;
       const target=clubPlayers(6).find(x=>willJoin(x));
       window.testPid=target.id; window.oldNation=target.nation; bidDialog(target.id);""")
@@ -315,6 +315,33 @@ def check(browser, url, width, height):
       mail('Bud','Test','offer',{pid:p.id,club:b.id,fee:100000,done:false});
       ACT.offer({id:S.inbox[0].id,ok:'1'});
       if(p.club!==b.id||myClub().balance!==cash+100000||p.nation!=='es')throw Error('foreign sale');
+    """)
+    run("""
+      HM.off=true;
+      for(const [country,id,k,count] of [['dk',0,0,8],['dk',1,1,6],['us',0,2,5]]){
+       genWorld(country);startCareer(id,'Test');closeIntake();S.week=1;VIEW='home';closeModal();renderHub();
+       const t=S.intl;
+       if(t.weeks.some(w=>S.cup.weeks.includes(w))||new Set(t.weeks).size!==8)throw Error('calendar');
+       let n=0;
+       for(const w of t.weeks){
+        S.week=w;
+        const f=nextFix();
+        if(f?.intl==null)continue;
+        if(f.intl!==k&&f.intl!==3)throw Error('competition');
+        VIEW='prematch'; renderHub();
+        startMatch(f);clearTimeout(MT);
+        if(M.on.o.length!==11)throw Error('visitors');
+        if(f.group!=null && n===0){
+          fullTime();if(M.phase!=='ft')throw Error('group draw');
+        }else if(f.neutral){
+          fullTime();if(!M.et)throw Error('knockout');
+          M.pens={u:5,o:4};
+        }else M.g.u=4;
+        finishMatch();closeModal();n++;
+        if(S.week!==w||nextFix()?.intl!=null)throw Error('week');
+       }
+       if(n!==count||t.winners[k]!==id||t.winners[3]!==id||U().trophies.length!==2)throw Error('winners '+country+n);
+      }
     """)
     page.close()
     assert not errors, errors

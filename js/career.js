@@ -6,7 +6,7 @@ function trackGame() {
   m.games++; m.styles[f]=(m.styles[f]||0)+1;
   const won=M.pens?M.pens.u>M.pens.o:M.g.u>M.g.o;
   if(won)m.wins++;
-  if(M.fix.cup&&won&&M.fix.rd===S.cup.names.length-1)m.titles.push(S.season+' · '+cupName());
+  if(M.fix.intl==null&&M.fix.cup&&won&&M.fix.rd===S.cup.names.length-1)m.titles.push(S.season+' · '+cupName());
 }
 function appearance(p,g,a) {
   const rows=p.history||=[];

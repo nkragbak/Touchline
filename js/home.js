@@ -144,7 +144,7 @@ function vHome() {
   const c=myClub(), fx=S.week>0 && nextFix(), home=fx && clubById(fx.h), away=fx && clubById(fx.a);
   const [priority,extra]=homePriorities();
   const venue=fx && (fx.neutral?'Neutral bane':fx.h===c.id?'Hjemmebane':'Udebane');
-  const label=fx ? 'Næste kamp · '+(fx.cup?esc(cupName())+' · '+esc(cupRoundName(fx.rd)):c.div+'. division · Uge '+S.week) : S.week?'Ingen kamp':'Opstart';
+  const label=fx ? 'Næste kamp · '+(fx.intl!=null?intLabel(fx):fx.cup?esc(cupName())+' · '+esc(cupRoundName(fx.rd)):c.div+'. division · Uge '+S.week) : S.week?'Ingen kamp':'Opstart';
   const teams = fx ? `${crest(home,78)}<b>${esc(home.name)}</b><i>VS</i><b>${esc(away.name)}</b>${crest(away,78)}` : `${crest(c,78)}<b>${esc(c.name)}</b>`;
   return `<div class="vhead"><h2>Klubben <small>${esc(NAT().name)} · ${c.div}. division</small></h2>
     <div class="row"><button class="btn sm" data-act="nav" data-v="grounds">Klubanlæg</button><button class="btn sm" data-act="duties">Delegér</button><button class="btn sm" data-act="manager">Manager</button></div></div>
@@ -166,7 +166,7 @@ function vGrounds() {
     <ul>${cur.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul><div class="row">${cur.acts.map(([l, a, v], i) => `<button class="btn ${i ? '' : 'go'}" data-act="${a}" data-v="${v}" data-id="${v}">${esc(l)}</button>`).join('')}</div></section>` : '';
   const fx = S.week > 0 ? nextFix() : null, opp = fx ? clubById(fx.h === c.id ? fx.a : fx.h) : null;
   const [priority, extra] = homePriorities();
-  const match = `<section class="hmatch"><div><span class="tagk">${opp ? fx.cup ? `${esc(cupName()).toUpperCase()} · ${esc(cupRoundName(fx.rd)).toUpperCase()}` : (fx.h === c.id ? 'HJEMME' : 'UDE') + ` · UGE ${S.week}` : S.week === 0 ? 'OPSTART' : 'INGEN KAMP'}</span><p>${opp ? `${esc(fx.h === c.id ? c.name : opp.name)} <span>v</span> ${esc(fx.h === c.id ? opp.name : c.name)}` : S.week ? 'Videre til næste uge' : 'Start sæsonen'}</p></div><button class="btn go big" data-act="continue">${opp ? 'Kampdag' : 'Fortsæt'}</button></section>`;
+  const match = `<section class="hmatch"><div><span class="tagk">${opp ? fx.intl!=null ? intLabel(fx) : fx.cup ? `${esc(cupName()).toUpperCase()} · ${esc(cupRoundName(fx.rd)).toUpperCase()}` : (fx.h === c.id ? 'HJEMME' : 'UDE') + ` · UGE ${S.week}` : S.week === 0 ? 'OPSTART' : 'INGEN KAMP'}</span><p>${opp ? `${esc(fx.h === c.id ? c.name : opp.name)} <span>v</span> ${esc(fx.h === c.id ? opp.name : c.name)}` : S.week ? 'Videre til næste uge' : 'Start sæsonen'}</p></div><button class="btn go big" data-act="continue">${opp ? 'Kampdag' : 'Fortsæt'}</button></section>`;
   const tick = S.news.slice(0, 3).concat(lastResults(c.div, 3));
   const unread = S.inbox.filter(m => !m.read).length;
   return `<div class="vhead"><h2>Klubanlæg</h2><button class="btn" data-act="nav" data-v="home">‹ Til klubben</button></div><div class="home"><div class="hmapw"><div class="hmapbox">${mapSVG(c, pendingBids().length, myCards().length)}${pins}${typeof THREE !== 'undefined' ? `<button class="h3tog" data-act="h3tog" title="Skift mellem 3D-anlægget og det flade kort">${typeof HM !== 'undefined' && HM.off ? '3D' : 'Kort'}</button>` : ''}</div>
