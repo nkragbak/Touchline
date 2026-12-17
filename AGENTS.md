@@ -110,6 +110,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-17 · Claude · Rettet: opstart hang med gemt karriere ("clubStory is not defined")
+- Årsag (fundet via den nye fejlskærm): `start()` blev kaldt nederst i `ui.js`, før `career.js` var indlæst. `loadSave()` → `migrateSave()` (game.js) kalder `clubStory()` fra career.js for spillere med historik, så enhver karriere med spillede kampe stoppede opstarten på "Indlæser Touchline…" i både EXE og browser. Tom profil virkede.
+- `ui.js`: `boot()` kører først ved `DOMContentLoaded` (eller straks, hvis siden allerede er indlæst). Funktioner fra senere scripts må gerne bruges i opstarten nu.
+- Genskabt og verificeret i den samlede side: gammel kode hænger, ny kode starter.
+
 ### 2026-12-17 · Claude · EXE hænger på "Indlæser Touchline…": fejlskærm og senere backup-start
 - Brugeren melder, at 0.4.5-EXE'en (og build-20261217-9) står på "Indlæser Touchline…". Den indlejrede side er trukket ud af begge EXE'er og starter fint i Chromium, også med gemt karriere, så fejlen ses kun i WebView2 (ikke reproduceret).
 - `index.html`: inline-script efter `#app` samler fejl; står siden stadig på indlæsning efter 6 s, vises fejlteksten og en knap "Slet gemte data og prøv igen" (localStorage + IndexedDB `touchline-recovery`). Brugeren accepterer, at saves går tabt (pre-alpha).

@@ -1535,7 +1535,9 @@ function start(data) {
   if (S && S.u) renderHub(); else renderStart();
 }
 window.claude?.hot?.snapshot?.(() => S);
-window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+// Start only once every script has run: loading a save uses functions from files after this one (career.js).
+function boot() { window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
 /* ---------- tactics: drag a player onto another to swap them ----------
    A tap opens the player; swapping is by dragging only. Board and bench tokens drag at once; on a touch screen the
