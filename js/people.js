@@ -47,7 +47,15 @@ function rolesPanel() {
 /* ---------- opponents' styles ----------
    Every AI club has its own way of playing, fixed for a season with the odd change of coach */
 function clubStyle(c) {
-  if (c.press == null) { const h = (c.id * 2654435761 >>> 0) % 1000; c.press = h % 3; c.style = Math.floor(h / 3) % 3; c.width = Math.floor(h / 9) % 3; }
+  if (c.press == null) { const h = (c.id * 2654435761 >>> 0) % 1000; c.press = h % 3; c.style = Math.floor(h / 3) % 3; c.width = Math.floor(h / 9) % 3;
+    // Local playing styles influence only some clubs, never an individual player's ability.
+    if (h % 5 < 2) {
+      if (S.nation === 'de') c.press = 2;
+      if (S.nation === 'es') c.style = 0;
+      if (S.nation === 'it') c.press = 0;
+      if (S.nation === 'nl') c.width = 2;
+    }
+  }
   return { press: c.press, style: c.style, width: c.width };
 }
 const STYLE_N = { press: ['ligger dybt', 'mellemblok', 'presser højt'], style: ['korte afleveringer', 'blandet spil', 'direkte, lange bolde'], width: ['smalt', 'normal bredde', 'bredt'] };

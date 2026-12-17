@@ -28,16 +28,17 @@ function wpick(items, wf) {
 }
 function poisson(l) { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= rnd(); } while (p > L); return k - 1; }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const currencyLabel = () => ({gbp:'£',usd:'$',eur:'€'}[NAT().cur] || 'kr.');
 function money(v) {
   const n = NAT(), a = Math.abs(v) * n.rate, s = v < 0 ? '−' : '';
-  if (n.cur !== 'gbp') {
+  if (currencyLabel() === 'kr.') {
     if (a >= 1e6) return s + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace('.', ',') + ' mio. kr.';
     if (a >= 1e3) return s + (Math.round(a / (a >= 1e5 ? 1000 : 50)) * (a >= 1e5 ? 1000 : 50)).toLocaleString('da-DK') + ' kr.';
     return s + Math.round(a) + ' kr.';
   }
-  if (a >= 1e6) return s + '£' + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace('.', ',') + ' mio.';
-  if (a >= 1e3) return s + '£' + (Math.round(a / 1e3) * 1e3).toLocaleString('da-DK');
-  return s + '£' + Math.round(a);
+  if (a >= 1e6) return s + currencyLabel() + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace('.', ',') + ' mio.';
+  if (a >= 1e3) return s + currencyLabel() + (Math.round(a / 1e3) * 1e3).toLocaleString('da-DK');
+  return s + currencyLabel() + Math.round(a);
 }
 /* convert between internal units and the displayed currency (for inputs) */
 const toCur = v => Math.round(v * NAT().rate);
@@ -103,10 +104,22 @@ const V2_CLUBS = {
 /* club names before real towns were used: saves made then are renamed on load, slot by slot */
 const OLD_CLUBS = { dk: ["FC Fjordby", "Skovlund IF", "Østerhavn BK", "Kragsø Boldklub", "Ravnsted FC", "AC Lyngholm", "Vesterbjerg IF", "Bøgelund BK", "Strandvig FC", "Mosevang IF", "Nørrevig IF", "Sølvbjerg BK", "Hvidkilde FC", "Ellehøj B 1921", "Tjørnelund IF", "Lindeskov FC", "Ørnevig BK", "Kildevang IF", "Rosenmark AC", "Fyrholm FC"], en: ["Haverlock City", "Marrowfield United", "Ironvale Athletic", "Copperbridge Rovers", "Strandmouth Albion", "Kelderby Town", "Gallowmere FC", "Saltmarsh County", "Thornwick Harriers", "Pellingham City", "Bramholt Rovers", "Quillon Wanderers", "Ostley Borough", "Fennick Albion", "Lowmere Rangers", "Cradleton Town", "Eskerby United", "Wexmoor Athletic", "Ravensholt FC", "Brindle Park"] };
 const NAT = () => NATIONS[(typeof S !== 'undefined' && S && S.nation) || 'en'];
-function personName() {
-  const n = NAT();
-  for (let i = 0; i < 20; i++) { const f = pick(n.first), l = pick(n.last); if (!n.block.includes(f + ' ' + l)) return [f, l]; }
-  return [pick(n.first), pick(n.last)];
+// A per-world cache keeps name generation cheap and stays out of career saves.
+const usedNames = new WeakMap();
+function personName(code = S.nation) {
+  const n = origins[code] || NAT();
+  if (!usedNames.has(S)) usedNames.set(S, new Set(Object.values(S.players).map(fullname)));
+  const seen = usedNames.get(S);
+  for (let i = 0; ; i++) {
+    const f = pick(n.first), last = pick(n.last);
+    const double = ['es','pt','mx','co','uy'].includes(code) && rnd() < .32;
+    const second = double ? pick(n.last) : last;
+    const l = (last === second ? last : last+' '+second).replaceAll('_',' ');
+    const full = f+' '+l;
+    if (n.block.includes(full) || (i < 25 && seen.has(full))) continue;
+    seen.add(full);
+    return [f,l];
+  }
 }
 
 /* ---------- football model ---------- */
@@ -214,7 +227,7 @@ function wageFor(p, repBoost = 0) {
   return Math.round(w / 25) * 25;
 }
 
-function genPlayer(pos, L, age) {
+function genPlayer(pos, L, age, origin) {
   age = age ?? ri(17, 34);
   const base = L / 5, a = {};
   for (const k of ATTR) {
@@ -236,7 +249,8 @@ function genPlayer(pos, L, age) {
   p.side = genSide(pos);
   // wide players lean on pace and crossing-type skills, central ones on strength and passing
   if (p.side.includes('L') || p.side.includes('R')) { if (pos !== 'GK') a.pac = clamp(a.pac + ri(0, 2), 1, 20); } else if (pos !== 'FW') a.phy = clamp(a.phy + ri(0, 1), 1, 20);
-  [p.fn, p.ln] = personName();
+  p.nation = origin || (rnd() < .22 ? foreignOrigin() : S.nation);
+  [p.fn, p.ln] = personName(p.nation);
   const o = ovr(p);
   const up = age <= 19 ? ri(6, 26) : age <= 22 ? ri(3, 16) : age <= 25 ? ri(0, 8) : ri(0, 2);
   p.pot = clamp(o + up, o, 94);

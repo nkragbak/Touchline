@@ -4,7 +4,7 @@ Vejledning til AI-agenter (Claude, ChatGPT/Codex og andre) og mennesker, der arb
 
 ## Hvad Touchline er
 
-Et fodboldmanagerspil i browseren. Spillet styrer en klub i Danmark, England, Sverige eller Norge: trup, taktik, transfers, stab og økonomi. Nøglesituationerne i kampene spilles selv i 3D. Hele brugerfladen er på dansk. Navnet "Touchline" står på engelsk.
+Et fodboldmanagerspil i browseren. Spilleren styrer en klub i ét af 11 lande: trup, taktik, transfers, stab og økonomi. Nøglesituationerne i kampene spilles selv i 3D. Hele brugerfladen er på dansk. Navnet "Touchline" står på engelsk.
 
 ## Principper
 
@@ -90,7 +90,7 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 - `js/assistant.js` håndterer `u.duties`, `u.auto`, anbefalinger og udskiftninger. `u.defend` er uafhængig. `js/rules.js` indeholder nu “Sådan spiller du”.
 - `js/recruitment.js` håndterer `u.watch`, `u.assignment`, `club.prospects`, `p.buyout` og `p.sellTo`. `S.bonuses` skal overleve managerens klubskifte. Talentholdet ligger adskilt fra `S.players` indtil kontrakt.
 - `js/career.js` gemmer manageren i `S.manager`, spillerrækker i `p.history` og rekorder i `club.records`. Ved jobskifte beholdes kalender og pokal via `startCareer(id,name,true)`. Ved fyring må pladsen ikke slettes. Ældre karrierer får historik fra første registrerede kamp. Nye felter er valgfrie i gemmeformat 2.
-- `js/international.js` registrerer de to ekstra lande før verdensoprettelse. `internationalSeason` skal køre inden op- og nedrykning. Udenlandske tabeller og Europacuppen er sæsonsimuleringer i `S.europe`. Jobskifte foregår i den valgte liga og dens anden division.
+- `js/international.js` registrerer ni ekstra ligaer og navne for 36 nationaliteter før verdensoprettelse. `internationalSeason` skal køre inden op- og nedrykning. Udenlandske tabeller og Europacuppen er sæsonsimuleringer i `S.europe`. Jobskifte foregår i den valgte liga og dens anden division.
 - Kør `python tools/check_career.py` med Playwright og Chromium. Testen bruger en midlertidig lokal server og separate browserkontekster. Den klikker i begge formater og bruger også spilmotoren direkte. Kontrollér 3D særskilt.
 - Ved udgivelse som Claude-artefakt skal alle nye scripts med i rækkefølgen fra `index.html`. Synkronisering via `window.claude` er ikke testet her.
 - Følg især mål pr. spillet chance, effekten af kort over flere sæsoner, hvor længe en uge tager på telefon, og gemmestørrelse efter mange sæsoner. Et fast testskud er ikke et estimat af en menneskelig spillers niveau.
@@ -109,6 +109,12 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · 0.3.0 · Ligaer og nationaliteter
+- Spanien, USA, Frankrig, Italien, Tyskland, Holland og Portugal har hver to divisioner med 12 klubber. USA bruger en forenklet model med slutspil. Kun den valgte liga har fulde spillertrupper. Europacuppen simuleres med ti europæiske mestre og seks udtrukne sølvvindere.
+- Spillerens nationalitet følger spilleren. Gamle karrierer beholder navnene og får ligaens nationalitet, når den mangler. Profiler viser flag og land. Lokale navne, ungdomsoptag, valuta og taktiske præferencer er tilpasset.
+- Claude kan opdatere artefaktet fra js/core.js, js/game.js, js/international.js, js/people.js og js/ui.js. Karrieretesten i tools/check_career.py dækker alle 11 lande. Ingen ny native udgivelse.
+- Næste godkendelsesrunder er 0.3.1 international scouting og transfers, 0.3.2 spilbare Champions Cup, Europa Cup, American Cup og World Club Cup, 0.3.3 jobskifte på tværs af lande og 0.3.4 rivaler, legender, priser og internationale nyheder.
+
 ### 2026-12-17 · Codex · Testversion 0.2.4
 - `native/android/AndroidManifest.xml` hævet til versionCode 7, signeret med samme nøgle som 0.2.3. Til /Touchline/ bruges Windows-filen fra build-20261217-7 og APK bygget fra 745f617 med denne versionsændring. Identisk indlejret spil i begge filer.
 

@@ -42,7 +42,8 @@ function addClub(c, div, rep) {
     const plan = { GK: 2, DF: 7, MF: 7, FW: 5 };
     plan[pick(['DF', 'MF', 'FW'])]++;
     for (const pos in plan) for (let k = 0; k < plan[pos]; k++) {
-      const p = genPlayer(pos, L + rf(-8, 6));
+      const away = rnd() < clamp(.12 + (club.rep - 35) * .006, .1, .45);
+      const p = genPlayer(pos, L + rf(-8, 6), undefined, away ? foreignOrigin() : S.nation);
       p.club = i; S.players[p.id] = p;
     }
     return club;
@@ -421,13 +422,11 @@ function genIntake() {
   if(!area&&u.region)mail('Lokalt ungdomsoptag','Saldoen rakte kun til lokal rekruttering.','staff');
   if(area)book('exp','Talentjagt',-[0,40000,90000][area]);
   for (let k = 0; k < n+(area===1?2:0); k++) {
-    const p = genPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'MF', 'FW', 'FW']), 23 + c.rep * 0.22 + ys * 0.5 + lv * 2 + rf(-5, 4), ri(15, 17));
+    const p = genPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'MF', 'FW', 'FW']), 23 + c.rep * 0.22 + ys * 0.5 + lv * 2 + rf(-5, 4), ri(15, 17), area===2 ? foreignOrigin() : S.nation);
     let pot = ovr(p) + ri(8, 18) + Math.round(ys * 0.8 + lv * 2.2 + rf(-5, 6));
     if (rnd() < 0.03 + lv * 0.025) { pot += ri(8, 14); p.golden = true; }
     if(area===2) {
       pot+=ri(-9,16);
-      const n=pick(Object.values(NATIONS).filter(x=>x!==NAT()));
-      p.fn=pick(n.first);p.ln=pick(n.last);
     }
     p.pot = clamp(pot, ovr(p) + 4, 95); p.club = null; p.wage = 100 + lv * 40; p.contract = 3;
     ps.push(p);
@@ -1076,7 +1075,7 @@ function migrateSave(s) {
     if (n) Object.assign(c, { name: n[0], short: n[1], c1: n[2], c2: n[3] });
   }
   // saves from before sides: every player gets his (fixed) side
-  if (s && s.players) for (const p of Object.values(s.players)) ensureSide(p);
+  if (s && s.players) for (const p of Object.values(s.players)) { ensureSide(p); p.nation ??= s.nation || "en"; }
   // saves from before captains and set-piece takers
   if (s && s.u && s.u.tac) for (const k of ['cap', 'pen', 'fk', 'ck']) if (s.u.tac[k] === undefined) s.u.tac[k] = null;
   if (s && s.u && !DIFF[s.u.diff]) s.u.diff = 'normal';

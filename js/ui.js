@@ -75,7 +75,7 @@ function renderStart() {
     </div>
     <div class="setup"><h2 class="kicker">Ny karriere</h2>
       <div class="row2 mgrrow"><button class="mgrav start" id="startFace" data-act="lookEdit" title="Vælg dit udseende" aria-label="Vælg dit udseende">${mgrFace(64)}</button><label class="fld"><span>Managerens navn</span><input id="mgr" maxlength="28" value="${esc(manager ?? NAT().mgr)}" autocomplete="off"></label>
-      <label class="fld"><span>Liga</span><select id="nation">${Object.entries(NATIONS).map(([k, n]) => `<option value="${k}" ${k === S.nation ? 'selected' : ''}>${n.name}</option>`).join('')}</select></label></div>
+      <label class="fld"><span>Liga</span><select id="nation">${Object.entries(NATIONS).map(([k, n]) => `<option value="${k}" ${k === S.nation ? 'selected' : ''}>${originLabel(k)}</option>`).join('')}</select></label></div>
       <div class="fld diffrow"><span>Sværhedsgrad <small class="muted">${esc(DIFF[START_DIFF].d)}</small></span>${diffPicker('sdiff', START_DIFF)}</div>
       <h2>Vælg din klub</h2>
       <p class="muted">Byerne er virkelige; klubberne, spillerne og staben er opdigtede. En klub i 2. division er den klassiske start; 1. division giver større budgetter og en krævende bestyrelse.</p>
@@ -206,7 +206,7 @@ function showPlayer(id, card) {
   if(p.buyout) acts+=`<small>Frikøb · ${money(p.buyout)}</small>`;
   if(p.sellTo!=null) acts+=`<small>20 % af salget til ${esc(clubById(p.sellTo).name)}</small>`;
   modal(`<div class="pcard">
-    <div class="phead"><span class="fc lgf">${face(p, 104)}<span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></span><div><h2>${esc(fullname(p))}</h2><p>${roleLong(p)} · ${p.age} år · <span title="Spark med den svage fod spredes mere og har lidt mindre kraft">${p.pos === 'GK' ? '' : footOf(p) === 'B' ? 'tobenet · ' : FOOT_N[footOf(p)] + 'benet · '}</span>${c ? clink(c) : 'Klubløs'}${lo ? (ourLoan ? ' (lejet fra os)' : ` (lejet fra ${esc(clubById(lo.from).name)})`) : ''}${p.trait ? ` · <span title="${esc(TRAITS[p.trait])}">${TRAIT_N[p.trait]}</span>` : ''}</p></div><div class="big ov ${ovrCls(ovr(p))}">${rating}</div></div>
+    <div class="phead"><span class="fc lgf">${face(p, 104)}<span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></span><div><h2>${esc(fullname(p))}</h2><p>${originLabel(p.nation || S.nation)} · ${roleLong(p)} · ${p.age} år · <span title="Spark med den svage fod spredes mere og har lidt mindre kraft">${p.pos === 'GK' ? '' : footOf(p) === 'B' ? 'tobenet · ' : FOOT_N[footOf(p)] + 'benet · '}</span>${c ? clink(c) : 'Klubløs'}${lo ? (ourLoan ? ' (lejet fra os)' : ` (lejet fra ${esc(clubById(lo.from).name)})`) : ''}${p.trait ? ` · <span title="${esc(TRAITS[p.trait])}">${TRAIT_N[p.trait]}</span>` : ''}</p></div><div class="big ov ${ovrCls(ovr(p))}">${rating}</div></div>
     ${p.trait ? `<p class="muted small">${esc(TRAIT_N[p.trait])}: ${esc(TRAITS[p.trait])}</p>` : ''}
     ${mine ? storyPanel(p) : ''}
     <div class="pgrid"><div class="attrs">${attr}</div>
@@ -301,13 +301,13 @@ function bidDialog(id, msg = '', stage = 'fee', fee = null) {
     fee = fee ?? Math.round(value(p) / 5000) * 5000;
     modal(`${bidHead(p)}<h2>Bud på ${esc(fullname(p))}</h2><p class="muted">${esc(clubById(p.club).name)} · vores spejder tror, de vil have ${hint}. Saldo: ${money(c.balance)}.</p>
       ${msg ? `<p class="note">${msg}</p>` : ''}
-      <label class="fld"><span>Transfersum (${NAT().cur !== 'gbp' ? 'kr.' : '£'})</span><input id="fee" type="number" min="0" step="${toCur(5000)}" value="${toCur(fee)}"></label>
+      <label class="fld"><span>Transfersum (${currencyLabel()})</span><input id="fee" type="number" min="0" step="${toCur(5000)}" value="${toCur(fee)}"></label>
       ${dealOptions(p,false)}<div class="row"><button class="btn go" data-act="submitbid" data-id="${id}">Afgiv bud</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
   } else {
     const dem = wageDemand(p);
     modal(`${bidHead(p)}<h2>Kontrakt til ${esc(fullname(p))}</h2><p class="muted">${free ? 'Klubløs.' : 'Aftalt transfersum: ' + money(fee) + '.'} Hans agent ønsker omkring <b>${money(dem)}/uge</b>. Nuværende lønudgift ${money(wageBill())}/uge.</p>
       ${msg ? `<p class="note">${msg}</p>` : ''}
-      <div class="row2"><label class="fld"><span>Ugeløn (${NAT().cur !== 'gbp' ? 'kr.' : '£'})</span><input id="wage" type="number" min="0" step="${toCur(25)}" value="${toCur(Math.round(dem * 0.9 / 25) * 25)}"></label>
+      <div class="row2"><label class="fld"><span>Ugeløn (${currencyLabel()})</span><input id="wage" type="number" min="0" step="${toCur(25)}" value="${toCur(Math.round(dem * 0.9 / 25) * 25)}"></label>
       <label class="fld"><span>Varighed</span><select id="yrs">${[1, 2, 3, 4].map(y => `<option value="${y}" ${y === 3 ? 'selected' : ''}>${y} sæson${y > 1 ? 'er' : ''}</option>`).join('')}</select></label></div>
       ${dealOptions(p,true)}<div class="row"><button class="btn go" data-act="submitwage" data-id="${id}" data-fee="${fee || 0}">Tilbyd kontrakt</button><button class="btn ghost" data-act="close">Gå fra forhandlingerne</button></div>`);
   }
@@ -360,7 +360,7 @@ function submitWage(id, fee) {
 function renewDialog(id, msg = '') {
   const p = P(id), dem = wageDemand(p);
   modal(`<h2>Ny kontrakt: ${esc(fullname(p))}</h2><p class="muted">Lige nu ${money(p.wage)}/uge med ${p.contract} sæson${p.contract === 1 ? '' : 'er'} tilbage. Han ønsker omkring <b>${money(dem)}/uge</b>.</p>${msg ? `<p class="note">${msg}</p>` : ''}
-  <div class="row2"><label class="fld"><span>Ugeløn (${NAT().cur !== 'gbp' ? 'kr.' : '£'})</span><input id="wage" type="number" step="${toCur(25)}" value="${toCur(dem)}"></label>
+  <div class="row2"><label class="fld"><span>Ugeløn (${currencyLabel()})</span><input id="wage" type="number" step="${toCur(25)}" value="${toCur(dem)}"></label>
   <label class="fld"><span>Varighed</span><select id="yrs">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${y === 3 ? 'selected' : ''}>${y} sæson${y > 1 ? 'er' : ''}</option>`).join('')}</select></label></div>
   <div class="row"><button class="btn go" data-act="submitrenew" data-id="${id}">Tilbyd</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
 }
@@ -1411,7 +1411,8 @@ document.addEventListener('change', e => {
   if (t.id === 'formation') setFormation(t.value);
   else if (t.name === 'sdiff' && DIFF[t.value]) { START_DIFF = t.value; const r = t.closest('.diffrow'); r.querySelectorAll('.dopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); r.querySelector('small').textContent = DIFF[t.value].d; }
   else if (t.name === 'pdiff' && DIFF[t.value]) { U().diff = t.value; save(); document.querySelectorAll('.diffpick .dopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); toast(`Sværhedsgrad: ${DIFF[t.value].n}. ${DIFF[t.value].d}`); }
-  else if (t.id === 'nation') { startNation = t.value; S = null; pickClub = null; renderStart(); }
+  else if (t.id === 'nation') { if ($('#mgr').value === NAT().mgr) $('#mgr').value = NATIONS[t.value].mgr;
+    startNation = t.value; S = null; pickClub = null; renderStart(); }
   else if (t.id === 'impfile' && t.files && t.files[0]) { const fr = new FileReader(); fr.onload = () => { IMP = parseImport(fr.result); importDialog(); }; fr.onerror = () => { IMP = { err: 'Filen kunne ikke åbnes.' }; importDialog(); }; fr.readAsText(t.files[0]); }
   else if (t.dataset.act === 'sprole') { U().tac[t.dataset.k] = t.value === '' ? null : +t.value; save(); renderView(); }
   else if (t.dataset.act === 'tf' && t.tagName === 'SELECT') { TF[t.dataset.k] = t.dataset.k === 'pos' ? t.value : +t.value; TF.n = TF_STEP; renderView(); }

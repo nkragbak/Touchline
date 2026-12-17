@@ -236,6 +236,9 @@ def check(browser, url, width, height):
       const checks={};
       for(const k in NATIONS){
         genWorld(k); startCareer(1,'Test'); closeIntake(); S.week=1;
+        if(S.clubs.length!==24 || S.clubs.some(c=>clubPlayers(c.id).length<20)) throw Error('clubs '+k);
+        if(Object.values(S.players).some(p=>!origins[p.nation] || p.ln.includes('_'))) throw Error('origin '+k);
+        if(!Object.values(S.players).some(p=>p.nation!==k)) throw Error('foreign players '+k);
         let scores=0;
         for(let i=0;i<500;i++){
           const h=ri(0,11), a=(h+ri(1,11))%12, q=quickMatch(h,a);
@@ -247,7 +250,7 @@ def check(browser, url, width, height):
           if(isSplit()&&S.week===firstPhase())splitLeague();
         }
         endSeason();
-        if(!save()||!loadSave().europe||S.europe.scores.length!==7)throw Error('season');
+        if(!save()||!loadSave().europe||S.europe.scores.length!==15 || S.europe.league.length!==10)throw Error('season');
       }
       U().sacked=false; VIEW='home'; renderHub(); return checks;
     """)
@@ -255,7 +258,7 @@ def check(browser, url, width, height):
     page.locator("summary", has_text="Europacuppen").first.click()
     run("""myClub().balance=1e8;
       const target=clubPlayers(6).find(x=>willJoin(x));
-      window.testPid=target.id; bidDialog(target.id);""")
+      window.testPid=target.id; window.oldNation=target.nation; bidDialog(target.id);""")
     page.locator("#fee").fill(str(run("return toCur(askingPrice(P(testPid)))")))
     page.select_option("#extra", "sell")
     click("submitbid")
@@ -264,6 +267,7 @@ def check(browser, url, width, height):
     click("submitwage")
     run("""
       const p=P(window.testPid);
+      if(p.nation!==window.oldNation)throw Error("nationality");
       if(!isMine(p)||p.sellTo!==6||!U().promises.length)throw Error('clause');
       const bal=clubById(6).balance; transfer(p,7,50000);
       if(clubById(6).balance-bal!==10000)throw Error('sell-on payment');
