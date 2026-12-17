@@ -17,6 +17,7 @@ function practiceMenu() {
 }
 function practiceStart(key, guided = false) {
   if (M || !DRILLS[key]) return;
+  if (!g3Init()) return toast('Øvelser kræver en enhed med WebGL til 3D.');
   const u = U(), own = bestXI(clubPlayers(u.club), u.tac.formation);
   const opp = S.clubs.find(c => c.id !== u.club && c.div === myClub().div);
   if (!opp) return toast('Der mangler et modstanderhold.');

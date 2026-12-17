@@ -3,23 +3,18 @@
    A three.js scene for highlights, defensive moments and penalties against. The match logic in
    hl.js / match.js is unchanged: this file draws it and turns screen taps back into pitch spots.
    Mapping: pitch metres (x across 0-68, y out from the goal line, z up) -> three (X = x-34, Y = z, Z = y).
-   The 2D canvas #mcv stays on top as a transparent overlay for aim lines, names and the HUD.
-   If three.js or WebGL is missing, everything falls back to the 2D renderer in hl.js. */
+   Canvas #mcv is the transparent input and HUD layer. */
 /* the broadcast lens: a long lens from far away keeps players the same size across the screen, like a TV picture.
    TELE converts distances framed for the old wide lens (46 degrees) to the same framing through this one. */
 const G3_FOV = 26, G3_WIDE = 46, TELE = Math.tan(G3_WIDE * Math.PI / 360) / Math.tan(G3_FOV * Math.PI / 360);
-const G3 = { FOV: G3_FOV, us: 1, ghosts: {}, ok: false, tried: false, active: false, off: false, BR: 0.15, user: { yaw: 0, pitch: 0, zoom: 1 }, men: new Map(), mats: {}, sk: 0, touches: new Map(), last: 0 };
-/* matches are always shown in 3D; the 2D drawing is only a fallback for a device that cannot run WebGL.
-   G3.off is kept for tests that want the faster 2D path, and an old stored 2D choice is ignored */
-Object.assign(G3.user, Store.getJSON('touchline-cam') || {}); G3.off = false; Store.del?.('touchline-3d');
+const G3 = { FOV: G3_FOV, us: 1, ghosts: {}, ok: false, tried: false, active: false, BR: 0.15, user: { yaw: 0, pitch: 0, zoom: 1 }, men: new Map(), mats: {}, sk: 0, touches: new Map(), last: 0 };
+Object.assign(G3.user, Store.getJSON('touchline-cam') || {});
 function g3Save() { Store.setJSON('touchline-cam', G3.user); }
 
 /* ---------- dispatchers used by hl.js / match.js ---------- */
-function proj(x, y, z, cam) { return !cam && G3.active ? g3proj(x, y, z) : proj2(x, y, z, cam || (H ? H.cam : MO && MO.cam2)); }
-function unGround(X, Y) { return G3.active ? g3un(X, Y, 'g') : unGround2(X, Y); }
-function unGoal(X, Y) { return G3.active ? g3un(X, Y, 'goal') : unGoal2(X, Y); }
-function hlRender() { if (g3Use()) return g3RenderHL(); g3Off(true); hlRender2D(); }
-function g3Use() { return !G3.off && g3Init(); }
+function unGround(X, Y) { return g3un(X, Y, 'g'); }
+function unGoal(X, Y) { return g3un(X, Y, 'goal'); }
+function hlRender() { if (g3Init()) g3RenderHL(); }
 function g3ShotCam() { return !!(H && (H.kind === 'fk' || H.kind === 'pen') && H.wait && !H.over); }
 
 /* ---------- set-up ---------- */
@@ -41,7 +36,7 @@ function g3Init() {
     G3.ok = true;
     g3LoadModel();
     g3Attach();
-  } catch (e) { console.warn('3D view unavailable, using 2D', e); G3.ok = false; }
+  } catch (e) { console.warn('WebGL unavailable', e); G3.ok = false; }
   return G3.ok;
 }
 function g3Attach() {
@@ -54,13 +49,13 @@ function g3Attach() {
     w.appendChild(d);
   }
 }
-function g3Off(moment) {
+function g3Hide() {
   G3.active = false; if (G3.arrows) g3ArrowsReset();
   if (G3.r) G3.r.domElement.style.display = 'none';
   const w = cv && cv.parentElement; if (!w) return;
-  w.classList.remove('g3'); w.classList.toggle('mo', !!moment);
+  w.classList.remove('g3', 'mo');
 }
-function g3Hide() { g3Off(false); }
+
 function g3On() {
   g3Attach();
   G3.active = true; G3.r.domElement.style.display = 'block';
@@ -1387,7 +1382,7 @@ function g3View(dt, snap) {
   G3.cam.position.copy(pos); G3.cam.lookAt(look); G3.cam.updateMatrixWorld();
   if (G3.sun) { G3.sun.target.position.copy(look); G3.sun.position.copy(look).add(G3.lightOffset); G3.sun.target.updateMatrixWorld(); }
 }
-function g3proj(x, y, z) {
+function proj(x, y, z) {
   const v = G3.v.set(x - 34, z, y).applyMatrix4(G3.cam.matrixWorldInverse);
   if (v.z > -0.25) return null;
   const f = (CH / 2) / Math.tan(G3.cam.fov * Math.PI / 360), d = -v.z;
@@ -1613,7 +1608,6 @@ function g3ArrowsReset() { for (const a of G3.arrows) a.visible = false; G3.arrN
    its bend in the arrow itself. A ribbon rebuilt each frame, with the straight arrow's head on the end. */
 function g3CurveArrow(pts, col) {
   if (pts.length < 3) return;
-  if (!G3.active || !G3.scene) return g3CurveArrow2D(pts, col);
   const V = q => new THREE.Vector3(q[0] - 34, Math.max(0.3, q[2] + 0.25), q[1]);
   const n = pts.length, step = Math.max(1, Math.floor(n / 24)), vs = [];
   for (let i = 0; i < n; i += step) vs.push(V(pts[i]));
@@ -1648,16 +1642,7 @@ function g3CurveArrow(pts, col) {
   head.scale.set(1.5 * k, 0.24 * k, Math.max(0.3, base.distanceTo(end))); head.position.copy(base); head.lookAt(end);
   g.visible = true;
 }
-function g3CurveArrow2D(pts, col) {
-  const P = pts.map(q => proj(q[0], q[1], q[2] + 0.05)).filter(Boolean); if (P.length < 2) return;
-  const b = P[P.length - 1], a = P[Math.max(0, P.length - 4)], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), s0 = 14;
-  cx.strokeStyle = col; cx.fillStyle = col; cx.lineWidth = 5; cx.lineCap = 'round'; cx.lineJoin = 'round';
-  cx.beginPath(); P.slice(0, -1).forEach((p, i) => (i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])));
-  cx.lineTo(b[0] - Math.cos(ang) * s0, b[1] - Math.sin(ang) * s0); cx.stroke(); cx.lineCap = 'butt'; cx.lineJoin = 'miter';
-  cx.beginPath(); cx.moveTo(b[0], b[1]); cx.lineTo(b[0] - Math.cos(ang - 0.5) * s0 * 1.3, b[1] - Math.sin(ang - 0.5) * s0 * 1.3); cx.lineTo(b[0] - Math.cos(ang + 0.5) * s0 * 1.3, b[1] - Math.sin(ang + 0.5) * s0 * 1.3); cx.closePath(); cx.fill();
-}
 function g3Arrow(from, to, col, label) {
-  if (!G3.active || !G3.scene) return g3Arrow2D(from, to, col, label);
   const z0 = Math.max(0.35, from.z || 0), z1 = to.z != null ? Math.max(0.3, to.z) : 0.35;
   const A = new THREE.Vector3(from.x - 34, z0, from.y), B = new THREE.Vector3(to.x - 34, z1, to.y);
   const dir = B.clone().sub(A), L0 = dir.length(); if (L0 < 1.2) return;
@@ -1680,15 +1665,6 @@ function g3Arrow(from, to, col, label) {
     const w = cx.measureText(label).width + 14; cx.fillStyle = 'rgba(6,18,12,.78)'; cx.fillRect(b[0] - w / 2, b[1] + 10, w, 22 * u);
     cx.fillStyle = '#fff'; cx.fillText(label, b[0], b[1] + 10 + 16 * u);
   }
-}
-function g3Arrow2D(from, to, col, label) {
-  const a = proj(from.x, from.y, 0.05), b = proj(to.x, to.y, 0.05); if (!a || !b) return;
-  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 8) return;
-  const s0 = 14;
-  cx.strokeStyle = col; cx.fillStyle = col; cx.lineWidth = 5; cx.lineCap = 'round';
-  cx.beginPath(); cx.moveTo(a[0] + Math.cos(ang) * 10, a[1] + Math.sin(ang) * 10); cx.lineTo(b[0] - Math.cos(ang) * s0, b[1] - Math.sin(ang) * s0); cx.stroke(); cx.lineCap = 'butt';
-  cx.beginPath(); cx.moveTo(b[0], b[1]); cx.lineTo(b[0] - Math.cos(ang - 0.5) * s0 * 1.3, b[1] - Math.sin(ang - 0.5) * s0 * 1.3); cx.lineTo(b[0] - Math.cos(ang + 0.5) * s0 * 1.3, b[1] - Math.sin(ang + 0.5) * s0 * 1.3); cx.closePath(); cx.fill();
-  if (label) { const u = G3.us; cx.font = `700 ${14 * u}px Barlow, sans-serif`; cx.textAlign = 'center'; const w = cx.measureText(label).width + 14; cx.fillStyle = 'rgba(6,18,12,.78)'; cx.fillRect(b[0] - w / 2, b[1] + 10, w, 22 * u); cx.fillStyle = col; cx.fillText(label, b[0], b[1] + 10 + 16 * u); }
 }
 function g3Tag(t, col) { const u = G3.us; cx.font = `800 ${22 * u}px "Barlow Condensed", sans-serif`; cx.textAlign = 'left'; const w = cx.measureText(t).width + 20; cx.fillStyle = col; cx.fillRect(12, 12, w, 30 * u); cx.fillStyle = '#fff'; cx.fillText(t, 22, 12 + 23 * u); }
 function g3Hud() {

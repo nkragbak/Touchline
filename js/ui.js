@@ -968,7 +968,7 @@ function renderMUI() {
       fk: 'Tryk på en medspiller for at aflevere. Træk baglæns fra bolden for at sigte mod målet (eller en medspiller), og tryk så på bolden dér, hvor du vil ramme den: nedenunder løfter den over muren, siden skruer den.',
       corner: 'Træk hvor som helst for at sigte hjørnesparket, og tryk så på bolden: nedenunder løfter et indlæg ind, gennem midten spiller den kort langs jorden. Træk i medspillere for at bestemme deres løb. Mens indlægget er i luften, trækker du fra modtageren for et hovedstød.',
       pen: 'Træk baglæns fra bolden mod dit hjørne (et længere træk sparker hårdere), og tryk så på bolden: lavt holder den nede, nedenunder løfter den. Målmanden gætter på en side.'
-    }[H.kind] + (typeof THREE !== 'undefined' && !G3.off ? ' Drej kameraet med én finger uden for cirklen, to fingre, højre museknap eller Q og E.' : '');
+    }[H.kind] + ' Drej kameraet med én finger uden for cirklen, to fingre, højre museknap eller Q og E.';
     e.innerHTML = `<div class="momhead">${c ? `<b>${esc(fullname(c.p))}</b> har bolden` : H.over ? '&nbsp;' : 'Bolden er i spil'}${H.note ? ` <span class="acts-left">${esc(H.note)}</span>` : ''}</div><p class="hint">${help}</p>`;
   }
 }
@@ -1340,8 +1340,10 @@ const ACT = {
   ticket: d => { const u = U(); u.ticket = clamp(u.ticket + +d.v, 6, 60); renderView(); },
   expand: () => { const c = myClub(); if (c.balance < 1.5e6) return toast('Der er ikke penge nok til udvidelsen.'); book('exp', 'Tribuneudvidelse', -1.5e6); U().expand = 8; save(); renderHub(); },
   dayPage: d => { const v = $('#view'); v.dataset.detail = d.v; renderView(); v.scrollTop = 0; },
-  massist: (d, b) => { const u = U(); u.auto = !u.auto; b.outerHTML = massistBtn(); toast(u.auto ? 'Assistenten spiller resten af kampen. Du kan tage over igen når som helst.' : 'Du tager selv chancerne igen fra næste situation.'); },
-  kickoff: d => { const fx = nextFix(); const L = U().xi.filter(id => P(id) && available(P(id))); if (L.length < 11) return toast('Du skal bruge elleve spilleklare spillere.'); U().auto = d.quick === '1' || !!U().duties?.auto; fsEnter(); startMatch(fx); },
+  massist: (d, b) => { const u = U(); if (u.auto && !g3Init()) return toast("3D kræver WebGL. Assistenten spiller videre."); u.auto = !u.auto; b.outerHTML = massistBtn(); toast(u.auto ? 'Assistenten spiller resten af kampen. Du kan tage over igen når som helst.' : 'Du tager selv chancerne igen fra næste situation.'); },
+  kickoff: d => { const fx = nextFix(); const L = U().xi.filter(id => P(id) && available(P(id))); if (L.length < 11) return toast('Du skal bruge elleve spilleklare spillere.'); const auto = d.quick === '1' || !!U().duties?.auto;
+    if (!auto && !g3Init()) return toast('3D kræver WebGL. Vælg Hurtig kamp for at spille videre.');
+    U().auto = auto; fsEnter(); startMatch(fx); },
   rotskip: () => { document.body.classList.add('portrait-ok'); try { screen.orientation.unlock(); } catch (e) { /* ignore */ } },
   speed: d => {
     M.speed = +d.v; Store.setJSON('tl.speed', M.speed);

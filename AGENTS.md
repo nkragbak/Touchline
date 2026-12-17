@@ -4,7 +4,7 @@ Vejledning til AI-agenter (Claude, ChatGPT/Codex og andre) og mennesker, der arb
 
 ## Hvad Touchline er
 
-Et fodboldmanagerspil i browseren. Spillet styrer en klub i Danmark, England, Sverige eller Norge: trup, taktik, transfers, stab og økonomi. Nøglesituationerne i kampene spilles selv i 2D eller 3D. Hele brugerfladen er på dansk. Navnet "Touchline" står på engelsk.
+Et fodboldmanagerspil i browseren. Spillet styrer en klub i Danmark, England, Sverige eller Norge: trup, taktik, transfers, stab og økonomi. Nøglesituationerne i kampene spilles selv i 3D. Hele brugerfladen er på dansk. Navnet "Touchline" står på engelsk.
 
 ## Principper
 
@@ -86,7 +86,7 @@ Et fodboldmanagerspil i browseren. Spillet styrer en klub i Danmark, England, Sv
 
 Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hold den hurtige vej gennem en uge åben. Stabens opgaver er frivillige.
 
-- `js/situations.js` vælger scenarie og boldholder i `attackScene`. `headsUp` sender samme objekt til `startHL`. Begge grafiktilstande bruger `placeScene`. Specialer beregnes ud fra spiller-id og position. Forsvar er valgfrit med op til to tekstvalg. Straffesparkskonkurrencen har fortsat sit eget system.
+- `js/situations.js` vælger scenarie og boldholder i `attackScene`. `headsUp` sender samme objekt til `startHL`. 3D-visningen bruger `placeScene`. Specialer beregnes ud fra spiller-id og position. Forsvar er valgfrit med op til to tekstvalg. Straffesparkskonkurrencen har fortsat sit eget system.
 - `js/assistant.js` håndterer `u.duties`, `u.auto`, anbefalinger og udskiftninger. `u.defend` er uafhængig. `js/rules.js` indeholder nu “Sådan spiller du”.
 - `js/recruitment.js` håndterer `u.watch`, `u.assignment`, `club.prospects`, `p.buyout` og `p.sellTo`. `S.bonuses` skal overleve managerens klubskifte. Talentholdet ligger adskilt fra `S.players` indtil kontrakt.
 - `js/career.js` gemmer manageren i `S.manager`, spillerrækker i `p.history` og rekorder i `club.records`. Ved jobskifte beholdes kalender og pokal via `startCareer(id,name,true)`. Ved fyring må pladsen ikke slettes. Ældre karrierer får historik fra første registrerede kamp. Nye felter er valgfrie i gemmeformat 2.
@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-17 · Codex · Kun 3D i spilbare situationer
+- `js/hl.js` og `js/hl3d.js` har ikke længere en separat 2D-bane, kameramodel, pile eller reservevisning. Behold #mcv som gennemsigtigt lag til styring, navne og HUD. `js/ui.js` og `js/practice.js` kontrollerer WebGL før manuel kamp, overtagelse og øvelser. Hurtig kamp virker uden WebGL.
+- README.md, tools/check_career.py og tools/check_physics.py opdateret. Begge tests bestået. Kontrolleret med og uden WebGL i Chromium. Claude skal opdatere de fire JS-filer i artefaktet.
+
 ### 2026-12-17 · Codex · Høj sol og lys kampstatistik
 - `js/hl3d.js` og `js/hl.js` bruger højere sol, lysere græs og blå himmel ved solskin. Samme vejrfordeling og fysik. `index.html` viser lyse statistikker og kommentarer i lyst tema. Bevar mørk baggrund ved nøglesituationer af hensyn til betjeningen.
 - Claude skal medtage alle tre filer. Testet i Chromium ved 1400×900 og 844×390 samt med tools/check_career.py og særskilt 3D-sammenligning.

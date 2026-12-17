@@ -8,7 +8,6 @@
    Holding a finger or mouse button down slows time while you aim. While a pass is in
    the air you can line up a first-time finish or pass for whoever receives it.
    World units are metres: x across (0-68), y from the goal line (0) back towards halfway, z up. */
-const FOCAL = 480, HOR = 62;
 let H = null, HRAF = 0;
 const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -25,7 +24,7 @@ function startHL(A, D, kind, scene) {
   const out = M.on.u.filter(x => x.pos !== 'GK'), oo = M.on.o.filter(x => x.pos !== 'GK');
   if (out.length < 3 || oo.length < 3) { M.phase = 'run'; return autoChance('u', A, D); }
   kind = kind || (rnd() < 0.1 ? 'fk' : rnd() < 0.13 ? 'corner' : 'open');
-  H = { kind, A, D, t: 0, ents: [], ball: { x: 34, y: 30, z: 0, vx: 0, vy: 0, vz: 0, curl: 0, owner: null }, wait: kind !== 'open', ptr: null, hover: null, queued: null, kick: null, shot: null, over: false, overReal: 0, res: null, cam: { x: 34, y: 45, h: 8.5 }, tackleCD: 1, ignore: null, ignoreT: 0, lastPasser: null, recv: null, dribT: null, slow: 0, markT: 0, note: '' };
+  H = { kind, A, D, t: 0, ents: [], ball: { x: 34, y: 30, z: 0, vx: 0, vy: 0, vz: 0, curl: 0, owner: null }, wait: kind !== 'open', ptr: null, hover: null, queued: null, kick: null, shot: null, over: false, overReal: 0, res: null, tackleCD: 1, ignore: null, ignoreT: 0, lastPasser: null, recv: null, dribT: null, slow: 0, markT: 0, note: '' };
   { const w = weatherNow(); FRIC = w.wet === 2 ? 3.1 : w.wet ? 3.5 : w.snow ? 5.4 : 4.2; }
   MO = { type: 'hl' };
   { const pw = document.getElementById('pw'); if (pw) pw.classList.remove('live'); }
@@ -112,7 +111,6 @@ function startHL(A, D, kind, scene) {
   if(scene?.k==='air') H.goalCh={k:'header',t:'Scor på hovedstød'};
   if (M.practice) H.goalCh = null;
   if (H.wait) { H.ball.z = 0; H.setPieceOrigin = { x: H.ball.x, y: H.ball.y }; }
-  camFollow(1);
   renderMUI(); hlLoop();
 }
 
@@ -190,7 +188,6 @@ function hlLoop() {
     let sim = H.stop > 0 ? (H.stop -= real, 0) : real * sc;
     while (sim > 1e-6 && H) { const h = Math.min(sim, 1 / 120); hlUpdate(h); sim -= h; }
     if (!H) return;
-    camFollow(real);
     H.realDt = real;
     SFX.crowdTo(H.over ? (H.res && H.res.kind === 'goal' ? 0.9 : 0.3) : 0.2 + 0.65 * clamp(1 - H.ball.y / 40, 0, 1));
     hlRender();
@@ -198,13 +195,6 @@ function hlLoop() {
   };
   HRAF = requestAnimationFrame(step);
 }
-function camFollow(dt) {
-  const b = H.ball, k = Math.min(1, dt * 4.5);
-  let tx = 34 + (b.x - 34) * 0.5, ty = Math.max(25, clamp(b.y, 0, 105) * 1.05 + 18);
-  if (H.kind === 'corner') { tx = 34 + (H.cornerX - 34) * 0.42; ty = 30; H.cam.h = 12; }
-  H.cam.x += (tx - H.cam.x) * k; H.cam.y += (ty - H.cam.y) * k;
-}
-
 function hlUpdate(dt) {
   if (H.windup && H.t >= H.windup.t) { const w = H.windup; H.windup = null; if (H.ball.owner === w.c) { w.fn(); w.c.act = w.act; } }
   const b = H.ball;
@@ -1046,7 +1036,7 @@ function end(kind, who, wood) {
   if (kind !== 'goal') { if (H.lastPasser && (kind === 'intercepted' || kind === 'offside')) rate(H.lastPasser, -0.12); if (who && who.side === 'd') rate(who.id, kind === 'saved' ? 0.35 : 0.15); if (kind === 'tackled' && H.ball.owner) rate(H.ball.owner.id, -0.12); if (kind === 'miss' && sh) rate(sh.id, -0.08); }
   if (G3.active && (kind === 'goal' || kind === 'saved')) g3Fx(kind === 'goal' ? 'goal' : 'save');
   if (kind === 'goal') { SFX.net(); SFX.roar(true); } else if (kind === 'saved') SFX.thud(); else if (kind === 'miss') SFX.roar(false);
-  if (kind === 'goal') { M.hlGoals = (M.hlGoals || 0) + 1; H.goalFrame = (H.rec || []).length; if (!G3.active) flash('MÅL!'); }
+  if (kind === 'goal') { M.hlGoals = (M.hlGoals || 0) + 1; H.goalFrame = (H.rec || []).length; }
   renderMUI();
 }
 function hlFinish() {
@@ -1068,9 +1058,6 @@ function hlFinish() {
 
 /* ---------- input ---------- */
 function toLogical(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * CW, (e.clientY - r.top) / r.height * CH]; }
-function proj2(x, y, z, cam = H.cam) { const dz = cam.y - y; if (dz < 0.7) return null; return [CW / 2 + (x - cam.x) * FOCAL / dz, HOR + (cam.h - z) * FOCAL / dz, FOCAL / dz]; }
-function unGround2(X, Y) { if (Y <= HOR + 2) return null; const dz = H.cam.h * FOCAL / (Y - HOR); return { x: H.cam.x + (X - CW / 2) * dz / FOCAL, y: H.cam.y - dz }; }
-function unGoal2(X, Y) { const dz = H.cam.y; return { x: H.cam.x + (X - CW / 2) * dz / FOCAL, z: H.cam.h - (Y - HOR) * dz / FOCAL }; }
 function edgeMark(a) {
   const p = proj(a.x, a.y, 0.9); if (!p) return null;
   if (p[0] >= 12 && p[0] <= CW - 12) return null;
@@ -1409,7 +1396,7 @@ function drawControls() {
   if (H.aim) return drawStrike();
   const p = H.ptr; if (!p || !p.down || p.mode !== 'sling') return;
   const c = kicker(); if (!c) return;
-  if (p.drib) { if (!G3.active && H.dribT) g3Arrow(c, H.dribT, '#46e07a', null); return hudLabel('Løber med bolden · styr med fingeren · skub ind mod ham for at stoppe og sigte'); }
+  if (p.drib) { return hudLabel('Løber med bolden · styr med fingeren · skub ind mod ham for at stoppe og sigte'); }
   const u = pullOf(p), cs = p.onKicker ? proj(c.x, c.y, 0.05) : [p.sx, p.sy];
   if (cs) { cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = 2; cx.setLineDash([4, 5]); cx.beginPath(); cx.moveTo(cs[0], cs[1]); cx.lineTo(p.x, p.y); cx.stroke(); cx.setLineDash([]); }
   if (!u) return hudLabel(p.far ? 'Trækket er fortrudt · slip for at tænke dig om' : 'Tryk på en medspiller for at aflevere · træk tilbage for at sigte');
@@ -1470,124 +1457,7 @@ function drawStrike() {
   hudLabel(`${kickName(pl)}${words ? ' · ' + words : ''} · ${H.ptr && H.ptr.mode === 'push' ? 'slip for at sparke' : 'tryk på bolden for at sparke til den'}`);
 }
 
-/* ---------- rendering ---------- */
-const CROWD = Array.from({ length: 520 }, (_, i) => ({ x: -30 + ((i * 7919) % 1280) / 10, z: 1.6 + ((i * 104729) % 1000) / 1000 * 11, c: i % 7 }));
-function quad(pts, fill) { cx.fillStyle = fill; cx.beginPath(); pts.forEach((p, i) => (i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]))); cx.closePath(); cx.fill(); }
-function line3(x1, y1, x2, y2, cam) {
-  const near = cam.y - 0.8;
-  if (y1 > near && y2 > near) return;
-  if (y1 > near) { const t = (near - y2) / (y1 - y2); x1 = x2 + (x1 - x2) * t; y1 = near; }
-  if (y2 > near) { const t = (near - y1) / (y2 - y1); x2 = x1 + (x2 - x1) * t; y2 = near; }
-  const a = proj(x1, y1, 0, cam), b = proj(x2, y2, 0, cam); if (!a || !b) return;
-  cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke();
-}
-function drawWorld(cam, homeKit) {
-  const sunny = M.wx === "sun";
-  const sky = cx.createLinearGradient(0, 0, 0, HOR + 40); sky.addColorStop(0, sunny ? '#65bafa' : '#0b1a2b'); sky.addColorStop(1, sunny ? '#dcf3ff' : '#1d3346');
-  cx.fillStyle = sky; cx.fillRect(0, 0, CW, CH);
-  const st = [proj(-40, -14, 0, cam), proj(108, -14, 0, cam), proj(108, -14, 16, cam), proj(-40, -14, 16, cam)];
-  if (st.every(Boolean)) quad(st, sunny ? '#647781' : '#161d24');
-  const cols = [homeKit[0], homeKit[1], '#d9d9d9', '#3a3f45', homeKit[0], '#8a8f96', '#ffffff'];
-  for (const c of CROWD) { const s = proj(c.x, -14, c.z, cam); if (!s) continue; cx.fillStyle = cols[c.c]; cx.fillRect(s[0], s[1], Math.max(1.5, s[2] * 0.35), Math.max(1.5, s[2] * 0.35)); }
-  if (!sunny) {
-    const gl = cx.createRadialGradient(CW * 0.15, 6, 2, CW * 0.15, 6, 120); gl.addColorStop(0, 'rgba(255,255,230,.35)'); gl.addColorStop(1, 'rgba(255,255,230,0)'); cx.fillStyle = gl; cx.fillRect(0, 0, CW, 140);
-    const gr = cx.createRadialGradient(CW * 0.85, 6, 2, CW * 0.85, 6, 120); gr.addColorStop(0, 'rgba(255,255,230,.35)'); gr.addColorStop(1, 'rgba(255,255,230,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, CW, 140);
-  }
-  // grass
-  const far = proj(34, -14, 0, cam); cx.fillStyle = sunny ? '#429439' : '#12502f'; cx.fillRect(0, far ? far[1] : HOR, CW, CH);
-  const near = cam.y - 0.8;
-  for (let i = -1; i < 14; i++) {
-    const y0 = i * 5.25, y1 = Math.min(near, y0 + 5.25); if (y0 >= near) break;
-    const a = proj(-30, y0, 0, cam), b = proj(98, y0, 0, cam), c = proj(98, y1, 0, cam), d = proj(-30, y1, 0, cam);
-    if (a && b && c && d) quad([a, b, c, d], sunny ? (i % 2 ? '#65b94a' : '#57a943') : i % 2 ? '#17663c' : '#145a35');
-  }
-  // ad boards
-  const ad = [proj(-12, -4, 0, cam), proj(80, -4, 0, cam), proj(80, -4, 0.9, cam), proj(-12, -4, 0.9, cam)];
-  if (ad.every(Boolean)) { quad(ad, homeKit[0]); cx.fillStyle = homeKit[1]; cx.font = `800 ${Math.max(8, ad[0][1] - ad[3][1]) * 0.8}px "Barlow Condensed",sans-serif`; cx.textAlign = 'center'; for (let x = -6; x < 80; x += 14) { const p = proj(x, -4, 0.15, cam); if (p) cx.fillText(NAT().name === 'Denmark' ? 'TOUCHLINE · SPORT' : 'TOUCHLINE', p[0], p[1]); } }
-  // lines
-  cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = 2;
-  line3(0, 0, 68, 0, cam); line3(0, 0, 0, 60, cam); line3(68, 0, 68, 60, cam);
-  line3(13.84, 0, 13.84, 16.5, cam); line3(54.16, 0, 54.16, 16.5, cam); line3(13.84, 16.5, 54.16, 16.5, cam);
-  line3(24.84, 0, 24.84, 5.5, cam); line3(43.16, 0, 43.16, 5.5, cam); line3(24.84, 5.5, 43.16, 5.5, cam);
-  line3(0, 52.5, 68, 52.5, cam);
-  cx.beginPath(); let first = true;
-  for (let a = 0.6448; a <= 2.4969; a += 0.0617) { const x = 34 + Math.cos(a) * 9.15, y = 11 + Math.sin(a) * 9.15; const p = proj(x, y, 0, cam); if (!p) continue; first ? cx.moveTo(p[0], p[1]) : cx.lineTo(p[0], p[1]); first = false; }
-  cx.stroke();
-  cx.beginPath(); first = true;
-  for (let a = Math.PI; a <= 2 * Math.PI + 0.01; a += 0.08) { const x = 34 + Math.cos(a) * 9.15, y = 52.5 + Math.sin(a) * 9.15; const p = proj(x, y, 0, cam); if (!p) continue; first ? cx.moveTo(p[0], p[1]) : cx.lineTo(p[0], p[1]); first = false; }
-  cx.stroke();
-  const ps = proj(34, 11, 0, cam); if (ps) { cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(ps[0], ps[1], Math.max(1.5, ps[2] * 0.12), 0, 7); cx.fill(); }
-  // goal
-  const p = (x, y, z) => proj(x, y, z, cam);
-  const fl = p(GL, 0, 0), fr = p(GR, 0, 0), tl = p(GL, 0, BAR), tr = p(GR, 0, BAR), bl = p(GL, -2, 0), br = p(GR, -2, 0), btl = p(GL, -1.4, BAR), btr = p(GR, -1.4, BAR);
-  if (fl && fr && tl && tr && bl && br && btl && btr) {
-    quad([btl, btr, br, bl], 'rgba(255,255,255,.12)');
-    cx.strokeStyle = 'rgba(255,255,255,.28)'; cx.lineWidth = 1;
-    for (let x = GL; x <= GR + 0.01; x += 0.45) { const a = p(x, -1.4, BAR), b = p(x, -2, 0); if (a && b) { cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); } }
-    for (let z = 0; z <= BAR; z += 0.4) { const a = p(GL, -2 + z * 0.25, z), b = p(GR, -2 + z * 0.25, z); if (a && b) { cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); } }
-    [[tl, btl], [tr, btr], [fl, bl], [fr, br]].forEach(([a, b]) => { cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); });
-  }
-  return { fl, fr, tl, tr };
-}
-function drawPosts(g) {
-  if (!g.fl) return;
-  cx.strokeStyle = '#fff'; cx.lineWidth = Math.max(2.5, g.fl[2] * 0.12); cx.lineCap = 'round';
-  cx.beginPath(); cx.moveTo(g.fl[0], g.fl[1]); cx.lineTo(g.tl[0], g.tl[1]); cx.lineTo(g.tr[0], g.tr[1]); cx.lineTo(g.fr[0], g.fr[1]); cx.stroke(); cx.lineCap = 'butt';
-}
-function drawMan(e, kitc, cam, opts = {}) {
-  const base = proj(e.x, e.y, 0, cam); if (!base) return;
-  const s = base[2], hgt = 1.82 * s, w = 0.46 * s, X = base[0], Y = base[1];
-  if (X < -60 || X > CW + 60) return;
-  cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(X, Y, w * 0.9, w * 0.28, 0, 0, 7); cx.fill();
-  if (opts.ring) { cx.strokeStyle = opts.ring; cx.lineWidth = Math.max(2, s * 0.08); cx.beginPath(); cx.ellipse(X, Y, w * 1.25, w * 0.42, 0, 0, 7); cx.stroke(); }
-  cx.save(); cx.translate(X, Y);
-  if (e.dive && e.dive.k > 0) cx.rotate(e.dive.side * e.dive.k * (e.dive.high ? 1.15 : 1.4));
-  const sw = Math.sin(e.phase) * 0.22 * s, [shirt, trim, pat, shorts, socks] = kitc;
-  cx.lineCap = 'round';
-  cx.strokeStyle = socks || trim; cx.lineWidth = Math.max(2, 0.16 * s);
-  cx.beginPath(); cx.moveTo(-w * 0.22, -0.86 * s); cx.lineTo(-w * 0.22 + sw, 0); cx.moveTo(w * 0.22, -0.86 * s); cx.lineTo(w * 0.22 - sw, 0); cx.stroke();
-  cx.fillStyle = shorts || '#1b1b1b'; cx.fillRect(-w * 0.5, -1.02 * s, w, 0.22 * s);
-  cx.fillStyle = shirt; cx.beginPath(); cx.roundRect ? cx.roundRect(-w * 0.55, -1.55 * s, w * 1.1, 0.56 * s, w * 0.2) : cx.rect(-w * 0.55, -1.55 * s, w * 1.1, 0.56 * s); cx.fill();
-  cx.strokeStyle = shirt; cx.lineWidth = Math.max(2, 0.13 * s);
-  cx.beginPath(); cx.moveTo(-w * 0.55, -1.48 * s); cx.lineTo(-w * 0.75 - sw * 0.5, -1.05 * s); cx.moveTo(w * 0.55, -1.48 * s); cx.lineTo(w * 0.75 + sw * 0.5, -1.05 * s); cx.stroke();
-  cx.fillStyle = trim;
-  { // the shirt's pattern, in the second colour
-    const x0 = -w * 0.55, y0 = -1.55 * s, W = w * 1.1, Hh = 0.56 * s;
-    if (pat === 'stripes') for (let i = 1; i < 5; i += 2) cx.fillRect(x0 + W * i / 5, y0, W / 5, Hh);
-    else if (pat === 'pins') for (let i = 1; i < 6; i++) cx.fillRect(x0 + W * i / 6 - 0.5, y0, 1, Hh);
-    else if (pat === 'hoops') for (let i = 1; i < 4; i += 2) cx.fillRect(x0, y0 + Hh * i / 4, W, Hh / 4);
-    else if (pat === 'halves') cx.fillRect(0, y0, W / 2, Hh);
-    else if (pat === 'sash') { cx.save(); cx.beginPath(); cx.rect(x0, y0, W, Hh); cx.clip(); cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x0 + W * 0.3, y0); cx.lineTo(x0 + W, y0 + Hh * 0.8); cx.lineTo(x0 + W, y0 + Hh); cx.lineTo(x0 + W * 0.7, y0 + Hh); cx.closePath(); cx.fill(); cx.restore(); }
-    else cx.fillRect(-w * 0.12, y0, w * 0.24, Hh);
-  }
-  cx.fillStyle = e.skin; cx.beginPath(); cx.arc(0, -1.7 * s, 0.13 * s + 0.5, 0, 7); cx.fill();
-  cx.lineCap = 'butt'; cx.restore();
-  if (opts.label && s > 9) {
-    cx.font = `600 ${clamp(s * 0.5, 11, 15)}px Barlow, system-ui, sans-serif`; cx.textAlign = 'center';
-    cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.6)'; cx.strokeText(opts.label, X, Y - hgt - 6); cx.fillStyle = opts.labelColor || '#fff'; cx.fillText(opts.label, X, Y - hgt - 6);
-  }
-}
-function drawBall3(b, cam) {
-  const sh = proj(b.x, b.y, 0, cam), p = proj(b.x, b.y, b.z + 0.11, cam); if (!sh || !p) return;
-  cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(sh[0], sh[1], Math.max(2, p[2] * 0.14), Math.max(1, p[2] * 0.05), 0, 0, 7); cx.fill();
-  const r = Math.max(3.5, p[2] * 0.12), spr = ballSprite(weatherNow().snow);
-  b.spin2 = (b.spin2 || 0) + Math.hypot(b.vx || 0, b.vy || 0) * 0.02 * Math.sign((b.vx || 0) + 0.001);
-  cx.save(); cx.translate(p[0], p[1]); cx.rotate(b.spin2); cx.drawImage(spr, -r, -r, r * 2, r * 2); cx.restore();
-}
-
 function gkKit(mine) { return mine ? ['#f2c200', '#1a1a1a'] : ['#2b2b2b', '#9be15d']; }
-function sceneEnts(list, cam, gp, drawExtra) {
-  const sorted = list.slice().sort((a, b) => (cam.y - b.e.y) - (cam.y - a.e.y));
-  let goalDrawn = false;
-  for (const it of sorted) {
-    if (!goalDrawn && it.e.y > 0.05) { drawPosts(gp); goalDrawn = true; }
-    drawMan(it.e, it.kit, cam, it.opts);
-  }
-  if (!goalDrawn) drawPosts(gp);
-  drawExtra && drawExtra();
-}
-
-
 /* ---------- the match ball: a 32-panel ball (12 pentagons, 20 hexagons) worked out from the solid itself ----------
    Each panel is a face of a truncated icosahedron; a direction belongs to the face whose plane it reaches first. */
 const BALL_F = (() => {
@@ -1612,7 +1482,7 @@ function ballSkin(x, y, z, snow) {
   const seam = e < 0.006 ? 1 : e < 0.011 ? (0.011 - e) / 0.005 : 0;
   return [c[0], c[1], c[2], seam];
 }
-/* a lit picture of the ball for the 2D views and the strike widget */
+/* a lit picture of the ball for the strike widget */
 function ballSprite(snow) {
   const k = snow ? 'o' : 'w', C = ballSprite.c || (ballSprite.c = {});
   if (C[k]) return C[k];
@@ -1653,80 +1523,17 @@ function weatherFor(fix) {
   return 'cloud';
 }
 function weatherNow() { const k = (M && M.wx) || 'sun'; return Object.assign({ key: k }, WEATHER[k]); }
-/* rain or snow drawn over the 2D view */
-function drawWeather2D() {
-  const w = weatherNow();
-  if (w.key === 'night') { cx.fillStyle = 'rgba(8,16,44,.2)'; cx.fillRect(0, 0, CW, CH); }
-  if (!w.wet && !w.snow) return;
-  const t = performance.now() / 1000, n = w.wet === 2 ? 220 : w.wet ? 120 : 140;
-  cx.save();
-  if (w.wet) {
-    cx.fillStyle = w.wet === 2 ? 'rgba(40,52,66,.18)' : 'rgba(40,52,66,.1)'; cx.fillRect(0, 0, CW, CH);
-    cx.strokeStyle = 'rgba(220,230,240,.38)'; cx.lineWidth = 1.2; cx.beginPath();
-    for (let i = 0; i < n; i++) { const sx = (i * 97.13) % 1, sp = 0.8 + ((i * 41.7) % 1) * 0.6, x = sx * (CW + 80) - 40 + ((t * 180 * sp) % (CH + 60)) * 0.18, y = ((t * 900 * sp + i * 53) % (CH + 60)) - 30; cx.moveTo(x, y); cx.lineTo(x - 4, y - 18); }
-    cx.stroke();
-  } else {
-    cx.fillStyle = 'rgba(255,255,255,.85)';
-    for (let i = 0; i < n; i++) { const sx = (i * 97.13) % 1, sp = 0.6 + ((i * 41.7) % 1) * 0.8, y = ((t * 55 * sp + i * 37) % (CH + 20)) - 10, x = sx * CW + Math.sin(t * 1.3 + i) * 12; cx.beginPath(); cx.arc(x, y, 1.2 + sp * 1.2, 0, 7); cx.fill(); }
-  }
-  cx.restore();
-}
-function hlRender2D() {
-  if (!cx || !H) return;
-  const cam = H.cam, mine = kit(true), opp = kit(false);
-  const gp = drawWorld(cam, M.home ? mine : opp);
-  const b = H.ball;
-  // offside line hint while aiming in open play
-  if (H.kind === 'open' && (H.ptr && H.ptr.down) && b.owner) { const ol = offsideLine(); cx.strokeStyle = 'rgba(255,210,63,.45)'; cx.setLineDash([6, 6]); cx.lineWidth = 1.5; line3(0, ol, 68, ol, cam); cx.setLineDash([]); }
-  // aim preview
-  const aim = H.ptr && H.ptr.down ? { x: H.ptr.x, y: H.ptr.y, live: true } : H.hover;
-  let tgt = null;
-  if (aim && !H.over) tgt = screenTarget(aim.x, aim.y);
-  const list = H.all.map(e => {
-    const isC = e === b.owner;
-    const isTgt = tgt && tgt.mode === 'mate' && tgt.mate === e;
-    return { e, kit: e.gk ? gkKit(false) : e.ownGk ? gkKit(true) : e.side === 'a' ? mine : opp, opts: { ring: isC ? '#ffd23f' : isTgt ? '#ffffff' : H.queued && H.kick && H.kick.to === e ? '#ff5a36' : null, label: e.side === 'a' && !e.gk && !e.ownGk ? e.p.ln : null, labelColor: e.off && aim && aim.live ? '#ffd23f' : '#fff' } };
-  });
-  sceneEnts(list, cam, gp, () => drawBall3(b, cam));
-  for (const a of H.ents) {
-    if (a.side !== 'a' || a === b.owner) continue;
-    const em = edgeMark(a); if (!em) continue;
-    const left = em[0] < CW / 2, sel = tgt && tgt.mate === a;
-    cx.fillStyle = sel ? '#ffffff' : mine[0]; cx.strokeStyle = sel ? mine[0] : '#fff'; cx.lineWidth = 2;
-    cx.beginPath(); cx.moveTo(em[0] + (left ? -14 : 14), em[1]); cx.lineTo(em[0] + (left ? 8 : -8), em[1] - 13); cx.lineTo(em[0] + (left ? 8 : -8), em[1] + 13); cx.closePath(); cx.fill(); cx.stroke();
-    cx.font = `600 ${13 * UIS}px Barlow, sans-serif`; cx.textAlign = left ? 'left' : 'right'; cx.fillStyle = '#fff';
-    cx.fillText(a.p.ln, em[0] + (left ? 12 : -12) * UIS, em[1] + 26 * UIS);
-  }
-  drawWeather2D();
-  if (tgt && !H.ptr) drawAim(tgt);
-  drawControls();
-  // HUD
-  const us = UIS;
-  cx.textAlign = 'left'; cx.font = `800 ${20 * us}px "Barlow Condensed", sans-serif`; cx.fillStyle = '#fff';
-  cx.fillText({ open: 'ÅBENT SPIL', fk: 'FRISPARK', corner: 'HJØRNESPARK', pen: 'STRAFFESPARK' }[H.kind], 14 * us, 26 * us);
-  drawMomentClock(us, 14 * us + cx.measureText('ÅBENT SPIL').width + 10 * us, 9 * us, 24 * us);
-  if (H.paused) { cx.textAlign = 'right'; cx.font = `700 ${15 * us}px Barlow, sans-serif`; cx.fillStyle = '#fff'; cx.fillText('PAUSE · DIT TRÆK', CW - 14 * us, 42 * us); }
-  if (((H.ptr && H.ptr.down && !H.ptr.drib) || H.aim) && !H.over) { cx.textAlign = 'right'; cx.font = `700 ${15 * us}px Barlow, sans-serif`; cx.fillStyle = '#ffd23f'; cx.fillText('TIDEN STÅR STILLE', CW - 14 * us, 42 * us); }
-  if (H.over && H.banner) {
-    cx.font = '800 56px "Barlow Condensed", Barlow, sans-serif'; cx.textAlign = 'center';
-    cx.lineWidth = 8; cx.strokeStyle = 'rgba(0,0,0,.6)'; cx.strokeText(H.banner, CW / 2, CH / 2 - 20); cx.fillStyle = H.res.kind === 'goal' ? '#ffd23f' : '#fff'; cx.fillText(H.banner, CW / 2, CH / 2 - 20);
-  }
-}
 function drawAim(tgt) {
   if (tgt && tgt.mode === 'mate' && !H.aim && !H.windup) {
     // hovering a team-mate: the simple pass
     const k = kicker(); if (!k || k === tgt.mate) return;
     const T = { x: tgt.mate.x, y: tgt.mate.y }, lbl = `Tryk: aflever til ${tgt.mate.p.ln}`;
     mateRing(tgt.mate, '#ffd23f');
-    if (G3.active) return g3Arrow(k, T, '#ffd23f', lbl);
-    const a = proj(k.x, k.y, 0.1), L = proj(T.x, T.y, 0); if (!a || !L) return;
-    cx.strokeStyle = '#ffd23f'; cx.lineWidth = 3; cx.setLineDash([7, 6]); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(L[0], L[1]); cx.stroke(); cx.setLineDash([]); return hudLabel(lbl);
+    return g3Arrow(k, T, '#ffd23f', lbl);
   }
   const c = H.ball.owner; if (!c || c.side !== 'a' || H.wait || H.aim || !tgt || tgt.mode !== 'ground') return;
   if (H.windup) return;
-  if (G3.active) return g3Arrow(c, tgt, '#ffd23f', 'Tryk for at spille i rummet');
-  const a = proj(c.x, c.y, 0.1), L = proj(tgt.x, tgt.y, 0); if (!a || !L) return;
-  cx.strokeStyle = '#ffd23f'; cx.lineWidth = 3; cx.setLineDash([7, 6]); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(L[0], L[1]); cx.stroke(); cx.setLineDash([]);
+  return g3Arrow(c, tgt, '#ffd23f', 'Tryk for at spille i rummet');
 }
 function hudLabel(t) { if (!t) return; const u = UIS; cx.textAlign = 'center'; cx.font = `700 ${16 * u}px Barlow, sans-serif`; const w = cx.measureText(t).width + 18; cx.fillStyle = 'rgba(6,18,12,.8)'; cx.fillRect(CW / 2 - w / 2, CH - 8 - 26 * u, w, 26 * u); cx.fillStyle = '#fff'; cx.fillText(t, CW / 2, CH - 8 - 8 * u); }
 
@@ -1739,8 +1546,8 @@ function hudLabel(t) { if (!t) return; const u = UIS; cx.textAlign = 'center'; c
    scorer finishes it. Penalties, and the rare simulation that goes wrong, get a short scripted scene instead.
    The reels play straight after a goal we concede, and all together in the full-time highlights. */
 const oppRepPref = () => Store.getJSON('tl.oppRep') !== false;
-function oppRepOK() { return !!(M && M.phase === 'run' && !U().auto && oppRepPref() && cv && cv.isConnected && typeof THREE !== 'undefined' && g3Use()); }
-const reelsOK = () => typeof THREE !== 'undefined' && typeof g3Use === 'function' && g3Use();
+function oppRepOK() { return !!(M && M.phase === 'run' && !U().auto && oppRepPref() && cv && cv.isConnected && g3Init()); }
+const reelsOK = () => g3Init();
 const recRow = (e, t) => [e.x, e.y, e.vx, e.vy, e.phase, e.dive ? e.dive.k * e.dive.side : 0, e.dive && e.dive.high ? 1 : 0, e.act ? ACTS.indexOf(e.act.n) : -1, e.act ? t - e.act.t : 0];
 const POSR = { FW: 0, MF: 1, DF: 2, GK: 3 };
 /* the frame the ball was struck: the last sudden jump in its speed before it went in */
@@ -1768,7 +1575,7 @@ function simReel(s, scorer, ast) {
   if (!sh || !gk) return null;
   const c0 = as || sh;
   H = { kind: 'open', opp: s === 'o', aiAtt: true, sim: true, t: 0, ents: all, all, bg: [], ptr: null, hover: null, queued: null, kick: null,
-    ball: { x: c0.x, y: c0.y - 0.6, z: 0, vx: 0, vy: 0, vz: 0, owner: c0 }, over: false, wait: false, cam: { x: 34, y: 30, h: 8 }, sc: 1, markT: 0 };
+    ball: { x: c0.x, y: c0.y - 0.6, z: 0, vx: 0, vy: 0, vz: 0, owner: c0 }, over: false, wait: false, sc: 1, markT: 0 };
   c0.gotT = -0.6; aiSetLanes();
   const dt = 1 / 30, rec = [], b = H.ball;
   let shot = null, FS = -1, arrive = -1, ok = false;
@@ -1894,7 +1701,7 @@ function makeReel(s, scorer, ast, pen) {
 function playReel(R, done, html) {
   clearTimeout(MT);
   H = { kind: R.kind, opp: R.opp, t: 0, ents: R.all, all: R.all, bg: [], ball: { x: 34, y: 11, z: 0, vx: 0, vy: 0, vz: 0, owner: null }, ptr: null, hover: null, queued: null, kick: null,
-    over: true, wait: false, shooter: { x: R.rec[Math.max(0, R.FS)].b[0] }, rec: R.rec, replay: { i: 0, end: Infinity, arrive: R.arrive }, cam: { x: 34, y: 30, h: 8 }, reelDone: done };
+    over: true, wait: false, shooter: { x: R.rec[Math.max(0, R.FS)].b[0] }, rec: R.rec, replay: { i: 0, end: Infinity, arrive: R.arrive }, reelDone: done };
   MO = { type: 'rep' }; SFX.crowdStart(); SFX.crowdTo(0.3);
   { const pw = document.getElementById('pw'); if (pw) pw.classList.remove('live'); }
   const w = cv.parentElement;

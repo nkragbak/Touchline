@@ -32,7 +32,7 @@ def check(browser, url, width, height):
     def run(script):
         return page.evaluate("()=>{" + script + "}")
 
-    run("HM.off=true; G3.off=true")
+    run("HM.off=true")
     page.fill("#mgr", "Testmanager")
     page.locator(".ccard.on").click()
     assert page.input_value("#mgr") == "Testmanager"
@@ -42,6 +42,9 @@ def check(browser, url, width, height):
     click("autopick")
     assert run("return guideStep") == 2
     click("guideKick")
+    assert run("return G3.active && !!document.querySelector('.cvwrap.g3 #mgl')")
+    # The remaining drill checks exercise game logic without submitting more GPU frames.
+    run("G3.r.render=()=>{}")
     run("""
       H.wait=false;
       Object.assign(H.ball,{owner:null,x:GL-.03,y:.05,z:1,vy:-22});
