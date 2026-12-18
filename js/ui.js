@@ -714,6 +714,16 @@ function vTraining() {
 }
 
 /* ---------- transfers ---------- */
+/* one row of the transfer list; the watch list uses the same rows */
+const TF_HEAD = '<thead><tr><th>Pos.</th><th>Spiller</th><th>Alder</th><th>Niveau</th><th>Potentiale</th><th>Værdi</th><th></th></tr></thead>';
+function tfRow(p, f = fuzz(p)) {
+  const u = U();
+  return `<tr><td><span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></td>
+    <td class="nm click" data-act="player" data-id="${p.id}"><span class="fc">${face(p, 50)}</span><b>${esc(fullname(p))}</b>${p.listed ? ' <span class="tag lst">Til salg</span>' : ''}<small>${p.club != null ? esc(clubById(p.club).name) : 'Klubløs'}</small></td>
+    <td class="num">${p.age}</td><td class="num nw"><b>${f.lo === f.hi ? f.lo : f.lo + '–' + f.hi}</b></td><td class="pot">${stars(potStars(p))}</td>
+    <td class="num nw">${p.club == null ? 'Gratis' : f.k >= 60 ? money(value(p)) : '~' + money(Math.round(value(p) * (0.75 + (p.id % 6) / 10) / 5000) * 5000)}</td>
+    <td class="acts nw">${f.k < 100 ? `<button class="btn sm" data-act="scout" data-id="${p.id}" ${u.scoutQ.includes(p.id) ? 'disabled' : ''}>${u.scoutQ.includes(p.id) ? 'Spejdes' : 'Spejd'}</button>` : '<span class="muted small">Spejdet</span>'}<button class="btn sm go" data-act="player" data-id="${p.id}">${p.club == null ? 'Hent' : 'Byd'}</button></td></tr>`;
+}
 function vTransfers() {
   const u = U();
   let list = Object.values(S.players).filter(p => !isMine(p) && !(p.loan && p.loan.from === u.club));
@@ -725,11 +735,7 @@ function vTransfers() {
   if (TF.q) { const q = TF.q.toLowerCase(); list = list.filter(p => fullname(p).toLowerCase().includes(q) || (p.club != null && clubById(p.club).name.toLowerCase().includes(q))); }
   list = list.map(p => ({ p, f: fuzz(p) })).sort((a, b) => (b.f.lo + b.f.hi) - (a.f.lo + a.f.hi));
   const total = list.length; list = list.slice(0, TF.n);
-  const rows = list.map(({ p, f }) => `<tr><td><span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></td>
-    <td class="nm click" data-act="player" data-id="${p.id}"><span class="fc">${face(p, 50)}</span><b>${esc(fullname(p))}</b>${p.listed ? ' <span class="tag lst">Til salg</span>' : ''}<small>${p.club != null ? esc(clubById(p.club).name) : 'Klubløs'}</small></td>
-    <td class="num">${p.age}</td><td class="num nw"><b>${f.lo === f.hi ? f.lo : f.lo + '–' + f.hi}</b></td><td class="pot">${stars(potStars(p))}</td>
-    <td class="num nw">${p.club == null ? 'Gratis' : f.k >= 60 ? money(value(p)) : '~' + money(Math.round(value(p) * (0.75 + (p.id % 6) / 10) / 5000) * 5000)}</td>
-    <td class="acts nw">${f.k < 100 ? `<button class="btn sm" data-act="scout" data-id="${p.id}" ${u.scoutQ.includes(p.id) ? 'disabled' : ''}>${u.scoutQ.includes(p.id) ? 'Spejdes' : 'Spejd'}</button>` : '<span class="muted small">Spejdet</span>'}<button class="btn sm go" data-act="player" data-id="${p.id}">${p.club == null ? 'Hent' : 'Byd'}</button></td></tr>`).join('');
+  const rows = list.map(({ p, f }) => tfRow(p, f)).join('');
   const q = u.scoutQ.map(id => { const p = P(id); return p ? `<li><span>${esc(pname(p))}</span>${bar(knowledge(p), 100)}<button class="btn sm ghost" data-act="unscout" data-id="${id}">Stop</button></li>` : ''; }).join('');
   const listed = clubPlayers(u.club).filter(p => p.listed).map(p => `<li><span>${esc(pname(p))}</span><b>${money(value(p))}</b><button class="btn sm ghost" data-act="list" data-id="${p.id}">Fjern</button></li>`).join('');
   return `<div class="vhead"><h2>Transfers <small>Saldo ${money(myClub().balance)}</small></h2></div>
@@ -741,7 +747,7 @@ function vTransfers() {
     <label class="chk"><input type="checkbox" id="tf-free" data-act="tf" data-k="free" ${TF.free ? 'checked' : ''}> Kun klubløse</label>
     <label class="chk"><input type="checkbox" id="tf-loan" data-act="tf" data-k="loan" ${TF.loan ? 'checked' : ''}> Lejeemner</label>
   </div>
-  <div class="cols trn"><div class="scroll"><table class="tbl stack"><thead><tr><th>Pos.</th><th>Spiller</th><th>Alder</th><th>Niveau</th><th>Potentiale</th><th>Værdi</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="muted">Ingen spillere passer.</td></tr>'}</tbody></table>${total > list.length ? `<div class="more"><button class="btn ghost" data-act="tfmore">Vis flere</button><small class="muted">Viser ${list.length} af ${total}</small></div>` : total > TF_STEP ? `<p class="more muted small">Alle ${total} vises.</p>` : ''}</div>
+  <div class="cols trn"><div class="scroll"><table class="tbl stack">${TF_HEAD}<tbody>${rows || '<tr><td colspan="7" class="muted">Ingen spillere passer.</td></tr>'}</tbody></table>${total > list.length ? `<div class="more"><button class="btn ghost" data-act="tfmore">Vis flere</button><small class="muted">Viser ${list.length} af ${total}</small></div>` : total > TF_STEP ? `<p class="more muted small">Alle ${total} vises.</p>` : ''}</div>
   <div><section class="panel"><h3>Spejdning <small>${esc(u.staff.scout.fn + ' ' + u.staff.scout.ln)} · ${u.staff.scout.r}/20</small></h3><ul class="kv">${q || '<li class="muted">Ingen opgaver. Spejdede spillere viser præcist niveau og udbudspris.</li>'}</ul></section>
   <section class="panel"><h3>Din transferliste</h3><ul class="kv">${listed || '<li class="muted">Ingen til salg. Spillere på listen tiltrækker bud inden for en uge eller to.</li>'}</ul></section>${loansPanel()}</div></div>`;
 }

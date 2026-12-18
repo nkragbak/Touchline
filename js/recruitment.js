@@ -35,9 +35,9 @@ function playerLink(p) {
   return `<button class="btn sm" data-act="player" data-id="${p.id}">${esc(fullname(p))} · ${roleOf(p)} · ${p.age} år</button>`;
 }
 function searchPanel() {
-  const u=U(), q=u.assignment, last=u.lastSearch || {}, list=Object.keys(u.watch||{}).map(P).filter(Boolean);
+  const u=U(), q=u.assignment, last=u.lastSearch || {}, list=Object.keys(u.watch||{}).map(P).filter(p=>p&&!isMine(p));
   return `<section class="scoutDesk"><details ${$('.scoutDesk details')?.open?'open':''}><summary>Ønskeliste (${list.length})</summary>
-  <div class="row">${list.map(playerLink).join('') || 'Åbn en spillerprofil for at følge pris, kontrakt, trivsel, bud og lejemuligheder.'}</div>
+  ${list.length ? `<div class="scroll"><table class="tbl stack">${TF_HEAD}<tbody>${list.map(p => tfRow(p)).join('')}</tbody></table></div>` : '<p class="muted">Åbn en spillerprofil for at følge pris, kontrakt, trivsel, bud og lejemuligheder.</p>'}
   </details><details ${q || u.found?.length || $('.scoutDesk details:last-child')?.open?'open':''}><summary>Spejderopgave · ${NATIONS[q?.country || u.reportCountry || S.nation].name}${q?' · '+q.left+(q.left===1?' uge':' uger')+' tilbage':u.lastSearch?'':' · 11 lande'}</summary>
   ${q?`<p>${POS_LONG[q.pos]} · højst ${q.age} år · ${money(q.fee)} · ${ATTR_N[q.key]}</p>`:
   `<div class="row"><label class="fld">Land<select id="findCountry">${Object.keys(NATIONS).map(k=>`<option value="${k}" ${k===(u.reportCountry||S.nation)?'selected':''}>${origins[k].name}</option>`).join('')}</select></label>

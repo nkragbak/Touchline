@@ -110,6 +110,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-18 · Claude · Ønskelisten som transfertabel
+- Ønskelisten på Transfers viser nu spillerne i samme tabelrækker som transferlisten (position, ansigt, klub, alder, niveau, potentiale, værdi, Spejd/Byd). Rækken er trukket ud i `tfRow(p, f)` + `TF_HEAD` i ui.js og bruges af `searchPanel` i recruitment.js. Egne spillere filtreres fra ønskelisten.
+
 ### 2026-12-18 · Claude · Downloadsiden: Windows-EXE build 19
 - `site/Touchline.exe` = build-20261218-19 (813eecf: stadionmål vendt, groundskeeper). Links `?v=0.4.6-b19`. APK stadig 0.4.6.
 
