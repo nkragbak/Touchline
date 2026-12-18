@@ -110,6 +110,12 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-18 · Claude · Stikning efter brugerens skitse (løb ind bag yderste forsvarer)
+- Brugeren skitserede opstillingen. Boldholderen står centralt (drill x 36, y 35), og bagtrelinjen står på c+(−16,−14), (−3,−12,5), (10,−12). Løberen står på c+(14,−13), på yderskulderen af den yderste forsvarer, med fart 8 m/s mod mål. Bolden spilles til `H.thruX` = c+(4,−16), bag linjen mellem de to højre forsvarere. Fingeren tegner løbet til `H.thruRun`, og ringen står på `H.thruX`.
+- Brugeren tegnede løberen længere ude (c+(18,−10)) og stillestående. Den udgave tabte hver gang: spillet står på pause, indtil bolden spilles, så løberen starter først ved afleveringen, og forsvareren 7 m fra stedet når bolden først. Afleveringen virker kun, hvis løberen allerede er tæt på linjen og i fart.
+- `H.zonal` betyder nu også: ingen presser og `setHold`, så linjen står stille, til bolden er spillet. Både `presser` og `setHold` i `aiTargets` er ændret.
+- Resultat: 10/10 via UI, når man følger fingeren, og 12/12 i headless-test. Trykker man 2,5 m for kort, bliver bolden ofte opsnappet.
+
 ### 2026-12-17 · Claude · Stikning: løbet går mellem to forsvarere
 - `placeScene` for `thru`: boldholderen står på x 30. Bagtrelinjen står på c.x+[−18,−7,11] / c.y−14, så der er et 18 m hul i midten. Medspilleren står på c.x+3 / c.y−12, lige foran hullet, og fingerguiden trækker lige frem gennem det.
 - Ny `H.zonal` (sat af `thru`-scenen): forsvarerne markerer ikke mand mod mand (springer markeringsløkken i `hl.js` over), men holder linjen og jagter bolden. Uden det fulgte markeringen løberen og nåede for mange stik.

@@ -4,7 +4,7 @@ const DRILLS = {
   pen: { title: 'Straffespark', hint: 'Træk baglæns fra bolden, slip og tryk på den store bold.' },
   one: { title: 'Alene med målmanden', hint: 'Træk tilbage for at skyde. Træk ud over fuld kraft, så løber han med bolden; skub ind igen for at stoppe og sigte.', x: 34, y: 17, a: 0, d: 0 },
   three: { title: 'Tre mod to', hint: 'Tryk på græsset, og træk en medspiller hen til den gule ring.', x: 34, y: 26, a: 2, d: 2 },
-  thru: { title: 'Stikning', hint: 'Træk fra din medspiller frem mellem to forsvarere for at tegne hans løb. Tryk så på græsset langt fremme på løbet, bag forsvaret, for at stikke bolden ind.', x: 30, y: 38, a: 1, d: 3 },
+  thru: { title: 'Stikning', hint: 'Træk fra din medspiller skråt ind bag forsvaret for at tegne hans løb. Tryk så på græsset langt fremme på løbet, bag forsvaret, for at stikke bolden ind.', x: 36, y: 35, a: 1, d: 3 },
   fk: { title: 'Frispark', hint: 'Sigt over muren. Ram under midten af bolden for at løfte den.' },
   air: { title: 'Indlæg og hovedstød', hint: 'Løft bolden ind foran mål. Træk fra modtageren, mens bolden er i luften.', x: 13, y: 16, a: 3, d: 2 }
 };
@@ -133,8 +133,8 @@ function guideThruTip() {
   const tip = document.querySelector('.practiceTip'); if (!tip || !H) return;
   const mate = H.ents.find(e => e.side === 'a' && e !== H.ball.owner && !e.gk);
   tip.textContent = H.kick ? 'Se ham løbe på bolden …'
-    : mate?.drawn && mate.runPath?.length ? `Godt. Tryk nu på græsset langt fremme på ${mate.p.ln}s løb, der hvor ringen er. Spiller du den for tæt på ham, når forsvaret den.`
-    : `Gør som fingeren: sæt fingeren på ${mate ? mate.p.ln : 'din medspiller'} og træk lige frem mellem de to forsvarere mod målet. Så tegner du hans løb.`;
+    : mate?.drawn && mate.runPath?.length ? `Godt. Tryk nu på græsset i ringen, mellem de to forsvarere og bag dem. Så spiller du bolden ind i ${mate.p.ln}s løb.`
+    : `Gør som fingeren: sæt fingeren på ${mate ? mate.p.ln : 'din medspiller'} og træk skråt ind bag den yderste forsvarer mod målet. Så tegner du hans løb.`;
 }
 // the tip follows each finished touch in the through-ball drill
 document.addEventListener('pointerup', () => setTimeout(() => { if (M?.practice?.key === 'thru' && M.practice.guided && H && !H.over) guideThruTip(); }, 0), true);
@@ -150,8 +150,8 @@ function thruHint() {
   };
   const ring = (x, y, k, a) => { cx.save(); cx.globalAlpha = a; cx.strokeStyle = '#ffd23f'; cx.lineWidth = 3 * u; cx.beginPath(); cx.arc(x, y, (10 + 16 * k) * u, 0, Math.PI * 2); cx.stroke(); cx.restore(); };
   if (!(mate.drawn && mate.runPath?.length)) {
-    // press on the mate, drag straight up past the back line, let go
-    const T = 2.6, t = (now % T) / T, a = proj(mate.x, mate.y, 0), b = proj(mate.x, mate.y - 16, 0); if (!a || !b) return;
+    // press on the mate, drag his run in behind the line, let go
+    const T = 2.6, t = (now % T) / T, a = proj(mate.x, mate.y, 0), R = H.thruRun || { x: mate.x, y: mate.y - 16 }, b = proj(R.x, R.y, 0); if (!a || !b) return;
     const k = clamp((t - 0.18) / 0.55, 0, 1), e = k * k * (3 - 2 * k), x = a[0] + (b[0] - a[0]) * e, y = a[1] + (b[1] - a[1]) * e;
     const fade = t > 0.85 ? 1 - (t - 0.85) / 0.15 : 1;
     if (t < 0.18) ring(a[0], a[1], t / 0.18, 1 - t / 0.18);
@@ -163,10 +163,13 @@ function thruHint() {
     finger(x, y, fade, t > 0.12 && t < 0.78);
     return;
   }
-  // the run is drawn: tap the grass 13 m ahead of him, behind the defence
-  let px = mate.x, py = mate.y, left = 13, spot = null;
-  for (const q of mate.runPath) { const d = Math.hypot(q.x - px, q.y - py); if (d >= left) { spot = { x: px + (q.x - px) * left / d, y: py + (q.y - py) * left / d }; break; } left -= d; px = q.x; py = q.y; }
-  spot ||= { x: px, y: py };
+  // the run is drawn: tap the marked spot behind the line (or 13 m ahead on his run)
+  let spot = H.thruX;
+  if (!spot) {
+    let px = mate.x, py = mate.y, left = 13;
+    for (const q of mate.runPath) { const d = Math.hypot(q.x - px, q.y - py); if (d >= left) { spot = { x: px + (q.x - px) * left / d, y: py + (q.y - py) * left / d }; break; } left -= d; px = q.x; py = q.y; }
+    spot ||= { x: px, y: py };
+  }
   const p = proj(spot.x, spot.y, 0); if (!p) return;
   const t = (now % 1.4) / 1.4;
   ring(p[0], p[1], t, 1 - t);

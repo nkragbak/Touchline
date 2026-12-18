@@ -58,10 +58,15 @@ function attackScene() {
 function placeScene(s,c) {
   const mates = H.ents.filter(e=>e.side==='a' && e!==c);
   if (s.k==='thru') {
-    // a back three with a wide gap in the middle, one man just short of it: his run goes between two defenders
-    const side = 1; H.zonal = true;   // a flat zonal line: nobody follows the runner, they hold the line
-    mates.forEach(e=>{ e.x = c.x + side*3; e.y = c.y-12; e.lane = {x:e.x,dy:0}; e.tx=e.x; e.ty=e.y; });
-    H.ents.filter(e=>e.side==='d').forEach((e,i)=>{ e.x = c.x + side*[-18,-7,11][i%3]; e.y = c.y-14; e.tx=e.x; e.ty=e.y; });
+    // a back three across the edge of the box. Our man is on the outside shoulder of the last defender and already
+    // sprinting in behind him; the ball goes through the gap between the two defenders on that side.
+    // The line holds (no pressing, no man-marking) until the ball is played.
+    H.zonal = true;
+    H.thruX = { x: c.x+4, y: c.y-16 };     // where the ball goes
+    H.thruRun = { x: c.x+1, y: c.y-17 };   // where the finger draws his run to
+    mates.forEach(e=>{ e.x = c.x+14; e.y = c.y-13; e.lane = {x:e.x,dy:0}; e.tx=e.x; e.ty=e.y;
+      const dx = H.thruX.x-e.x, dy = H.thruX.y-e.y, n = Math.hypot(dx,dy); e.vx = dx/n*8; e.vy = dy/n*8; });
+    H.ents.filter(e=>e.side==='d' && !e.gk).forEach((e,i)=>{ const [dx,dy] = [[-16,-14],[-3,-12.5],[10,-12]][i%3]; e.x = c.x+dx; e.y = c.y+dy; e.tx=e.x; e.ty=e.y; });
     return;
   }
   mates.forEach((e,i)=>{

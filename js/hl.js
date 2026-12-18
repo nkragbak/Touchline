@@ -306,7 +306,7 @@ function aiTargets(dt = 0) {
   const b = H.ball, c = b.owner, ours = c && c.side === 'a';
   const att = H.ents.filter(e => e.side === 'a'), def = H.ents.filter(e => e.side === 'd' && !e.gk), gk = H.ents.find(e => e.gk);
   const setPiece = H.kind !== 'open' && !H.rebound && !H.passes;
-  const passing = !c && H.kick && H.kick.t0 != null, setHold = setPiece && H.t < 0.6 && !H.kick;
+  const passing = !c && H.kick && H.kick.t0 != null, setHold = (setPiece && H.t < 0.6 || H.zonal) && !H.kick;
   // something changed (a pass, a touch, a shot): everyone reacts after his own reaction time
   const key = (c ? c.id : '-') + '|' + (H.kick ? H.kick.t0 : '') + '|' + (H.shot ? 1 : 0);
   if (key !== H.aiKey) { H.aiKey = key; for (const e of H.ents) e.nt = Math.min(e.nt ?? 0, H.t + reactOf(e) * (0.8 + rnd() * 0.4)); }
@@ -334,7 +334,7 @@ function aiTargets(dt = 0) {
   }
   // the man to press the ball, and the one who covers behind him
   const byDist = o => realDefs.slice().sort((p, q) => d2(p, o) - d2(q, o));
-  const presser = ours ? byDist(c)[0] : null;
+  const presser = ours && !H.zonal ? byDist(c)[0] : null;
   const cover = presser ? realDefs.filter(d => d !== presser).sort((p, q) => d2(p, goalSide(c, 6)) - d2(q, goalSide(c, 6)))[0] : null;
   // the back line: deeper when the man on the ball has time to play it forward, up when he is closed down,
   // and dropping with any ball played in behind
