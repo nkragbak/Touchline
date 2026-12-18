@@ -139,6 +139,51 @@ function academyWeek() {
     if(ovr(p)>=p.pot || rnd()>.16*wkScale())continue;
     const k=pick(KEY[p.pos]);p.a[k]=Math.min(20,p.a[k]+1);
   }
+  kidBids();
+}
+/* other clubs can offer a contract to an 18- or 19-year-old on the talent group (no contract with us yet). He comes
+   to you for advice: tell him to go for his own development (we get a training fee), or tell him he'll develop just
+   as well here, which means he signs for us. Leave him two weeks without an answer and he goes. */
+const kidFee = p => Math.round((8000 + ovr(p) * 400 + Math.max(0, p.pot - 60) * 600) / 1000) * 1000;
+function kidBids() {
+  const c=myClub();
+  for(const m of S.inbox) if(m.type==='kidbid' && !m.data.done && S.week-m.data.wk>=2) kidAnswer(m,'go',true);
+  if(S.week<2) return;
+  for(const p of c.prospects||[]){
+    if(p.age<18 || S.inbox.some(m=>m.type==='kidbid' && !m.data.done && m.data.pid===p.id)) continue;
+    if(rnd() > clamp((Math.max(p.pot, ovr(p)) - 52) / 260, 0.02, 0.1)) continue;
+    const buyers=S.clubs.filter(x=>x.id!==c.id && x.rep>=c.rep-6);
+    if(!buyers.length) continue;
+    const b=pick(buyers);
+    mail(`${fullname(p)} vil gerne have dit råd`, `${esc(pname(p))} fra talentholdet banker på: “${esc(b.name)} har tilbudt mig en kontrakt. Jeg har ikke en kontrakt her. Hvad synes du, jeg skal gøre?”`,
+      'kidbid', { pid: p.id, club: b.id, wk: S.week, s: S.season, done: false });
+  }
+}
+function kidBlock(m) {
+  const c=myClub(), p=(c.prospects||[]).find(x=>x.id===m.data.pid), b=clubById(m.data.club);
+  if(m.data.done) return `<p class="muted">${{go:`Du rådede ham til at tage til ${esc(b?.name||'den anden klub')}.`, stay:'Han blev og skrev kontrakt med os.', ignored:`Du svarede aldrig. Han tog til ${esc(b?.name||'den anden klub')}.`}[m.data.ans]||'Besvaret.'}</p>`;
+  if(!p||!b) return '<p class="muted">Det er ikke længere aktuelt.</p>';
+  return `<div class="chatopts">
+    <button class="btn" data-act="kidbid" data-id="${m.id}" data-k="go"><b>Tag afsted for din udviklings skyld</b><small>Han skifter til ${esc(b.name)}. Vi får ${money(kidFee(p))} i uddannelseskompensation.</small></button>
+    <button class="btn go" data-act="kidbid" data-id="${m.id}" data-k="stay"><b>Du udvikler dig lige så godt her</b><small>Han får en treårig kontrakt hos os til ${money(p.wage)} om ugen.</small></button></div>
+    <p class="muted small">${esc(pname(p))} · ${roleOf(p)} · ${p.age} år · niveau ${ovr(p)} · ${esc(youthVerdict(p))}. Svarer du ikke inden for to uger, tager han imod buddet.</p>`;
+}
+function kidSign(p) {
+  const c=myClub();
+  c.prospects=(c.prospects||[]).filter(x=>x!==p);p.club=c.id;p.academyClub=c.id;p.contract=3;
+  S.players[p.id]=p;U().known[p.id]=100;manager().kids++;
+}
+function kidAnswer(m, k, ignored) {
+  const c=myClub(), p=(c.prospects||[]).find(x=>x.id===m.data.pid), b=clubById(m.data.club);
+  m.data.done=true; m.data.ans=ignored?'ignored':k;
+  if(!p||!b) return null;
+  if(k==='stay'){ kidSign(p); p.morale=clamp((p.morale||60)+8,0,100); return `${pname(p)} bliver og skriver en treårig kontrakt.`; }
+  const fee=kidFee(p);
+  c.prospects=c.prospects.filter(x=>x!==p);
+  Object.assign(p,{club:b.id, academyClub:c.id, contract:3, morale:70});
+  S.players[p.id]=p; book('inc',`Uddannelseskompensation for ${fullname(p)}`,fee);
+  mail(`${fullname(p)} skifter til ${b.name}`, `${esc(pname(p))} skriver under med ${esc(b.name)}. ${esc(myClub().name)} får ${money(fee)} i uddannelseskompensation.`, 'news');
+  return `${pname(p)} tager til ${b.name}. Vi får ${money(fee)}.`;
 }
 function academySummer() {
   for(const c of S.clubs) c.prospects=(c.prospects||[]).filter(p=>++p.age<=19);
@@ -156,8 +201,12 @@ Object.assign(ACT,{
   promoteKid:d=>{
     const c=myClub(),p=c.prospects?.find(p=>p.id===+d.id);
     if(!p || !S.week)return toast('Du kan hente talentet fra første spilleuge.');
-    c.prospects=c.prospects.filter(x=>x!==p);p.club=c.id;p.academyClub=c.id;p.contract=3;
-    S.players[p.id]=p;U().known[p.id]=100;manager().kids++;
+    for(const m of S.inbox) if(m.type==='kidbid' && !m.data.done && m.data.pid===p.id){ m.data.done=true; m.data.ans='stay'; }
+    kidSign(p);
     save();renderView();showPlayer(p.id);
+  },
+  kidbid:d=>{
+    const m=S.inbox.find(x=>x.id===+d.id); if(!m||m.data.done)return;
+    const t=kidAnswer(m,d.k); save(); if(t) toast(t); renderHub();
   }
 });

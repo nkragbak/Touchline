@@ -126,6 +126,7 @@ function needsYou() {
   }
   for (const m of S.inbox) {
     if (m.type === 'chat' && m.data && !m.data.done) now.push(message(m, 'Din spiller venter på svar.'));
+    if (m.type === 'kidbid' && m.data && !m.data.done) now.push(message(m, 'Dit talent venter på dit råd.'));
     if (!m.read && (m.type === 'board' || m.type === 'contract')) later.push(message(m, 'Læs beskeden fra kontoret.'));
   }
   if (u.found?.length && S.inbox.some(m => !m.read && m.title === 'Spejderens rapport'))

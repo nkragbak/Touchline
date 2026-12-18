@@ -132,7 +132,7 @@ function renderView(tacticFocus) {
 function vInbox() {
   const open = S.inbox.find(m => m.id === PICK) || S.inbox[0];
   if (open) open.read = true;
-  const list = S.inbox.map(m => `<button class="mrow ${open && m.id === open.id ? 'on' : ''} ${m.read ? '' : 'unread'}" data-act="openmail" data-id="${m.id}"><span class="mt ${m.type === 'board' ? 'directors' : m.type}">${{ offer: 'Bud', chat: 'Spiller', board: 'Bestyrelse', result: 'Resultat', medical: 'Læge', scout: 'Spejder', staff: 'Stab', contract: 'Kontrakt', news: 'Nyhed' }[m.type] || 'Nyhed'}</span><b>${esc(m.title)}</b><small>S${m.s} · ${m.w ? 'U' + m.w : 'Opst.'}</small></button>`).join('');
+  const list = S.inbox.map(m => `<button class="mrow ${open && m.id === open.id ? 'on' : ''} ${m.read ? '' : 'unread'}" data-act="openmail" data-id="${m.id}"><span class="mt ${m.type === 'board' ? 'directors' : m.type === 'kidbid' ? 'chat' : m.type}">${{ offer: 'Bud', chat: 'Spiller', kidbid: 'Talent', board: 'Bestyrelse', result: 'Resultat', medical: 'Læge', scout: 'Spejder', staff: 'Stab', contract: 'Kontrakt', news: 'Nyhed' }[m.type] || 'Nyhed'}</span><b>${esc(m.title)}</b><small>S${m.s} · ${m.w ? 'U' + m.w : 'Opst.'}</small></button>`).join('');
   let body = '';
   if (open) {
     body = `<article class="mail"><h2>${esc(open.title)}</h2><p>${open.body}</p>`;
@@ -143,6 +143,7 @@ function vInbox() {
       else body += `<div class="row"><button class="btn go" data-act="offer" data-id="${open.id}" data-ok="1">Acceptér ${money(open.data.fee)}</button><button class="btn" data-act="offer" data-id="${open.id}" data-ok="0">Afvis</button><button class="btn ghost" data-act="player" data-id="${p.id}">Se spilleren</button></div>`;
     }
     if (open.type === 'chat' && open.data) body += chatBlock(open);
+    if (open.type === 'kidbid' && open.data) body += kidBlock(open);
     if (open.data && open.data.rep != null) body += (U().reps || []).some(r => r.id === open.data.rep) ? `<div class="row"><button class="btn go" data-act="analysis" data-id="${open.data.rep}">📊 Kampanalyse</button></div>` : `<p class="muted small">Den detaljerede analyse gemmes kun for de tre seneste kampe.</p>`;
     if ((open.type === 'scout' || open.type === 'contract') && open.data && P(open.data.pid)) body += `<div class="row"><button class="btn" data-act="player" data-id="${open.data.pid}">Se spilleren</button></div>`;
     body += `</article>`;

@@ -110,6 +110,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-18 · Claude · Andre klubber byder på talentholdet
+- `kidBids()` (recruitment.js) køres fra `academyWeek()` fra uge 2. Talenter på talentholdet (uden kontrakt) på 18–19 år kan få et kontrakttilbud fra en klub med omdømme mindst `myClub().rep − 6`. Chancen er 2–10 % pr. uge efter potentiale.
+- Talentet beder om råd i en besked af typen `kidbid` (mærket "Talent"), der vises i Beskeder og under Klub "nu". Rådet "Tag afsted for din udviklings skyld" sender ham til køberen, og vi får `kidFee(p)` i uddannelseskompensation. Rådet "Du udvikler dig lige så godt her" giver ham en treårig kontrakt via `kidSign(p)`, som også bruges af `promoteKid`. Svarer man ikke inden for to uger, tager han imod buddet.
+- Brugeren bad om 18–20 år, men talentholdet slutter i forvejen ved 19 år (`academySummer`).
+
 ### 2026-12-18 · Claude · Byens kant: storcenter, kirke m.m. (3D)
 - Ny `hmLandmarks(S, flat)` kaldes fra `hmTown`. Mod øst ligger et storcenter med skilt, indgang, elevatortårn og parkeringsplads, en tankstation ved hovedvejen og to lagerhaller. Mod vest ligger et supermarked med parkering, en kirke med tårn og spir, en skole i L-form med boldbane og et vandtårn.
 - `ZONES` i `hmTown` holder grundene fri for huse, etageblokke og havetræer. Skal en bygning flyttes, skal dens zone flyttes med.
