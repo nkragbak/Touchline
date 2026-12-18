@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-18 · Codex · Android 0.4.6-b20
+- APK fra 4ffcff7 med versionCode 11 og samme certifikat som 0.4.6. Spilindholdet matcher Windows build 20 byte for byte. EXE uændret. Opdateret site/Touchline.apk, site/index.html og site/SHA256.txt.
+- Testet i Chromium med spilindhold fra begge APK’er. En karriere med en spillet kamp åbnede efter opdatering med intakt opdateringskopi. Ingen fysisk enhedstest.
+
 
 ### 2026-12-18 · Claude · Downloadsiden: Windows-EXE build 20
 - `site/Touchline.exe` = build-20261218-20 (48289b0: ønskelisten som transfertabel). Links `?v=0.4.6-b20`. APK stadig 0.4.6.
