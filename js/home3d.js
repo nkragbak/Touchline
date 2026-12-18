@@ -284,12 +284,15 @@ function hmTown(S, flat) {
   for (const x of cols) { flat(10, E.z1 - E.z0, asphalt, x, (E.z0 + E.z1) / 2, 0.021); flat(14, E.z1 - E.z0, walk, x, (E.z0 + E.z1) / 2, 0.013); }
   const lots = [];
   const near = (v, list, m) => list.some(a => Math.abs(v - a) < m);
+  // the plots of the bigger buildings on the edge of town (x0, x1, z0, z1): no houses or garden trees there
+  const ZONES = [[345, 450, -140, 20], [345, 450, 112, 200], [-450, -345, -175, -70], [-450, -345, -10, 80], [-450, -345, 112, 200], [345, 450, -250, -170], [-450, -345, -250, -190]];
+  const taken = (x, z, m = 0) => ZONES.some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m);
   // houses face the street on both sides, kept off the crossings, the ground and the main road
   const line = (along, fixed, horiz) => {
     for (let t = -E.x + 8; t < E.x - 8; t += 15 + g3Rand() * 5) {
       for (const side of [-1, 1]) {
         const x = horiz ? t : fixed + side * 15, z = horiz ? fixed + side * 15 : t;
-        if (inside(x, z, 12) || Math.abs(z - 104) < 20 || z < E.z0 + 8 || z > E.z1 - 8) continue;
+        if (inside(x, z, 12) || taken(x, z, 8) || Math.abs(z - 104) < 20 || z < E.z0 + 8 || z > E.z1 - 8) continue;
         if (near(horiz ? x : z, horiz ? cols : rows.concat([104]), 18)) continue;
         if (g3Rand() < 0.12) continue;   // a garden or a gap
         lots.push({ x, z, rot: horiz ? (side < 0 ? Math.PI : 0) : (side < 0 ? -Math.PI / 2 : Math.PI / 2) });
@@ -301,7 +304,7 @@ function hmTown(S, flat) {
   // a few blocks of flats in the middle of the blocks further out
   for (let n = 0; n < 40; n++) {
     const x = (g3Rand() * 2 - 1) * (E.x - 40), z = E.z0 + 40 + g3Rand() * (E.z1 - E.z0 - 80);
-    if (inside(x, z, 40) || Math.abs(z - 104) < 40 || near(x, cols, 34) || near(z, rows, 34)) continue;
+    if (inside(x, z, 40) || taken(x, z, 30) || Math.abs(z - 104) < 40 || near(x, cols, 34) || near(z, rows, 34)) continue;
     lots.push({ x, z, rot: g3Rand() < 0.5 ? 0 : Math.PI / 2, flats: true });
   }
   const WALL = ['#f2e6c9', '#e9d3b0', '#d98c5f', '#ece8df', '#c4553f', '#e8c87a', '#d8d2c6', '#b8b0a2'], ROOF = ['#8a3b2e', '#5b5f66', '#a1482f', '#3d4148', '#7a3a2a'];
@@ -322,12 +325,62 @@ function hmTown(S, flat) {
   const spots = [];
   for (let n = 0; spots.length < 260 && n < 6000; n++) {
     const x = (g3Rand() * 2 - 1) * E.x, z = E.z0 + g3Rand() * (E.z1 - E.z0);
-    if (inside(x, z, 8) || near(x, cols, 26) || near(z, rows.concat([104]), 26)) continue;
+    if (inside(x, z, 8) || taken(x, z, 4) || near(x, cols, 26) || near(z, rows.concat([104]), 26)) continue;
     spots.push([x, z, 0.6 + g3Rand() * 0.6]);
   }
   const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(4.2, 1), g3Mat('#4a8540', { flatShading: true }), spots.length);
   spots.forEach(([x, z, s], i) => { o.rotation.set(0, g3Rand() * 3, 0); o.position.set(x, 4.5 * s, z); o.scale.setScalar(s); o.updateMatrix(); crown.setMatrixAt(i, o.matrix); });
   S.add(crown);
+  hmLandmarks(S, flat);
+}
+/* the edge of town: a shopping centre, a supermarket and a petrol station by the main road, a church, a school,
+   a water tower and some warehouses. Each one stands on a plot that hmTown keeps clear (ZONES). */
+function hmLandmarks(S, flat) {
+  const sign = (text, bg, w, h, parent, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: texSign(text, bg) })); m.position.set(x, y, z); m.rotation.y = ry; parent.add(m); return m; };
+  const box = (w, h, d, col, x, y, z, parent = S) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), g3Mat(col)); m.position.set(x, y, z); parent.add(m); return m; };
+  const lot = (w, d, x, z, rows) => {
+    const t = hmTex(128, 64, (g, W, Hh) => { g.fillStyle = '#6a737d'; g.fillRect(0, 0, W, Hh); g.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i <= 8; i++) { g.fillRect(i * 16 - 1, 0, 2, 22); g.fillRect(i * 16 - 1, Hh - 22, 2, 22); } }, Math.max(1, Math.round(w / 40)), 1);
+    flat(w, d, new THREE.MeshLambertMaterial({ map: t }), x, z, 0.03);
+    const CARS = ['#c8102e', '#f4f4f2', '#1d6fb8', '#111827', '#9aa1a6', '#2f5d34', '#f2c200', '#e8e4da'];
+    for (let i = 0; i < rows; i++) { if (g3Rand() < 0.35) continue; const car = hmCar(CARS[Math.floor(g3Rand() * CARS.length)]); car.position.set(x - w / 2 + 3 + (i % Math.floor(w / 5)) * 5, 0, z + (Math.floor(i / Math.floor(w / 5)) % 2 ? d / 2 - 5 : -d / 2 + 5)); if (car.position.z > z) car.rotation.y = Math.PI; S.add(car); }
+  };
+  // shopping centre facing the ground, with its car park beside it
+  const mall = hmHouse(S, { x: 405, z: -95, w: 60, d: 40, h: 11, floors: 2, flat: true, wall: '#dcd6ca', glass: '#7fb6d8', door: '#3d4a55', rot: -Math.PI / 2 });
+  sign('STORCENTER', '#c2185b', 26, 2.6, mall, 0, 9.2, 20.1);
+  box(22, 0.6, 6, '#e8eaec', 0, 4.4, 23, mall);
+  for (const x of [-10, 10]) box(0.5, 4.4, 0.5, '#9aa1a6', x, 2.2, 25.5, mall);
+  box(10, 4, 10, '#c2185b', 22, 13, 0, mall);   // the lift tower with the logo colour
+  lot(70, 30, 398, -10, 28);
+  // supermarket and petrol station by the main road
+  const shop = hmHouse(S, { x: -398, z: 150, w: 40, d: 24, h: 7, flat: true, wall: '#f0ede6', glass: '#86b8d4', door: '#2f5d34', rot: -Math.PI });
+  sign('SUPERMARKED', '#2f8a3a', 20, 2.2, shop, 0, 5.6, 12.1);
+  lot(40, 22, -398, 124, 16);
+  const pg = new THREE.Group(); pg.position.set(398, 0, 150); S.add(pg);
+  box(26, 0.8, 16, '#f4f4f2', 0, 5.6, 0, pg); box(26, 0.5, 16.2, '#d32f2f', 0, 5.1, 0, pg);
+  for (const [x, z] of [[-11, -6], [11, -6], [-11, 6], [11, 6]]) box(0.6, 5, 0.6, '#d8dde2', x, 2.5, z, pg);
+  for (const x of [-6, 0, 6]) box(1, 1.6, 0.8, '#2b2f36', x, 0.8, 0, pg);
+  const kiosk = hmHouse(pg, { x: 0, z: 22, w: 16, d: 8, h: 4, flat: true, wall: '#f4f4f2', glass: '#86b8d4', door: '#d32f2f', rot: Math.PI });
+  const pole = box(0.6, 10, 0.6, '#9aa1a6', -16, 5, -12, pg); sign('BENZIN', '#d32f2f', 6, 1.6, pg, -16, 9, -11.6);
+  // church: nave, tower and a pointed spire, with a small churchyard of trees round it
+  const ch = hmHouse(S, { x: -398, z: -125, w: 14, d: 34, h: 9, wall: '#f3efe4', roof: '#7a3a2a', door: '#6b4a33', rot: Math.PI / 2 });
+  const tower = box(8, 20, 8, '#f3efe4', -398 + 21, 10, -125);
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 5.6, 14, 4), g3Mat('#3f4a52', { flatShading: true })); spire.position.set(-398 + 21, 27, -125); spire.rotation.y = Math.PI / 4; S.add(spire);
+  box(0.4, 2.4, 0.4, '#d4af37', -398 + 21, 35, -125);
+  tower.castShadow = spire.castShadow = true;
+  // school: two wings in an L and a small pitch
+  hmHouse(S, { x: -405, z: 20, w: 50, d: 14, h: 8, floors: 2, flat: true, wall: '#e9c79a', glass: '#8ec9ec', door: '#7a3a2a' });
+  hmHouse(S, { x: -373, z: 50, w: 14, d: 40, h: 8, floors: 2, flat: true, wall: '#e9c79a', glass: '#8ec9ec' });
+  flat(24, 34, new THREE.MeshLambertMaterial({ map: hmPitchTex(24, 34, true) }), -410, 55, 0.04);
+  // water tower on the hill side of town
+  const wt = new THREE.Group(); wt.position.set(-400, 0, -220); S.add(wt);
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3, 26, 12), g3Mat('#c9c4b8')); leg.position.y = 13; wt.add(leg);
+  const tank = new THREE.Mesh(new THREE.CylinderGeometry(9, 6, 8, 16), g3Mat('#b8b2a4')); tank.position.y = 30; wt.add(tank);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 9.4, 3, 16), g3Mat('#5b6470')); lid.position.y = 35.5; wt.add(lid);
+  // warehouses on the industrial side
+  for (const [z, col] of [[-232, '#8fa3b0'], [-190, '#b0a08f']]) {
+    const w = hmHouse(S, { x: 398, z, w: 64, d: 24, h: 10, flat: true, wall: col, glass: '#5e6b75', door: '#4a525a' });
+    for (const x of [-20, -8, 4]) box(8, 6, 0.3, '#e6e8ea', x, 3, 12.1, w);
+  }
 }
 function S_SPONSOR() { return S.nation === 'dk' ? 'TOUCHLINE · SUPERLIGA' : 'TOUCHLINE · LIGA'; }
 /* the squad training: laps in pairs round the pitch, a keeper in goal, the coach in the middle; kids at the academy */

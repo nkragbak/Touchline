@@ -110,6 +110,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-18 · Claude · Byens kant: storcenter, kirke m.m. (3D)
+- Ny `hmLandmarks(S, flat)` kaldes fra `hmTown`. Mod øst ligger et storcenter med skilt, indgang, elevatortårn og parkeringsplads, en tankstation ved hovedvejen og to lagerhaller. Mod vest ligger et supermarked med parkering, en kirke med tårn og spir, en skole i L-form med boldbane og et vandtårn.
+- `ZONES` i `hmTown` holder grundene fri for huse, etageblokke og havetræer. Skal en bygning flyttes, skal dens zone flyttes med.
+
 ### 2026-12-18 · Claude · By omkring klubanlægget (3D)
 - Ny `hmTown(S, flat)` i home3d.js, kaldt sidst i `hmBuild`. Uden for træerne (x ±285, z −255..215) ligger nu et gadenet: 8 tværgader og 8 langsgader med fortov. Langs gaderne og hovedvejen (z 104) står lave huse med saddeltag, og længere ude står nogle etageblokke med flade tage. Der er også ekstra træer i haverne.
 - Alt i byen er instanced med farve pr. instans (`setColorAt`), og der er ingen skygger fra husene. Byen giver omkring 1.700 huse i 3 ekstra draw calls.
