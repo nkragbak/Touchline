@@ -110,6 +110,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-18 · Claude · Klubanlæg: stadionmål vendt, groundskeeper
+- Stadionmålene i `hmBuild` stod drejet 180° (nettet ind på banen): nu `hmGoal(inner, 0, 0, 0, …)` og `hmGoal(inner, 0, 105, Math.PI, …)`.
+- `hmMen`: en groundskeeper i grønt arbejdstøj (Jog med timeScale 0.45, v 1.4) går rundt om stadionbanen med en kridtvogn; `hmLap('stadium')` = x 0, z −58, a 52.5, b 34.
+
 ### 2026-12-18 · Claude · Downloadsiden: Windows-EXE build 18
 - `site/Touchline.exe` = build-20261218-18 (d8062e8: 3D-mål, tribunefacader, ingen vejflimren). SHA256.txt opdateret, links `?v=0.4.6-b18`. APK er stadig 0.4.6.
 

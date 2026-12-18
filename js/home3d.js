@@ -239,7 +239,7 @@ function hmBuild() {
       const h = mesh(new THREE.BoxGeometry(4.2, 2.6, 0.5), g3Mat('#e9e6d6', { emissive: '#d9d4b8' }), x, y, 34.5); h.lookAt(0, 0, 52);
     }
   } finally { G3.scene = keep; }
-  for (const z of [-5, 110]) hmGoal(inner, 0, z === -5 ? 0 : 105, z === -5 ? Math.PI : 0, 7.32, 2.44);
+  hmGoal(inner, 0, 0, 0, 7.32, 2.44); hmGoal(inner, 0, 105, Math.PI, 7.32, 2.44); // nets out behind the goal lines
   // training ground: a full-size pitch with goals and cones, then the squad on it (added once the player model is ready)
   const tp = flat(48, 72, new THREE.MeshLambertMaterial({ map: hmPitchTex(48, 72) }), -96, 52, 0.1); tp.rotation.z = Math.PI / 2;
   hmGoal(S, -130, 52, Math.PI / 2, 7.32, 2.44); hmGoal(S, -62, 52, -Math.PI / 2, 7.32, 2.44);
@@ -411,12 +411,19 @@ function hmMen() {
     for (let i = 0; i < 8; i++) add(look(ours, i), { clip: 'Jog', lap: 'train', s: (i >> 1) * 0.25 + (i & 1) * 0.004, lane: (i & 1) * 1.4, v: 4.2 });
     add(look(gkKit(true).concat(['#1a1a1a', '#f2c200']).slice(0, 4), 9), { clip: 'KeeperReady', at: [-128.5, 52], face: Math.PI / 2 });
     add(look(['#2d3640', '#2d3640', '#2d3640', '#ffffff'], 10), { clip: 'Idle', at: [-96, 46], face: 0 });
+    // the groundskeeper: green overalls, a slow walk round the stadium pitch pushing the line marker
+    const gk = add(look(['#3d6b3a', '#3d6b3a', '#2d3640', '#e9c46a'], 16), { clip: 'Jog', lap: 'stadium', s: 0.1, lane: 0, v: 1.4 });
+    gk.mixer.clipAction(G3.clips.Jog).timeScale = 0.45;
+    const cart = new THREE.Group(); cart.position.set(0, 0, 0.9); gk.g.add(cart);
+    const cb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.6), g3Mat('#f2f2f0')); cb.position.y = 0.32; cb.castShadow = true; cart.add(cb);
+    for (const x of [-0.27, 0.27]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.06, 10), g3Mat('#2a2d31')); w.rotation.z = Math.PI / 2; w.position.set(x, 0.14, 0); cart.add(w); }
+    const hb = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 6), g3Mat('#9aa1a6')); hb.position.set(0, 0.7, -0.45); hb.rotation.x = -0.9; cart.add(hb);
     for (let i = 0; i < 5; i++) { const r = add(look(['#e9ecef', k[0], k[0], k[0]], i + 11), { clip: 'Jog', lap: 'kids', s: i * 0.2, lane: 0, v: 3.2 }); r.g.scale.setScalar(0.78); }
   } finally { G3.scene = keep; }
 }
 /* a lap: round the inside of a pitch, as a rounded rectangle */
 function hmLap(which, s, lane) {
-  const P = which === 'train' ? { x: -96, z: 52, a: 31 - lane, b: 20 - lane } : { x: 112, z: 40, a: 12, b: 7 };
+  const P = which === 'train' ? { x: -96, z: 52, a: 31 - lane, b: 20 - lane } : which === 'stadium' ? { x: 0, z: -58, a: 52.5, b: 34 } : { x: 112, z: 40, a: 12, b: 7 };
   const L = 2 * (2 * P.a + 2 * P.b), d = ((s % 1) + 1) % 1 * L;
   let x, z, dx, dz;
   if (d < 2 * P.a) { x = -P.a + d; z = -P.b; dx = 1; dz = 0; }
