@@ -425,7 +425,16 @@ function g3Stand(o) {
   });
   // back wall up to the roof, then the roof itself: high at the front, overhanging the front rows
   const roofY = y + 3.2, back = z + 0.4, roofFront = o.roofOver || 2, depth = back - roofFront + 1.5;
-  box(o.L, roofY, 0.4, clad, 0, roofY / 2, back);
+  // the outside of the back wall: ribbed cladding with a strip of windows near the top, a band in the club colour at street level
+  const face = new THREE.MeshLambertMaterial({ map: G3.cladTex || (G3.cladTex = cvTex(128, 128, (g, W, H) => {
+    g.fillStyle = '#a7adb4'; g.fillRect(0, 0, W, H);
+    for (let x = 0; x < W; x += 16) { g.fillStyle = 'rgba(0,0,0,.10)'; g.fillRect(x, 0, 2, H); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 2, 0, 2, H); }
+    g.fillStyle = '#3b4652'; for (let x = 2; x < W; x += 32) g.fillRect(x, 14, 28, 14);
+    g.fillStyle = 'rgba(160,200,225,.35)'; for (let x = 2; x < W; x += 32) g.fillRect(x, 14, 28, 4);
+  }, true)) });
+  face.map = face.map.clone(); face.map.needsUpdate = true; face.map.repeat.set(Math.round(o.L / 12), 1);
+  box(o.L, roofY, 0.4, [clad, clad, clad, clad, face, clad], 0, roofY / 2, back);
+  const band = box(o.L, 1.4, 0.12, g3Mat('#ffffff'), 0, 1.6, back + 0.26); band.userData.club = true;
   const roof = box(o.L + 2, 0.45, depth, g3Mat('#8f979f'), 0, roofY + 0.4, roofFront + depth / 2 - 0.5); roof.rotation.x = 0.04; roof.castShadow = true;
   const top = [roof];
   for (let x = -hl + 6; x <= hl - 5; x += 12) { const beam = box(0.35, 0.9, depth, steel, x, roofY + 1.0, roofFront + depth / 2 - 0.5); beam.rotation.x = 0.04; top.push(beam); }

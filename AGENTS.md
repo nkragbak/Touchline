@@ -110,6 +110,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-18 · Claude · Klubanlæg i 3D: ingen flimren, rigtige mål, tribunefacader
+- Vejene flimrede (z-fighting): de flade lag lå få mm fra hinanden og kameraets near-plan var 2 m ved ~500 m afstand. Near er nu 15, og lagene ligger i faste trin: græs −0.05, fortov 0.05/0.07, gader 0.1/0.12, stier/p-pladser 0.08, baner 0.1, hovedvejen 0.16 øverst.
+- `hmGoal` var en sort kasse (nettet brugte `map` med den sort/hvide nettekstur). Nu: hvide stolper og overligger, grå bagstænger og et net (tag, skrå bagside, sider) med `alphaMap` og maskestørrelse i meter.
+- `g3Stand` (også i kampene): tribunernes bagvæg har en facadetekstur (ribber og vinduesbånd, `G3.cladTex`) og et bånd i klubfarven ved jorden (`userData.club`).
+
 ### 2026-12-18 · Claude · Downloadsiden: EXE build-20261218-17
 - `site/Touchline.exe` er nu build-20261218-17 (5da2ed5): flag, talenthold, bud på talenter og byen i 3D. `SHA256.txt` og `?v=0.4.6-b17` er opdateret. APK'en er stadig 0.4.6.
 

@@ -61,11 +61,27 @@ function hmPitchTex(w, l, kids) {
 }
 function hmGoal(parent, x, z, rot, w, h) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; parent.add(g);
-  const white = g3Mat('#ffffff', { emissive: '#3a3a3a' }), post = new THREE.CylinderGeometry(0.08, 0.08, h, 8);
-  for (const s of [-1, 1]) { const p = new THREE.Mesh(post, white); p.position.set(s * w / 2, h / 2, 0); p.castShadow = true; g.add(p); }
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, w, 8), white); bar.rotation.z = Math.PI / 2; bar.position.y = h; bar.castShadow = true; g.add(bar);
-  const net = new THREE.Mesh(new THREE.BoxGeometry(w, h, 1.6), new THREE.MeshBasicMaterial({ map: G3.netTex, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
-  net.position.set(0, h / 2, -0.8); g.add(net);
+  const r = w > 5 ? 0.07 : 0.05, D = w > 5 ? 2 : 1.1, Dt = D * 0.55;
+  const white = G3.hmGoalW || (G3.hmGoalW = g3Mat('#ffffff', { emissive: '#4a4a4a' })), grey = G3.hmGoalG || (G3.hmGoalG = g3Mat('#c4c9cd'));
+  const rod = (a, b, rad, mat) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, A.distanceTo(B), 8), mat); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); m.castShadow = true; g.add(m); };
+  // white frame: posts and bar; grey stanchions behind it that hold the net out
+  for (const s of [-1, 1]) {
+    rod([s * w / 2, 0, 0], [s * w / 2, h + r, 0], r, white);
+    rod([s * w / 2, h, 0], [s * w / 2, h, -Dt], r * 0.45, grey);
+    rod([s * w / 2, h, -Dt], [s * w / 2, 0, -D], r * 0.45, grey);
+    rod([s * w / 2, 0.03, 0], [s * w / 2, 0.03, -D], r * 0.45, grey);
+  }
+  rod([-w / 2 - r, h, 0], [w / 2 + r, h, 0], r, white);
+  rod([-w / 2, 0.03, -D], [w / 2, 0.03, -D], r * 0.45, grey);
+  // the net: roof, sloping back and two sides, a mesh pattern in meters so it stays the same size on every goal
+  const xyz = [], uv = [], idx = [], cell = 0.5;
+  const quad = (P, side) => { const n = xyz.length / 3; for (const [px, py, pz] of P) { xyz.push(px, py, pz); uv.push((side ? pz : px) / cell, (py - (side ? 0 : pz)) / cell); } idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  quad([[-w / 2, h, 0], [w / 2, h, 0], [w / 2, h, -Dt], [-w / 2, h, -Dt]]);
+  quad([[-w / 2, h, -Dt], [w / 2, h, -Dt], [w / 2, 0, -D], [-w / 2, 0, -D]]);
+  for (const s of [-1, 1]) quad([[s * w / 2, 0, 0], [s * w / 2, h, 0], [s * w / 2, h, -Dt], [s * w / 2, 0, -D]], true);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+  const mat = G3.hmNetM || (G3.hmNetM = new THREE.MeshBasicMaterial({ color: '#f4f6f8', alphaMap: G3.netTex, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  const net = new THREE.Mesh(geo, mat); net.renderOrder = 2; g.add(net);
 }
 function hmCar(col) {
   const g = new THREE.Group(), body = g3Mat(col, { flatShading: true }), glass = g3Mat('#26333f', { flatShading: true }), tyre = g3Mat('#1b1d20');
@@ -198,9 +214,9 @@ function hmBuild() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshLambertMaterial({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; ground.receiveShadow = true; S.add(ground);
   const flat = (w, d, mat, x, z, y = 0.02) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; S.add(m); return m; };
   const road = hmTex(64, 64, (g, W) => { g.fillStyle = '#5b6470'; g.fillRect(0, 0, W, W); g.fillStyle = '#e9e3cf'; g.fillRect(0, 30, 34, 4); }, 120, 1);
-  flat(1600, 12, new THREE.MeshLambertMaterial({ map: road }), 0, 104);
+  flat(1600, 12, new THREE.MeshLambertMaterial({ map: road }), 0, 104, 0.16);
   const path = g3Mat('#d9d2bf');
-  flat(250, 6, path, 10, 18, 0.03); flat(6, 80, path, 30, 58, 0.03); flat(5, 30, path, 112, 88, 0.03); flat(5, 24, path, -40, 30, 0.03);
+  flat(250, 6, path, 10, 18, 0.08); flat(6, 80, path, 30, 58, 0.08); flat(5, 30, path, 112, 88, 0.08); flat(5, 24, path, -40, 30, 0.08);
   // the stadium, built from the match stands, turned so the main stand is at the back; empty seats in club colours
   const st = new THREE.Group(), inner = new THREE.Group(); st.add(inner); inner.position.z = -52.5; st.rotation.y = -Math.PI / 2; st.position.set(0, 0, -58); S.add(st);
   const keep = G3.scene; G3.scene = inner;
@@ -225,7 +241,7 @@ function hmBuild() {
   } finally { G3.scene = keep; }
   for (const z of [-5, 110]) hmGoal(inner, 0, z === -5 ? 0 : 105, z === -5 ? Math.PI : 0, 7.32, 2.44);
   // training ground: a full-size pitch with goals and cones, then the squad on it (added once the player model is ready)
-  const tp = flat(48, 72, new THREE.MeshLambertMaterial({ map: hmPitchTex(48, 72) }), -96, 52, 0.04); tp.rotation.z = Math.PI / 2;
+  const tp = flat(48, 72, new THREE.MeshLambertMaterial({ map: hmPitchTex(48, 72) }), -96, 52, 0.1); tp.rotation.z = Math.PI / 2;
   hmGoal(S, -130, 52, Math.PI / 2, 7.32, 2.44); hmGoal(S, -62, 52, -Math.PI / 2, 7.32, 2.44);
   // cones (this three.js build has no cone shape: a cylinder with a point does it)
   const coneG = new THREE.CylinderGeometry(0.04, 0.22, 0.4, 8), coneM = g3Mat('#ff7a1a');
@@ -238,11 +254,11 @@ function hmBuild() {
   HM.flag = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.6, 8, 1), g3Mat(c.c1, { side: THREE.DoubleSide })); HM.flag.position.set(20, 10.6, 8); HM.flag.castShadow = true; off.add(HM.flag);
   HM.flagP = HM.flag.geometry.attributes.position.array.slice();
 
-  flat(20, 30, new THREE.MeshLambertMaterial({ map: hmPitchTex(20, 30, true) }), 112, 40, 0.04).rotation.z = Math.PI / 2;
+  flat(20, 30, new THREE.MeshLambertMaterial({ map: hmPitchTex(20, 30, true) }), 112, 40, 0.1).rotation.z = Math.PI / 2;
   hmGoal(S, 98, 40, Math.PI / 2, 3, 2); hmGoal(S, 126, 40, -Math.PI / 2, 3, 2);
   // car park with the agents' cars, and the red phone box where the transfer calls come in
   const bays = hmTex(128, 64, (g, W, Hh) => { g.fillStyle = '#6a737d'; g.fillRect(0, 0, W, Hh); g.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i <= 8; i++) { g.fillRect(i * 16 - 1, 0, 2, 22); g.fillRect(i * 16 - 1, Hh - 22, 2, 22); } });
-  flat(42, 26, new THREE.MeshLambertMaterial({ map: bays }), 52, 80, 0.03);
+  flat(42, 26, new THREE.MeshLambertMaterial({ map: bays }), 52, 80, 0.08);
   const CARS = ['#c8102e', '#f4f4f2', '#1d6fb8', '#111827', '#9aa1a6', '#2f5d34', '#f2c200'];
   [[36, 70], [41, 70], [52, 70], [62, 70], [41, 90], [57, 90], [67, 90]].forEach(([x, z], i) => { const car = hmCar(CARS[i % CARS.length]); car.position.set(x, 0, z); if (z > 80) car.rotation.y = Math.PI; S.add(car); });
   const box = new THREE.Group(); box.position.set(30, 0, 80); S.add(box);
@@ -269,7 +285,7 @@ function hmBuild() {
   });
   trunk.castShadow = crown.castShadow = true; S.add(trunk); S.add(crown);
   hmTown(S, flat);
-  HM.cam = new THREE.PerspectiveCamera(28, 1.25, 2, 4000);
+  HM.cam = new THREE.PerspectiveCamera(28, 1.25, 15, 3000); // a near plane well out keeps depth precise enough that the flat layers below don't flicker
   HM.built = true;
 }
 /* the town round the ground, past the trees: a grid of streets lined with low houses and the odd block of flats.
@@ -280,8 +296,8 @@ function hmTown(S, flat) {
   const rows = [-310, -430, -550, -670, 270, 390, 510, 630], cols = [-330, -450, -570, -690, 330, 450, 570, 690];
   const asphalt = new THREE.MeshLambertMaterial({ color: '#6b737c' }), walk = g3Mat('#c9c3b4');
   // streets: across the whole town outside the ground, the main road through the middle already runs at z 104
-  for (const z of rows) { flat(2 * E.x, 10, asphalt, 0, z, 0.02); flat(2 * E.x, 14, walk, 0, z, 0.012); }
-  for (const x of cols) { flat(10, E.z1 - E.z0, asphalt, x, (E.z0 + E.z1) / 2, 0.021); flat(14, E.z1 - E.z0, walk, x, (E.z0 + E.z1) / 2, 0.013); }
+  for (const z of rows) { flat(2 * E.x, 10, asphalt, 0, z, 0.1); flat(2 * E.x, 14, walk, 0, z, 0.05); }
+  for (const x of cols) { flat(10, E.z1 - E.z0, asphalt, x, (E.z0 + E.z1) / 2, 0.12); flat(14, E.z1 - E.z0, walk, x, (E.z0 + E.z1) / 2, 0.07); }
   const lots = [];
   const near = (v, list, m) => list.some(a => Math.abs(v - a) < m);
   // the plots of the bigger buildings on the edge of town (x0, x1, z0, z1): no houses or garden trees there
@@ -340,7 +356,7 @@ function hmLandmarks(S, flat) {
   const box = (w, h, d, col, x, y, z, parent = S) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), g3Mat(col)); m.position.set(x, y, z); parent.add(m); return m; };
   const lot = (w, d, x, z, rows) => {
     const t = hmTex(128, 64, (g, W, Hh) => { g.fillStyle = '#6a737d'; g.fillRect(0, 0, W, Hh); g.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i <= 8; i++) { g.fillRect(i * 16 - 1, 0, 2, 22); g.fillRect(i * 16 - 1, Hh - 22, 2, 22); } }, Math.max(1, Math.round(w / 40)), 1);
-    flat(w, d, new THREE.MeshLambertMaterial({ map: t }), x, z, 0.03);
+    flat(w, d, new THREE.MeshLambertMaterial({ map: t }), x, z, 0.08);
     const CARS = ['#c8102e', '#f4f4f2', '#1d6fb8', '#111827', '#9aa1a6', '#2f5d34', '#f2c200', '#e8e4da'];
     for (let i = 0; i < rows; i++) { if (g3Rand() < 0.35) continue; const car = hmCar(CARS[Math.floor(g3Rand() * CARS.length)]); car.position.set(x - w / 2 + 3 + (i % Math.floor(w / 5)) * 5, 0, z + (Math.floor(i / Math.floor(w / 5)) % 2 ? d / 2 - 5 : -d / 2 + 5)); if (car.position.z > z) car.rotation.y = Math.PI; S.add(car); }
   };
@@ -370,7 +386,7 @@ function hmLandmarks(S, flat) {
   // school: two wings in an L and a small pitch
   hmHouse(S, { x: -405, z: 20, w: 50, d: 14, h: 8, floors: 2, flat: true, wall: '#e9c79a', glass: '#8ec9ec', door: '#7a3a2a' });
   hmHouse(S, { x: -373, z: 50, w: 14, d: 40, h: 8, floors: 2, flat: true, wall: '#e9c79a', glass: '#8ec9ec' });
-  flat(24, 34, new THREE.MeshLambertMaterial({ map: hmPitchTex(24, 34, true) }), -410, 55, 0.04);
+  flat(24, 34, new THREE.MeshLambertMaterial({ map: hmPitchTex(24, 34, true) }), -410, 55, 0.1);
   // water tower on the hill side of town
   const wt = new THREE.Group(); wt.position.set(-400, 0, -220); S.add(wt);
   const leg = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3, 26, 12), g3Mat('#c9c4b8')); leg.position.y = 13; wt.add(leg);
