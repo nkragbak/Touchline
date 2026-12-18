@@ -110,6 +110,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-18 · Claude · Downloadsiden: ny EXE (build-20261218-16)
+- Efter aftale med brugeren er `site/Touchline.exe` erstattet med EXE'en fra build-20261218-16 (f29c76c, stikning efter skitse). `SHA256.txt` og `?v=0.4.6-b16` (EXE og SHA-link) i `site/index.html` er opdateret. APK'en (0.4.6) og versionsteksten er ikke rørt. Næste APK-release fra Codex kan bare sætte `?v=` til den nye version igen.
+
 ### 2026-12-18 · Claude · Stikning efter brugerens skitse (løb ind bag yderste forsvarer)
 - Brugeren skitserede opstillingen. Boldholderen står centralt (drill x 36, y 35), og bagtrelinjen står på c+(−16,−14), (−3,−12,5), (10,−12). Løberen står på c+(14,−13), på yderskulderen af den yderste forsvarer, med fart 8 m/s mod mål. Bolden spilles til `H.thruX` = c+(4,−16), bag linjen mellem de to højre forsvarere. Fingeren tegner løbet til `H.thruRun`, og ringen står på `H.thruX`.
 - Brugeren tegnede løberen længere ude (c+(18,−10)) og stillestående. Den udgave tabte hver gang: spillet står på pause, indtil bolden spilles, så løberen starter først ved afleveringen, og forsvareren 7 m fra stedet når bolden først. Afleveringen virker kun, hvis løberen allerede er tæt på linjen og i fart.
