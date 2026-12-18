@@ -268,8 +268,66 @@ function hmBuild() {
     o3.position.set(x, 6 * s, z); o3.rotation.y = g3Rand() * 3; o3.scale.set(s, s * (0.9 + g3Rand() * 0.4), s); o3.updateMatrix(); crown.setMatrixAt(i, o3.matrix);
   });
   trunk.castShadow = crown.castShadow = true; S.add(trunk); S.add(crown);
+  hmTown(S, flat);
   HM.cam = new THREE.PerspectiveCamera(28, 1.25, 2, 4000);
   HM.built = true;
+}
+/* the town round the ground, past the trees: a grid of streets lined with low houses and the odd block of flats.
+   Two instanced meshes for walls and roofs, so it costs a few draw calls however many houses there are. */
+function hmTown(S, flat) {
+  const IN = { x0: -285, x1: 285, z0: -255, z1: 215 }, E = { x: 780, z0: -720, z1: 660 };
+  const inside = (x, z, m = 0) => x > IN.x0 - m && x < IN.x1 + m && z > IN.z0 - m && z < IN.z1 + m;
+  const rows = [-310, -430, -550, -670, 270, 390, 510, 630], cols = [-330, -450, -570, -690, 330, 450, 570, 690];
+  const asphalt = new THREE.MeshLambertMaterial({ color: '#6b737c' }), walk = g3Mat('#c9c3b4');
+  // streets: across the whole town outside the ground, the main road through the middle already runs at z 104
+  for (const z of rows) { flat(2 * E.x, 10, asphalt, 0, z, 0.02); flat(2 * E.x, 14, walk, 0, z, 0.012); }
+  for (const x of cols) { flat(10, E.z1 - E.z0, asphalt, x, (E.z0 + E.z1) / 2, 0.021); flat(14, E.z1 - E.z0, walk, x, (E.z0 + E.z1) / 2, 0.013); }
+  const lots = [];
+  const near = (v, list, m) => list.some(a => Math.abs(v - a) < m);
+  // houses face the street on both sides, kept off the crossings, the ground and the main road
+  const line = (along, fixed, horiz) => {
+    for (let t = -E.x + 8; t < E.x - 8; t += 15 + g3Rand() * 5) {
+      for (const side of [-1, 1]) {
+        const x = horiz ? t : fixed + side * 15, z = horiz ? fixed + side * 15 : t;
+        if (inside(x, z, 12) || Math.abs(z - 104) < 20 || z < E.z0 + 8 || z > E.z1 - 8) continue;
+        if (near(horiz ? x : z, horiz ? cols : rows.concat([104]), 18)) continue;
+        if (g3Rand() < 0.12) continue;   // a garden or a gap
+        lots.push({ x, z, rot: horiz ? (side < 0 ? Math.PI : 0) : (side < 0 ? -Math.PI / 2 : Math.PI / 2) });
+      }
+    }
+  };
+  for (const z of rows.concat([104])) line(null, z, true);
+  for (const x of cols) line(null, x, false);
+  // a few blocks of flats in the middle of the blocks further out
+  for (let n = 0; n < 40; n++) {
+    const x = (g3Rand() * 2 - 1) * (E.x - 40), z = E.z0 + 40 + g3Rand() * (E.z1 - E.z0 - 80);
+    if (inside(x, z, 40) || Math.abs(z - 104) < 40 || near(x, cols, 34) || near(z, rows, 34)) continue;
+    lots.push({ x, z, rot: g3Rand() < 0.5 ? 0 : Math.PI / 2, flats: true });
+  }
+  const WALL = ['#f2e6c9', '#e9d3b0', '#d98c5f', '#ece8df', '#c4553f', '#e8c87a', '#d8d2c6', '#b8b0a2'], ROOF = ['#8a3b2e', '#5b5f66', '#a1482f', '#3d4148', '#7a3a2a'];
+  const wt = hmWallTex('#ffffff', '#9cc6de', 1); wt.repeat.set(2, 1);
+  const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ map: wt }), lots.length);
+  const roofs = new THREE.InstancedMesh(hmPrism(1, 1, 1), g3Mat('#ffffff', { flatShading: true }), lots.length);
+  const o = new THREE.Object3D(), col = new THREE.Color();
+  lots.forEach((l, i) => {
+    const w = l.flats ? 26 + g3Rand() * 14 : 9 + g3Rand() * 4, d = l.flats ? 12 : 8 + g3Rand() * 2, h = l.flats ? 12 + Math.floor(g3Rand() * 3) * 3 : g3Rand() < 0.25 ? 7.5 : 4.5;
+    o.rotation.set(0, l.rot, 0); o.position.set(l.x, h / 2, l.z); o.scale.set(w, h, d); o.updateMatrix(); walls.setMatrixAt(i, o.matrix);
+    walls.setColorAt(i, col.set(l.flats ? '#d9d6cf' : WALL[Math.floor(g3Rand() * WALL.length)]));
+    // flat roofs on the flats: a squashed prism under the parapet line
+    o.position.set(l.x, h, l.z); o.scale.set(w + 1, l.flats ? 0.3 : d * 0.42, d + 1.2); o.updateMatrix(); roofs.setMatrixAt(i, o.matrix);
+    roofs.setColorAt(i, col.set(l.flats ? '#6d747c' : ROOF[Math.floor(g3Rand() * ROOF.length)]));
+  });
+  walls.receiveShadow = true; S.add(walls); S.add(roofs);
+  // gardens: a few more trees in among the houses
+  const spots = [];
+  for (let n = 0; spots.length < 260 && n < 6000; n++) {
+    const x = (g3Rand() * 2 - 1) * E.x, z = E.z0 + g3Rand() * (E.z1 - E.z0);
+    if (inside(x, z, 8) || near(x, cols, 26) || near(z, rows.concat([104]), 26)) continue;
+    spots.push([x, z, 0.6 + g3Rand() * 0.6]);
+  }
+  const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(4.2, 1), g3Mat('#4a8540', { flatShading: true }), spots.length);
+  spots.forEach(([x, z, s], i) => { o.rotation.set(0, g3Rand() * 3, 0); o.position.set(x, 4.5 * s, z); o.scale.setScalar(s); o.updateMatrix(); crown.setMatrixAt(i, o.matrix); });
+  S.add(crown);
 }
 function S_SPONSOR() { return S.nation === 'dk' ? 'TOUCHLINE · SUPERLIGA' : 'TOUCHLINE · LIGA'; }
 /* the squad training: laps in pairs round the pitch, a keeper in goal, the coach in the middle; kids at the academy */

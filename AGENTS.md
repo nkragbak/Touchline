@@ -110,6 +110,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-18 · Claude · By omkring klubanlægget (3D)
+- Ny `hmTown(S, flat)` i home3d.js, kaldt sidst i `hmBuild`. Uden for træerne (x ±285, z −255..215) ligger nu et gadenet: 8 tværgader og 8 langsgader med fortov. Langs gaderne og hovedvejen (z 104) står lave huse med saddeltag, og længere ude står nogle etageblokke med flade tage. Der er også ekstra træer i haverne.
+- Alt i byen er instanced med farve pr. instans (`setColorAt`), og der er ingen skygger fra husene. Byen giver omkring 1.700 huse i 3 ekstra draw calls.
+
 ### 2026-12-18 · Claude · Talentholdet er synligt
 - Talentholdet (`myClub().prospects`, højst tre talenter uden kontrakt) lå gemt i en lukket fold-ud. Nu vises det åbent i akademipanelet (Kontor → Ungdomsakademi). Kun "Næste års rekruttering" er stadig foldet sammen.
 - Ny `talentPanel()` (recruitment.js) viser talentholdet på Trup ved siden af Løfter, når der er nogen på holdet. `talentGroup()` viser nu ansigt, position, alder, niveau (+fremgang), vurdering og en kontraktknap.
