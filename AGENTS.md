@@ -110,6 +110,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 
 ## Seneste ændringer
 
+### 2026-12-18 · Claude · Tegnede flag i stedet for emoji
+- Windows/WebView2 viser flag-emojis som to bogstaver ("IS"). `originLabel(code)` (international.js) returnerer nu `flagSvg(code)` + navn. `FLAG_DRAW` har forenklede 30×20 SVG-flag for alle 35 koder i `origins`, og stylingen ligger i `.flag` i index.html.
+- I `<option>` (ligavalg på startskærmen og land i spejdersøgningen) står kun landets navn, `origins[k].name`, fordi en option ikke kan vise et billede.
+- Nye lande i `origins` skal have et flag i `FLAG_DRAW`. Ellers vises kun navnet.
+
 ### 2026-12-18 · Claude · Downloadsiden: ny EXE (build-20261218-16)
 - Efter aftale med brugeren er `site/Touchline.exe` erstattet med EXE'en fra build-20261218-16 (f29c76c, stikning efter skitse). `SHA256.txt` og `?v=0.4.6-b16` (EXE og SHA-link) i `site/index.html` er opdateret. APK'en (0.4.6) og versionsteksten er ikke rørt. Næste APK-release fra Codex kan bare sætte `?v=` til den nye version igen.
 

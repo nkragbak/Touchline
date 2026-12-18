@@ -75,11 +75,51 @@ function foreignOrigin(){
   const links={dk:'se no is de',no:'se dk is fi',se:'dk no fi is',en:'ie fr nl pt',es:'ar uy br co',us:'mx ca co ar',fr:'sn ml ma ci',de:'at ch pl tr',it:'hr rs ar br',nl:'be de dk se',pt:'br br es ar'};
   return rnd()<.55 ? pick(links[S.nation].split(' ')) : pick(originCodes.filter(k=>k!==S.nation));
 }
+/* Flags are drawn, not emoji: Windows shows a flag emoji as two letters ("IS"). 30x20 SVG, simplified. */
+const FLAG_DRAW=(()=>{
+  const r=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+  const v3=(a,b,c)=>r(0,0,10,20,a)+r(10,0,10,20,b)+r(20,0,10,20,c);
+  const h3=(a,b,c)=>r(0,0,30,7,a)+r(0,6.67,30,6.67,b)+r(0,13.33,30,6.67,c);
+  const nordic=(f,c,inner)=>r(0,0,30,20,f)+r(8,0,4,20,c)+r(0,8,30,4,c)+(inner?r(9,0,2,20,inner)+r(0,9,30,2,inner):'');
+  const star=(x,y,R,c)=>{let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?R*.4:R;d+=(i?'L':'M')+(x+q*Math.cos(a)).toFixed(2)+' '+(y+q*Math.sin(a)).toFixed(2);}return `<path d="${d}Z" fill="${c}"/>`;};
+  const circ=(x,y,R,c)=>`<circle cx="${x}" cy="${y}" r="${R}" fill="${c}"/>`;
+  return {
+    dk:nordic('#c8102e','#fff'), se:nordic('#006aa7','#fecc00'), no:nordic('#ba0c2f','#fff','#00205b'),
+    fi:nordic('#fff','#002f6c'), is:nordic('#02529c','#fff','#dc1e35'),
+    en:r(0,0,30,20,'#fff')+r(13,0,4,20,'#ce1124')+r(0,8,30,4,'#ce1124'),
+    ch:r(0,0,30,20,'#da291c')+r(13,4,4,12,'#fff')+r(9,8,12,4,'#fff'),
+    fr:v3('#002395','#fff','#ed2939'), it:v3('#009246','#fff','#ce2b37'), be:v3('#000','#fdda24','#ef3340'),
+    ie:v3('#169b62','#fff','#ff883e'), ml:v3('#14b53a','#fcd116','#ce1126'), ci:v3('#f77f00','#fff','#009e60'),
+    sn:v3('#00853f','#fdef42','#e31b23')+star(15,10,3.2,'#00853f'), ng:v3('#008751','#fff','#008751'),
+    mx:v3('#006847','#fff','#ce1126')+circ(15,10,2.4,'#8c5a2b'),
+    ca:r(0,0,30,20,'#fff')+r(0,0,7.5,20,'#d52b1e')+r(22.5,0,7.5,20,'#d52b1e')+star(15,10,4.2,'#d52b1e'),
+    de:h3('#000','#dd0000','#ffce00'), nl:h3('#ae1c28','#fff','#21468b'), at:h3('#ed2939','#fff','#ed2939'),
+    hr:h3('#ff0000','#fff','#171796')+r(12,5,6,7,'#ff0000')+r(12,5,2,2,'#fff')+r(16,5,2,2,'#fff')+r(14,7,2,2,'#fff')+r(12,9,2,2,'#fff')+r(16,9,2,2,'#fff'),
+    rs:h3('#c6363c','#0c4076','#fff'), gh:h3('#ce1126','#fcd116','#006b3f')+star(15,10,3,'#000'),
+    ar:h3('#74acdf','#fff','#74acdf')+circ(15,10,2,'#f6b40e'),
+    co:r(0,0,30,10,'#fcd116')+r(0,10,30,5,'#003893')+r(0,15,30,5,'#ce1126'),
+    pl:r(0,0,30,10,'#fff')+r(0,10,30,10,'#dc143c'),
+    es:r(0,0,30,20,'#aa151b')+r(0,5,30,10,'#f1bf00'),
+    pt:r(0,0,30,20,'#ff0000')+r(0,0,12,20,'#006600')+circ(12,10,3.6,'#ffcc00')+circ(12,10,2.2,'#ff0000'),
+    us:r(0,0,30,20,'#fff')+[0,2,4,6,8,10,12].map(i=>r(0,i*20/13,30,20/13,'#b22234')).join('')+r(0,0,13,10.77,'#3c3b6e'),
+    uy:r(0,0,30,20,'#fff')+[1,3,5,7].map(i=>r(0,i*20/9,30,20/9,'#0038a8')).join('')+r(0,0,11,11.1,'#fff')+circ(5.5,5.5,3,'#fcd116'),
+    br:r(0,0,30,20,'#009c3b')+'<path d="M15 2.5L27.5 10 15 17.5 2.5 10Z" fill="#ffdf00"/>'+circ(15,10,4.4,'#002776'),
+    tr:r(0,0,30,20,'#e30a17')+circ(11.5,10,5,'#fff')+circ(12.8,10,4,'#e30a17')+star(18.3,10,2.6,'#fff'),
+    ma:r(0,0,30,20,'#c1272d')+'<path d="M15 5.2L17.8 13.9 10.5 8.5H19.5L12.2 13.9Z" fill="none" stroke="#006233" stroke-width="1.1"/>',
+    jp:r(0,0,30,20,'#fff')+circ(15,10,6,'#bc002d'),
+    kr:r(0,0,30,20,'#fff')+'<path d="M9.5 10A5.5 5.5 0 0 1 20.5 10Z" fill="#cd2e3a"/><path d="M9.5 10A5.5 5.5 0 0 0 20.5 10Z" fill="#0047a0"/>'+circ(12.25,10,2.75,'#cd2e3a')+circ(17.75,10,2.75,'#0047a0'),
+    au:r(0,0,30,20,'#012169')+r(0,4,15,2,'#fff')+r(6.5,0,2,10,'#fff')+r(0,4.4,15,1.2,'#c8102e')+r(6.9,0,1.2,10,'#c8102e')+star(7.5,15,2.4,'#fff')+star(22,5,1.3,'#fff')+star(25.5,10,1.3,'#fff')+star(22,16,1.3,'#fff')
+  };
+})();
+function flagSvg(code){
+  const d=FLAG_DRAW[code];
+  return d?`<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${d}</svg>`:'';
+}
+/* the country with its flag, for HTML. Inside <option> use origins[code].name: an option can't hold an image. */
 function originLabel(code){
   const n=origins[code];
   if(!n)return '';
-  const flag=code==='en'?'🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}':Array.from(code,c=>String.fromCodePoint(127397+c.toUpperCase().charCodeAt(0))).join('');
-  return flag+' '+n.name;
+  return flagSvg(code)+' '+n.name;
 }
 
 // One calendar for all four competitions. Only the manager's opponent needs a squad.

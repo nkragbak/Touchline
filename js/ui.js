@@ -75,7 +75,7 @@ function renderStart() {
     </div>
     <div class="setup"><h2 class="kicker">Ny karriere</h2>
       <div class="row2 mgrrow"><button class="mgrav start" id="startFace" data-act="lookEdit" title="Vælg dit udseende" aria-label="Vælg dit udseende">${mgrFace(64)}</button><label class="fld"><span>Managerens navn</span><input id="mgr" maxlength="28" value="${esc(manager ?? NAT().mgr)}" autocomplete="off"></label>
-      <label class="fld"><span>Liga</span><select id="nation">${Object.entries(NATIONS).map(([k, n]) => `<option value="${k}" ${k === S.nation ? 'selected' : ''}>${originLabel(k)}</option>`).join('')}</select></label></div>
+      <label class="fld"><span>Liga</span><select id="nation">${Object.entries(NATIONS).map(([k, n]) => `<option value="${k}" ${k === S.nation ? 'selected' : ''}>${origins[k].name}</option>`).join('')}</select></label></div>
       <div class="fld diffrow"><span>Sværhedsgrad <small class="muted">${esc(DIFF[START_DIFF].d)}</small></span>${diffPicker('sdiff', START_DIFF)}</div>
       <h2>Vælg din klub</h2>
       <p class="muted">Byerne er virkelige; klubberne, spillerne og staben er opdigtede. En klub i 2. division er den klassiske start; 1. division giver større budgetter og en krævende bestyrelse.</p>

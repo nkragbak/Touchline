@@ -40,7 +40,7 @@ function searchPanel() {
   <div class="row">${list.map(playerLink).join('') || 'Åbn en spillerprofil for at følge pris, kontrakt, trivsel, bud og lejemuligheder.'}</div>
   </details><details ${q || u.found?.length || $('.scoutDesk details:last-child')?.open?'open':''}><summary>Spejderopgave · ${NATIONS[q?.country || u.reportCountry || S.nation].name}${q?' · '+q.left+(q.left===1?' uge':' uger')+' tilbage':u.lastSearch?'':' · 11 lande'}</summary>
   ${q?`<p>${POS_LONG[q.pos]} · højst ${q.age} år · ${money(q.fee)} · ${ATTR_N[q.key]}</p>`:
-  `<div class="row"><label class="fld">Land<select id="findCountry">${Object.keys(NATIONS).map(k=>`<option value="${k}" ${k===(u.reportCountry||S.nation)?'selected':''}>${originLabel(k)}</option>`).join('')}</select></label>
+  `<div class="row"><label class="fld">Land<select id="findCountry">${Object.keys(NATIONS).map(k=>`<option value="${k}" ${k===(u.reportCountry||S.nation)?'selected':''}>${origins[k].name}</option>`).join('')}</select></label>
   <label class="fld">Position<select id="findPos">${POS.map(k=>`<option value="${k}" ${k===last.pos?'selected':''}>${POS_LONG[k]}</option>`).join('')}</select></label>
   <label class="fld">Styrke<select id="findKey">${ATTR.map(k=>`<option value="${k}" ${k===last.key?'selected':''}>${ATTR_N[k]}</option>`).join('')}</select></label>
   <label class="fld">Maks. alder<input type="number" min="15" max="45" id="findAge" value="${last.age ?? 23}"></label>
