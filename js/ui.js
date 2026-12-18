@@ -173,7 +173,7 @@ function vSquad() {
   return `<div class="vhead"><h2>Trup <small>${ps.length} spillere · løn ${money(wb)}/uge</small></h2><div class="row"><button class="btn" data-act="nav" data-v="tactics">Vælg hold</button></div></div>
   <div class="scroll"><table class="tbl stack sq"><thead><tr>${th('pos', 'Pos.')}<th>Navn</th>${th('age', 'Alder')}${th('ovr', 'Niv.')}<th>Potentiale</th><th>Kondition</th><th>Moral</th>${th('form', 'Form')}<th>K/M/A</th>${th('wage', 'Løn')}<th>Kontrakt</th></tr></thead><tbody>${rows}</tbody></table></div>
   ${loansOut().length ? `<h3>Udlejet</h3><div class="scroll"><table class="tbl stack"><thead><tr><th>Pos.</th><th>Navn</th><th>Alder</th><th>Niv.</th><th>Hos</th><th>Kampe</th><th>Snit</th></tr></thead><tbody>${loansOut().map(p => `<tr data-act="player" data-id="${p.id}" class="click"><td><span class="pos ${p.pos}">${roleOf(p)}</span></td><td class="nm"><span class="fc">${face(p, 50)}</span><b>${esc(fullname(p))}</b><small>${LOAN_ROLE[p.loan.role] || ''}</small></td><td class="num">${p.age}</td><td class="num"><b class="ov ${ovrCls(ovr(p))}">${ovr(p)}</b></td><td>${esc(clubById(p.club).name)}</td><td class="num">${p.loan.apps}/${p.loan.wks}</td><td class="num">${p.loan.apps ? dec(p.loan.rsum / p.loan.apps) : '–'}</td></tr>`).join('')}</tbody></table></div>` : ''}
-  <div class="cols sqx">${promisesPanel()}</div>
+  <div class="cols sqx">${promisesPanel()}${talentPanel()}</div>
   <p class="muted small">Niveauet går op til 100; egenskaberne på spillersiden går fra 1 til 20. Potentialestjernerne er din assistents vurdering.</p>`;
 }
 
@@ -858,7 +858,7 @@ function intakeModal() {
     ${I.extra&&!left?'<p>Du har brugt kontraktpladsen for dette besøg.</p>':I.extra?`<p>Vælg senest i uge <b>${I.until}</b>. Du kan underskrive én bindende treårig kontrakt til ${money(I.ps[0]?.wage||100+academyLv()*40)} om ugen.</p>`: `
     <p class="lead">Ungdomstræner ${esc(yc.fn + ' ' + yc.ln)} har ${I.ps.length} talenter til dig. Du kan tilbyde <b>${I.places}</b> af dem en treårig ungdomskontrakt (${money(I.ps[0] ? I.ps[0].wage : 0)} om ugen); <b>${left}</b> plads${left === 1 ? '' : 'er'} tilbage. Resten forlader klubben, når sæsonen starter.</p>`}
     <p class="muted small">Stjernerne er hans bud på hver spillers potentiale: jo bedre ungdomstræner (${yc.r}/20), jo tættere på sandheden.</p>
-    ${I.extra?'':'<p>Du kan også beholde op til tre på talentholdet til og med 19 år. De træner selv og kan få kontrakt efter opstarten.</p>'}<ul class="yintake">${I.ps.map(card).join('')}</ul>
+    ${I.extra?'':`<p>Du kan også beholde op til tre på talentholdet til og med 19 år. De træner selv og kan få kontrakt efter opstarten. Du finder dem under Trup og Kontor → Ungdomsakademi.${(myClub().prospects||[]).length?` <b>På talentholdet nu: ${myClub().prospects.map(p=>esc(pname(p))).join(', ')}.</b>`:''}</p>`}<ul class="yintake">${I.ps.map(card).join('')}</ul>
     <div class="row end"><button class="btn go" data-act="close">Færdig</button></div>`,false,reveal?'yReveal':'');
 }
 /* the kit editor: your shirt, its pattern, shorts and socks. Seen on the pitch in both match views. */

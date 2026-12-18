@@ -91,9 +91,9 @@ function payPromotions(promoted) {
 }
 function youthPanel(kids) {
   const u=U();
-  return `<details><summary>Talenthold og næste års rekruttering</summary><h4>Talenthold · ${(myClub().prospects||[]).length}/3</h4>${talentGroup()||'<p>Vælg talenter ved næste ungdomsoptag.</p>'}
-  <p>Talenter forlader gruppen, når de fylder 20 år. Giv dem kontrakt inden sommeren.</p>
-  <h4>Rekruttering</h4><p>Vælg inden sæsonafslutningen. Beløbet trækkes ved optaget.</p>
+  return `<h4>Talenthold · ${(myClub().prospects||[]).length}/3</h4>${talentGroup()||'<p class="muted small">Tom. Ved ungdomsoptaget kan du sætte op til tre talenter her i stedet for at give dem kontrakt.</p>'}
+  <p class="muted small">Talentholdet træner selv uden løn. Talenter forlader gruppen, når de fylder 20 år, så giv dem kontrakt inden sommeren.</p>
+  <details><summary>Næste års rekruttering</summary><h4>Rekruttering</h4><p>Vælg inden sæsonafslutningen. Beløbet trækkes ved optaget.</p>
   <div class="row">${['Lokalt · gratis','Nationalt · 2 ekstra · '+money(40000),'Internationalt · større udsving i potentiale · '+money(90000)].map((s,i)=>`<button class="btn ${(u.region||0)===i?'go':''}" data-act="region" data-i="${i}">${s}</button>`).join('')}</div>
   <p>Ét talent ad gangen får 50 % større chance for udvikling med førsteholdet.</p>
   ${kids.map(p=>`<p>${playerLink(p)} · ${youthVerdict(p)} · ${u.devLog.filter(x=>x.pid===p.id&&x.s===S.season&&x.up).map(x=>ATTR_N[x.k]+' '+x.v).join(', ')||'Ingen fremgang endnu'} <button class="btn sm" data-act="mentor" data-id="${p.id}">${u.mentor===p.id?'Stop ekstra træning':'Træn med førsteholdet'}</button></p>`).join('')}</details>`;
@@ -123,8 +123,16 @@ function budgetForecast() {
 }
 function talentGroup() {
   const c=myClub();
-  return (c.prospects||[]).map(p=>`<p><b>${esc(fullname(p))}</b> · ${roleOf(p)} · ${p.age} år · niveau ${ovr(p)} (+${ovr(p)-p.initial}) · ${youthVerdict(p)}
-  <button class="btn sm" data-act="promoteKid" data-id="${p.id}">Tre år · ${money(p.wage)}/uge</button></p>`).join('');
+  return (c.prospects||[]).map(p=>`<div class="tkid"><span class="fc">${face(p, 44)}</span><div><b>${esc(fullname(p))}</b>
+    <small>${roleOf(p)} · ${p.age} år · niveau ${ovr(p)} (+${ovr(p)-p.initial}) · ${esc(youthVerdict(p))}</small></div>
+    <button class="btn sm" data-act="promoteKid" data-id="${p.id}" title="Treårig kontrakt">Kontrakt · ${money(p.wage)}/uge</button></div>`).join('');
+}
+/* the talent group on the squad page, so the boys kept back at the intake are easy to find */
+function talentPanel() {
+  const ps=myClub().prospects||[];
+  if(!ps.length)return '';
+  return `<section class="panel"><h3>Talenthold <small>${ps.length}/3 · uden kontrakt</small></h3>${talentGroup()}
+    <p class="muted small">De træner selv og tæller ikke med i truppen. Giv dem kontrakt, før de fylder 20. Mere under Kontor → Ungdomsakademi.</p></section>`;
 }
 function academyWeek() {
   for(const p of myClub().prospects||[]){
