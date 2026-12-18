@@ -197,7 +197,7 @@ def check(browser, url, width, height):
     click("follow")
     click("close")
     nav("club")
-    page.locator("summary", has_text="Talenthold").click()
+    page.locator("summary", has_text="rekruttering").click()
     click("region")
     click("intake")
     click("reserveKid")
@@ -206,7 +206,6 @@ def check(browser, url, width, height):
     click("skipKids")
     run("closeModal()")
     nav("club")
-    page.locator("summary", has_text="Talenthold").click()
     click("promoteKid")
     assert "Fra akademiet" in page.locator(".playerVoice").inner_text()
     run("""

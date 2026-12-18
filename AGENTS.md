@@ -113,7 +113,7 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 ### 2026-12-18 · Claude · Talentholdet er synligt
 - Talentholdet (`myClub().prospects`, højst tre talenter uden kontrakt) lå gemt i en lukket fold-ud. Nu vises det åbent i akademipanelet (Kontor → Ungdomsakademi). Kun "Næste års rekruttering" er stadig foldet sammen.
 - Ny `talentPanel()` (recruitment.js) viser talentholdet på Trup ved siden af Løfter, når der er nogen på holdet. `talentGroup()` viser nu ansigt, position, alder, niveau (+fremgang), vurdering og en kontraktknap.
-- Ungdomsoptaget fortæller nu, hvor talentholdet ligger, og hvem der allerede er på det.
+- Ungdomsoptaget fortæller nu, hvor talentholdet ligger, og hvem der allerede er på det. Knappen hedder "Bliv på talenthold", fordi den udsætter kontrakten. check_career åbner nu fold-uden "rekruttering" i stedet for "Talenthold".
 
 ### 2026-12-18 · Claude · Tegnede flag i stedet for emoji
 - Windows/WebView2 viser flag-emojis som to bogstaver ("IS"). `originLabel(code)` (international.js) returnerer nu `flagSvg(code)` + navn. `FLAG_DRAW` har forenklede 30×20 SVG-flag for alle 35 koder i `origins`, og stylingen ligger i `.flag` i index.html.

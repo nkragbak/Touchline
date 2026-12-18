@@ -851,7 +851,7 @@ function intakeModal() {
   const card = (p,i) => { const on = I.signed.includes(p.id), est = youthEst(p), st = clamp(Math.round((est - 40) / 10), 1, 5);
     return `<li style="--delay:${i*85}ms" class="ycard ${on ? 'on' : ''}"><span class="fc lgf sm">${face(p, 60)}</span><div><b>${esc(fullname(p))}</b><small>${p.age} · ${roleOf(p)} · ${p.trait ? esc(TRAIT_N[p.trait]) : 'Stabil'}</small>
       <span class="yst"><em>${stars(st)}</em> NIV ${ovr(p)}${p.golden && yc.r >= 12 ? ' <i class="gold">Guldtalent</i>' : ''}</span><q>${esc(youthVerdict(p))}</q></div>
-      <div class="yactions">${!I.extra && !on && (myClub().prospects||[]).length<3?`<button class="btn sm" data-act="reserveKid" data-id="${p.id}">Talenthold</button>`:''}
+      <div class="yactions">${!I.extra && !on && (myClub().prospects||[]).length<3?`<button class="btn sm" data-act="reserveKid" data-id="${p.id}" title="Ingen kontrakt endnu: han træner videre på talentholdet, og du kan give ham kontrakt senere">Bliv på talenthold</button>`:''}
       ${on && I.extra ? '<b>Kontrakt underskrevet</b>' : on ? `<button class="btn sm" data-act="youthun" data-id="${p.id}">Træk tilbage</button>` : `<button class="btn sm go" data-act="youthsign" data-id="${p.id}" ${left ? '' : 'disabled'}>Skriv kontrakt</button>`}</div></li>`; };
   modal(`<div class="yBanner" style="--club:${kit(true)[0]}">${crest(myClub(),42)}<div><b>${esc(myClub().name)} · Sæson ${I.s}</b>
     <h2>${I.extra?'Talentbesøg':'Ungdomsoptag'} · ${I.ps.length} ${I.ps.length===1?'talent':'talenter'}</h2></div></div>
