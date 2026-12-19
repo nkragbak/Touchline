@@ -109,6 +109,8 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-19 · Codex · Forsidebillede
+- Gendannet site/kamp.webp fra 9bdc4a0 efter brugerens ønske. Behold de seks nye galleribilleder. Testet ved 320, 390, 768 og 1440 px.
 ### 2026-12-19 · Codex · Nye spilbilleder på downloadsiden
 - site/ har et nyt kampmotiv og seks klikbare billeder fra build 20 med lyse og mørke eksempelkarrierer. Trofæerne er eksempeldata. Kampmotivet er taget med tilpasset kameravinkel i 3D-øvelsen Alene med målmanden. Ingen ændring af spillet eller downloadfilerne.
 - Testet i Chromium ved 320, 390, 768 og 1440 px med åbning og lukning af alle billeder. Opdatér billed- og CSS-parametrene ved næste billedskift.
