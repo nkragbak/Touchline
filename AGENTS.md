@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-19 · Codex · Nye spilbilleder på downloadsiden
+- site/ har et nyt kampmotiv og seks klikbare billeder fra build 20 med lyse og mørke eksempelkarrierer. Trofæerne er eksempeldata. Kampmotivet er taget med tilpasset kameravinkel i 3D-øvelsen Alene med målmanden. Ingen ændring af spillet eller downloadfilerne.
+- Testet i Chromium ved 320, 390, 768 og 1440 px med åbning og lukning af alle billeder. Opdatér billed- og CSS-parametrene ved næste billedskift.
+
 ### 2026-12-18 · Codex · Android 0.4.6-b20
 - APK fra 4ffcff7 med versionCode 11 og samme certifikat som 0.4.6. Spilindholdet matcher Windows build 20 byte for byte. EXE uændret. Opdateret site/Touchline.apk, site/index.html og site/SHA256.txt.
 - Testet i Chromium med spilindhold fra begge APK’er. En karriere med en spillet kamp åbnede efter opdatering med intakt opdateringskopi. Ingen fysisk enhedstest.

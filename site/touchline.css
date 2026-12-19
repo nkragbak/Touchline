@@ -16,7 +16,7 @@ nav,footer{gap:clamp(14px,3vw,40px);padding:18px 0}
 .brand,h1,h2,h3,summary,.downloads a{font:800 var(--fs-2xl)/1 Display,sans-serif}
 .brand,h1,h2,h3{text-transform:uppercase;transform:skewX(-9deg);transform-origin:left bottom}
 .brand{margin-right:auto;gap:8px;font-size:clamp(22px,2.4vw,32px)}
-.hero{background:linear-gradient(0deg,var(--night),var(--shade) 21%),linear-gradient(90deg,var(--night) 3%,#081a1de8 26%,var(--shade) 73%),url(kamp.webp) center 61%/cover}
+.hero{background:linear-gradient(0deg,var(--night),var(--shade) 21%),linear-gradient(90deg,var(--night) 3%,#081a1de8 26%,var(--shade) 73%),url(kamp.webp?v=b20) center 76%/cover}
 .hero .wrap{padding:clamp(50px,5vw,88px) 0 clamp(80px,7vw,120px)}
 .label{font-size:var(--fs-sm);letter-spacing:2px;text-transform:uppercase;color:var(--lime);gap:12px;margin:0}
 .label:before{content:"";width:32px;height:3px;background:currentColor}
@@ -32,8 +32,8 @@ small{display:block;font:var(--fs-sm)/1.2 Barlow,sans-serif;margin-top:5px}
 .meta,footer{font-size:var(--fs-sm);color:var(--grey)}
 h2{font-size:clamp(38px,4vw,64px);margin:0 0 28px}
 #billeder,#installation{padding:40px 0}
-.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-block)}
-.shots img{width:100%;display:block;border-radius:var(--radius-control);cursor:zoom-in}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px var(--space-block)}
+.shots img{width:100%;height:auto;display:block;border-radius:var(--radius-control);cursor:zoom-in}
 .shots a:hover img{outline:2px solid var(--lime)}
 h3{margin:20px 0 10px;font-size:clamp(24px,2.2vw,34px)}
 .shots p,#installation p{margin:0;color:var(--grey);max-width:760px}
@@ -47,7 +47,7 @@ dialog::backdrop{background:#031115ed}
 dialog img{max-width:92vw;max-height:85vh;display:block}
 dialog button{position:absolute;right:5px;top:5px;width:44px;height:44px;border:0;background:var(--night);color:var(--white);font-size:var(--fs-2xl);cursor:pointer}
 @media(max-width:900px){
- .hero{background-size:cover,cover,auto 100%;background-position:center,center,70% center;background-repeat:no-repeat}
+ .hero{background-size:cover,cover,auto 100%;background-position:center,center,62% center;background-repeat:no-repeat}
  .lead{max-width:54%}
  .downloads a{padding:12px;gap:8px;font-size:var(--fs-lg)}
 }
@@ -56,10 +56,10 @@ dialog button{position:absolute;right:5px;top:5px;width:44px;height:44px;border:
  nav img{width:26px;height:30px}
  .brand{gap:4px}
  .wrap,nav{width:91%}
- .hero{background:linear-gradient(0deg,var(--night) 1%,var(--shade) 55%),linear-gradient(90deg,#081a1dbb,var(--shade) 80%),url(kamp.webp) 70% top/cover;background-size:100% 72vw,100% 72vw,auto 72vw;background-repeat:no-repeat}
+ .hero{background:linear-gradient(0deg,var(--night) 1%,var(--shade) 68%),linear-gradient(90deg,#081a1dbb,var(--shade) 80%),url(kamp.webp?v=b20) 86% top/cover;background-size:100% 72vw,100% 72vw,auto 72vw;background-repeat:no-repeat}
  .hero .wrap{padding:28px 0 12px}
  .label{font-size:var(--fs-sm);letter-spacing:1px;text-shadow:0 1px 5px var(--night)}
- h1{font-size:16vw;margin:22vw 0 0}
+ h1{font-size:16vw;margin:44vw 0 0}
  .lead{max-width:none;margin:20px 0}
  .downloads{display:grid;grid-template-columns:1fr 1fr;gap:8px}
  .downloads a{flex-direction:column;align-items:start;gap:10px;padding:14px 10px}
