@@ -79,8 +79,9 @@ def check(browser, url, width, height):
     assert page.locator(".formStrip>div").count() == 5
     page.locator('[data-v="grounds"]').click()
     assert page.locator(".hmapbox").is_visible()
+    assert page.locator(".haside .hneeds [data-act=intake]").count() == 1
     nav("home")
-    page.locator(".hneeds [data-act=intake]").click()
+    page.locator(".homeNext[data-act=intake]").click()
     assert page.locator(".yReveal .yBanner").is_visible()
     run("intakeModal()")
     assert not page.locator(".yReveal").count()
@@ -188,7 +189,9 @@ def check(browser, url, width, height):
     click("autopick")
     assert run("return U().xi.concat(U().bench)") == team
     nav("home")
-    page.locator(".matchup button").click()
+    run("window.savedIntake=U().intake; U().intake=null; P(U().xi[0]).inj=1; renderHub()")
+    page.locator(".homeNext[data-v=tactics]").click()
+    run("P(U().xi[0]).inj=0; U().intake=window.savedIntake")
     assert page.locator(".tac .slot").count() == 11
     nav("home")
     click("duties")

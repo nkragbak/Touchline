@@ -114,11 +114,11 @@ function homeBuildings() {
 function needsYou() {
   const u = U(), now = [], later = [];
   const left = u.intake ? u.intake.places - u.intake.signed.length : 0;
-  if (left > 0 && u.intake.ps.length > u.intake.signed.length) now.push({ act: 'intake', t: 'Mød de unge talenter', s: `Du har ${left} ${left === 1 ? 'ledig plads' : 'ledige pladser'}. ${u.intake.extra?'Vælg senest i uge '+u.intake.until+'.':'Vælg før sæsonstart.'}` });
+  if (left > 0 && u.intake.ps.length > u.intake.signed.length) now.push({ act: 'intake', urgent: !S.week || S.week >= u.intake.until, t: 'Mød de unge talenter', s: `Du har ${left} ${left === 1 ? 'ledig plads' : 'ledige pladser'}. ${u.intake.extra?'Vælg senest i uge '+u.intake.until+'.':'Vælg før sæsonstart.'}` });
   const out = u.xi.map(P).filter(p => p && !available(p));
   if (out.length) now.push({ act: 'nav', v: 'tactics', t: 'Ret din startopstilling',
     s: `${out.slice(0, 2).map(pname).join(' og ')}${out.length > 2 ? ' og ' + (out.length - 2) + ' andre' : ''} kan ikke spille.` });
-  const message = (m, s) => ({ act: 'hmail', id: m.id, t: m.title, s });
+  const message = (m, s) => ({ act: 'hmail', id: m.id, t: m.title, s, urgent: S.week > m.data?.wk });
   for (const m of pendingBids().sort((a,b) => a.data.wk - b.data.wk)) {
     const weeks = Math.max(1, 2 - (S.week - m.data.wk));
     now.push({ ...message(m, weeks === 1 ? 'Svar på buddet i denne uge.' : 'Du har to uger til at svare.'),
@@ -132,14 +132,21 @@ function needsYou() {
   if (u.found?.length && S.inbox.some(m => !m.read && m.title === 'Spejderens rapport'))
     later.push({ act: 'nav', v: 'transfers', t: 'Se spejderens fund', s: 'Sammenlign spillerne under Transfers.' });
   if (myCards().length) later.push({ act: 'nav', v: 'training', t: 'Brug dine træningskort', s: 'Giv en spiller et ekstra løft.' });
+  now.sort((a,b) => Number(!!b.urgent) - Number(!!a.urgent));
   return { now, later };
 }
-function homePriorities() {
+function homePriorities({ highlight = false, fx } = {}) {
   const { now, later } = needsYou();
+  // Surface one decision without blocking the ordinary week controls.
+  const next = (highlight && now.shift()) || { act: 'continue',
+    t: fx ? 'Gå til kampdag' : S.week ? 'Gå til næste uge' : 'Start sæsonen',
+    s: fx ? 'Du kan stadig ændre holdet før kampstart.' : S.week ? 'Holdet har kampfri i denne uge.' : 'Første uge venter.' };
+  const action = `<button class="homeNext" data-act="${next.act}" data-v="${next.v || ''}" data-id="${next.id ?? ''}">
+    <span><b>${esc(next.t)}</b><small>${esc(next.s)}</small></span><i aria-hidden="true">→</i></button>`;
   const link = n => `<button class="hneed" data-act="${n.act}" data-v="${n.v || ''}" data-id="${n.id ?? ''}">
     <span><b>${esc(n.t)}</b><small>${esc(n.s)}</small></span><span aria-hidden="true">›</span></button>`;
-  return [now.length ? `<section class="hneeds"><h3>Før du går videre</h3>${now.map(link).join('')}</section>` : '',
-    later.length ? `<details class="hextra"><summary>Se også (${later.length})</summary>${later.map(link).join('')}</details>` : ''];
+  return [now.length ? `<section class="hneeds"><h3>${highlight ? 'Også i denne uge' : 'Før du går videre'}</h3>${now.map(link).join('')}</section>` : '',
+    later.length ? `<details class="hextra"><summary>Kan vente (${later.length})</summary>${later.map(link).join('')}</details>` : '', action];
 }
 // The same fixtures drive the league table and the club's last five results.
 function clubStandings(c) {
@@ -177,16 +184,15 @@ function clubNews(c) {
 }
 function vHome() {
   const c=myClub(), fx=S.week>0 && nextFix(), home=fx && clubById(fx.h), away=fx && clubById(fx.a);
-  const [priority,extra]=homePriorities();
+  const [priority,extra,action]=homePriorities({highlight:true,fx});
   const venue=fx && (fx.neutral?'Neutral bane':fx.h===c.id?'Hjemmebane':'Udebane');
   const label=fx ? (rivalry(fx)?'Rivalopgør · ':'Næste kamp · ')+(fx.intl!=null?intLabel(fx):fx.cup?esc(cupName())+' · '+esc(cupRoundName(fx.rd)):c.div+'. division · Uge '+S.week) : S.week?'Ingen kamp':'Opstart';
   const teams = fx ? `${crest(home,78)}<b>${esc(home.name)}</b><i>VS</i><b>${esc(away.name)}</b>${crest(away,78)}` : `${crest(c,78)}<b>${esc(c.name)}</b>`;
   return `<div class="vhead"><h2>Klubben <small>${esc(NAT().name)} · ${c.div}. division</small></h2>
     <div class="row"><button class="btn sm" data-act="nav" data-v="grounds">Klubanlæg</button><button class="btn sm" data-act="duties">Delegér</button><button class="btn sm" data-act="manager">Manager</button></div></div>
     <div class="dashboard">
-      <section class="matchup"><strong>${label}</strong><div class="teams">${teams}</div>
-        <span>${fx?venue:S.week?'Videre til næste uge':'Gør holdet klar til sæsonstart'}</span>
-        <button class="btn go big" data-act="nav" data-v="tactics">Gør holdet klar &nbsp; →</button></section>
+      <section class="matchup"><strong>${label}${fx?" · "+venue:""}</strong><div class="teams">${teams}</div>
+        ${action}</section>
       ${clubStandings(c)}
       <div class="briefing">${priority}${extra}<section class="panel"><h3>Seneste nyt <small>Fra klubben</small></h3>${clubNews(c) || '<p>Ingen beskeder endnu.</p>'}</section></div>
       ${clubForm(c)}

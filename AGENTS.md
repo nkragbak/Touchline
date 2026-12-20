@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-19 · Codex · 0.5.1 · Næste handling i kluboversigten
+- js/home.js og index.html viser én direkte handling i kampkortet. Svarfrister denne uge prioriteres. Klubanlæg beholder hele listen. Ugeknappen fungerer som før.
+- tools/check_career.py opdateret og bestået i Chromium ved 1400×900 og 844×390. Desuden testet udløbende bud, skade og kampdag i rækkefølge. Ingen native builds eller fysisk enhedstest. Afvent godkendelse før 0.5.2 om mobilnavigation og trykflader.
 ### 2026-12-19 · Codex · 0.5.0 · Hovedmenu og ny karriere
 - index.html og js/ui.js adskiller hovedmenu, Mine karrierer og klubvalg. Første valg er Ny karriere eller Fortsæt spil med senest brugte plads. Verden genereres først ved oprettelse. Klublisten ruller over en fast bundlinje.
 - Opdateret tools/check_career.py og tools/check_backups.py til det nye flow. Testet i Chromium på pc- og mobilstørrelser, inkl. genoptagelse, ligaskift og annulleret overskrivning ved tre fyldte pladser. Ingen fysisk enhedstest eller ny EXE/APK.

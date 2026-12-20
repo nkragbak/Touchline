@@ -927,6 +927,19 @@ button,input,select,textarea{accent-color:var(--acc)}
 .standing span,.clubNews small{color:var(--mut)}
 .standing.mine{background:var(--focus);color:var(--acc);box-shadow:inset 3px 0 var(--acc)}
 .standing.key{min-height:26px;font-size:12px;font-weight:600;letter-spacing:1px;color:var(--mut);text-transform:uppercase}
+.homeNext{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;width:min(100%,520px);background:var(--acc);color:var(--onAcc);border:0;border-radius:6px;padding:12px 18px;font:inherit;cursor:pointer}
+.homeNext:hover{filter:brightness(1.07)}
+.homeNext span{min-width:0;overflow-wrap:anywhere}
+.homeNext b{display:block;font:800 24px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.homeNext small{display:block;font-size:15px;margin-top:4px}
+.homeNext i{font:700 24px Barlow,sans-serif}
+@media(max-height:500px){
+.dashboard .matchup{gap:7px}
+.dashboard .teams svg{height:40px}
+.homeNext{padding:8px 12px}
+.homeNext b{font-size:20px}
+.homeNext small{font-size:14px}
+}
 .briefing{display:grid;align-content:start;gap:10px}
 .briefing .hextra{margin:0}
 .briefing .hneeds h3{font-size:18px;color:var(--acc)}
