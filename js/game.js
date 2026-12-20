@@ -1150,7 +1150,7 @@ function save(replace=false) {
   if (!S || !S.u) return true;
   S.ver = SAVE_VER;
   const ok = writeCareer(SLOT,S,replace);
-  if (!ok && !SAVE_WARNED && typeof toast === 'function') { SAVE_WARNED = true; toast('Spillet kunne ikke gemmes i denne browser. Tag en sikkerhedskopi af din karriere (siden Klub, Gem og sikkerhedskopi) for at beholde den.'); }
+  if (!ok && !SAVE_WARNED && typeof toast === 'function') { SAVE_WARNED = true; toast('Kunne ikke gemme. Gå til Kontor → Gem og sikkerhedskopi, før du lukker spillet.'); }
   return ok;
 }
 function slotMeta(n) {

@@ -74,7 +74,7 @@ function practiceResult() {
   SFX.crowdStop();
   const d = M.practice, panel = document.getElementById('drillResult');
   const title = d.wrongFinish ? (d.key === 'dribble' ? 'Mål! Prøv med dribling og skud' : 'Mål! Prøv med hovedet') : H.banner;
-  const finish = d.guided ? (d.key === 'pen' ? '<button class="btn go" data-act="guideDribble">Næste · Dribl og skyd</button>' : d.key === 'dribble' ? '<button class="btn go" data-act="guideThru">Næste: stik en medspiller fri</button>' : '<button class="btn go" data-act="guideFinish">Afslut guiden</button>') :
+  const finish = d.guided ? (d.key === 'pen' ? '<button class="btn go" data-act="guideDribble">Næste · Dribl og skyd</button>' : d.key === 'dribble' ? '<button class="btn go" data-act="guideThru">Næste · Stikning</button>' : '<button class="btn go" data-act="guideFinish">Afslut guiden</button>') :
     '<button class="btn" data-act="drills">Øvelser</button><button class="btn" data-act="drillExit">Tilbage</button>';
   panel.innerHTML = `<div class="panel"><h2>${esc(title)}</h2>
     ${H.res.tip ? `<p>${esc(H.res.tip)}</p>` : ''}
@@ -113,14 +113,14 @@ function guideBar() {
     <div><b>1 af 4 · ${chosen ? 'Holdet er klar' : 'Vælg dit hold'}</b>
     <div>${chosen ? 'Du kan stadig bytte to spillere ved at trække den ene over på den anden.' : 'Tryk på “Assistenten vælger” for at få hjælp til opstillingen, eller behold dit hold.'}</div></div>
     <button class="btn go" data-act="guideKick">${chosen ? 'Tag et straffespark' : 'Behold holdet og skyd'}</button>
-    <button class="btn" data-act="guideStop">Afslut guide</button></aside>`;
+    <button class="btn" data-act="guideStop">Afslut guiden</button></aside>`;
 }
 function guideFinish() {
   practiceExit(false);
   VIEW = 'home'; renderHub();
   const intake = !S.week && U().intake;
   const next = intake && intake.signed.length < intake.places
-    ? 'Tryk på Fortsæt for at møde de unge spillere. Du kan vælge, hvem du vil give en plads på holdet.'
+    ? 'Tryk på Mød talenterne under Klub. Du kan vælge, hvem du vil give en plads på holdet.'
     : document.querySelector('.top [data-act="continue"]').textContent === 'Kampdag'
       ? 'Tryk på Kampdag for at se modstanderen og gøre holdet klar.'
       : 'Tryk på Fortsæt, når du er klar til næste uge.';

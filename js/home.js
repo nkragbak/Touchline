@@ -114,7 +114,7 @@ function homeBuildings() {
 function needsYou() {
   const u = U(), now = [], later = [];
   const left = u.intake ? u.intake.places - u.intake.signed.length : 0;
-  if (left > 0 && u.intake.ps.length > u.intake.signed.length) now.push({ act: 'intake', urgent: !S.week || S.week >= u.intake.until, t: 'Mød de unge talenter', s: `Du har ${left} ${left === 1 ? 'ledig plads' : 'ledige pladser'}. ${u.intake.extra?'Vælg senest i uge '+u.intake.until+'.':'Vælg før sæsonstart.'}` });
+  if (left > 0 && u.intake.ps.length > u.intake.signed.length) now.push({ act: 'intake', urgent: !S.week || S.week >= u.intake.until, t: 'Mød talenterne', s: `Du har ${left} ${left === 1 ? 'ledig plads' : 'ledige pladser'}. ${u.intake.extra?'Vælg senest i uge '+u.intake.until+'.':'Vælg før sæsonstart.'}` });
   const out = u.xi.map(P).filter(p => p && !available(p));
   if (out.length) now.push({ act: 'nav', v: 'tactics', t: 'Ret din startopstilling',
     s: `${out.slice(0, 2).map(pname).join(' og ')}${out.length > 2 ? ' og ' + (out.length - 2) + ' andre' : ''} kan ikke spille.` });

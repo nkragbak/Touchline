@@ -1447,6 +1447,19 @@ button,input,select,textarea{accent-color:var(--acc)}
  .match .srows li>span{font-size:13px;grid-area:1 / 1 / 2 / -1;overflow-wrap:anywhere}
  .match .srows li>b:nth-child(3){grid-column:3}
 }
+/* Help topics */
+.rulesdoc{max-width:980px;margin-inline:auto}
+.helpTopic{border-radius:6px;background:var(--panel);margin-bottom:6px}
+.helpTopic summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:700;min-height:48px;padding:10px 16px;gap:12px}
+.helpTopic summary::-webkit-details-marker{display:none}
+.helpTopic summary::after{content:"+";font:700 23px/1 Barlow,sans-serif;color:var(--acc)}
+.helpTopic[open]{padding:0 16px 14px}
+.helpTopic[open] summary{padding-inline:0;color:var(--acc);border-bottom:1px solid var(--line)}
+.helpTopic[open] summary::after{content:"−"}
+.helpTopic .rules li{margin-block:9px}
+.helpTopic .rules b{color:var(--acc)}
+.view[data-page=rules] .vhead{max-width:980px;margin-inline:auto}
+@media(min-width:1000px){.helpTopic summary{min-height:54px;font-size:18px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

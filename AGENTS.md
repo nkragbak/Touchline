@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-20 · Codex · 0.5.7 · Sprog og hjælp
+- js/rules.js og index.html samler Sådan spiller du i otte emner med genveje til guide og træningsbane. js/ui.js, js/game.js, js/home.js og js/practice.js bruger ens navne på menuer, gemte spil og talentoptag. Rettet fejlagtig henvisning ved gemmefejl og modstridende beskeder om automatisk gemning.
+- tools/check_career.py udvidet. Karriere, sikkerhedskopier og fysik bestået. Alle otte emner testet i Chromium ved 640×320, 844×390 og 1366×768 med simuleret touch. Ingen fysisk enhedstest. Sidste planlagte UX-batch, afvent brugerens vurdering. HTML-testversion alene, ingen ny EXE, APK eller ændring af downloadsiden.
 ### 2026-12-20 · Codex · 0.5.6 · Dribl og skyd
 - js/practice.js og js/ui.js tilføjer Dribl og skyd i træningsmenuen og som trin 3 af 4 mellem straffespark og stikning. I denne øvelse kræves mindst tre meters fremdrift med bolden og et skud for at score. js/hl.js, js/hl3d.js og js/rules.js giver trinvis hjælp, DRIBL i hjørnet og kamera bag spilleren i øvelsen. Almindelig driblestyring er uændret.
 - tools/check_career.py tester guide, gentagelse og scoring. tools/check_physics.py opretter nu verden før testkarrieren efter menuændringen i 0.5.0. Chromium med simuleret touch ved 844×390 fra træk til skud. Ingen fysisk enhedstest eller nye native builds. Afvent godkendelse før 0.5.7 om sprog og finpudsning.
