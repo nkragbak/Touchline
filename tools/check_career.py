@@ -27,7 +27,12 @@ def check(browser, url, width, height):
         page.locator(f'[data-act="{action}"]:visible').first.click()
 
     def nav(view):
-        page.locator(f'.nav [data-act=nav][data-v="{view}"]').click()
+        tab = page.locator(f'.nav [data-act=nav][data-v="{view}"]')
+        if not tab.is_visible():
+            page.locator('.moreTab').click()
+            tab = page.locator(f'.moreGrid [data-v="{view}"]')
+        assert tab.bounding_box()["height"] >= 44
+        tab.click()
 
     def run(script):
         return page.evaluate("()=>{" + script + "}")

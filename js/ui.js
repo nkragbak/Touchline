@@ -121,6 +121,12 @@ function renderStart() {
 }
 
 /* ---------- hub ---------- */
+const moreViews = new Set(['staff','league','club','rules']);
+function moreMenu() {
+  const hints = {staff:'Trænere og spejdere', league:'Stilling og kampe', club:'Økonomi og anlæg', rules:'Guide og øvelser'};
+  modal(`<h2>Flere sider</h2><div class="moreGrid">${VIEWS.filter(([k])=>moreViews.has(k)).map(([k,l])=>
+    `<button class="hneed" data-act="nav" data-v="${k}" ${VIEW===k?'aria-current="page"':''}><span><b>${l}</b><small>${hints[k]}</small></span><span aria-hidden="true">›</span></button>`).join('')}</div>`, false, 'moreMenu');
+}
 function renderHub() {
   if (!S || !S.u) return showTitle();
   startPage='title';NEWSLOT=null;
@@ -142,7 +148,8 @@ function renderHub() {
       ${themeSwitch()}<button class="btn go big" data-act="continue">${opp ? 'Kampdag' : 'Fortsæt'}</button>
       ${exitButton}
     </header>
-    <nav class="nav">${VIEWS.map(([k, l]) => `<button class="${(VIEW === 'grounds' ? 'home' : VIEW) === k ? 'on' : ''}" data-act="nav" data-v="${k}">${l}${k === 'inbox' && unread ? `<em>${unread}</em>` : ''}${k === 'training' && (S.u.cards || []).length ? `<em class="cd">${S.u.cards.length}</em>` : ''}</button>`).join('')}</nav>
+    <nav class="nav" aria-label="Spilmenu">${VIEWS.map(([k, l]) => `<button class="${moreViews.has(k)?'secondaryTab ':''}${(VIEW === 'grounds' ? 'home' : VIEW) === k ? 'on' : ''}" data-act="nav" data-v="${k}">${l}${k === 'inbox' && unread ? `<em>${unread}</em>` : ''}${k === 'training' && (S.u.cards || []).length ? `<em class="cd">${S.u.cards.length}</em>` : ''}</button>`).join('')}
+      <button class="moreTab ${moreViews.has(VIEW)?'on':''}" data-act="moreMenu" aria-haspopup="dialog">Mere <span aria-hidden="true">•••</span></button></nav>
     <main id="view" class="view"></main></div>`;
   renderView();
   const tab = $('.nav .on');
@@ -1425,6 +1432,7 @@ const ACT = {
   newcareer: () => { closeModal(); S = null; showTitle(); },
   quit: () => { if (M || !saveBeforeExit()) return; closeModal(); guideStep = 0; S = null; showTitle(); },
   rules: () => modal(`<h2>Styring i kampen</h2>${rulesControls()}<p class="muted small">Den fulde vejledning, også om hvordan hver egenskab bruges, finder du under Sådan spiller du i hovedmenuen.</p>`),
+  moreMenu,
   nav: d => { VIEW = d.v; SEL = null; PICK = null; closeModal(); renderHub(); },
   skipKids:()=>{closeModal();continueWeek(true);},
   continue: () => continueWeek(),

@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-19 · Codex · 0.5.2 · Mobilnavigation
+- index.html og js/ui.js giver liggende telefoner seks faste genveje og Mere til Stab, Liga, Kontor og Sådan spiller du. Mindst 44 px høje trykflader i navigation og topbjælke. På smalle telefoner vises klublogo uden navn i topbjælken.
+- tools/check_career.py opdateret og bestået ved 1400×900 og 844×390. Desuden Chromium med touch ved 640×320, 780×360 og 844×390. Ingen fysisk enhedstest eller native builds. Afvent godkendelse før 0.5.3 om trup, taktik og spillerprofiler.
+- Godkendt til 0.5.6 efter straffespark i tutorialen: Dribl og skyd. Vis ét trin ad gangen. Træk pilen, hold fuld kraft til tydelig DRIBL-markering, slip og afslut tættere på mål.
 ### 2026-12-19 · Codex · 0.5.1 · Næste handling i kluboversigten
 - js/home.js og index.html viser én direkte handling i kampkortet. Svarfrister denne uge prioriteres. Klubanlæg beholder hele listen. Ugeknappen fungerer som før.
 - tools/check_career.py opdateret og bestået i Chromium ved 1400×900 og 844×390. Desuden testet udløbende bud, skade og kampdag i rækkefølge. Ingen native builds eller fysisk enhedstest. Afvent godkendelse før 0.5.2 om mobilnavigation og trykflader.

@@ -1347,6 +1347,32 @@ button,input,select,textarea{accent-color:var(--acc)}
  .titleBrand{margin-bottom:36px;text-align:center}
  .titleBrand h1{font-size:20vw}
 }
+/* Phone navigation */
+.nav .moreTab{display:none}
+.mbox.moreMenu{width:min(520px,96vw);padding:18px}
+.moreMenu .x{min-width:44px;min-height:44px}
+.moreGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.moreGrid .hneed{margin:0;min-height:70px}
+.moreGrid [aria-current]{border-color:var(--acc)}
+@media(orientation:landscape) and (max-height:560px){
+ .hub .nav{width:calc(118px + env(safe-area-inset-left));padding-block:0;justify-content:start}
+ .nav .secondaryTab{display:none}
+ .nav .moreTab{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:auto}
+ .nav .moreTab span{letter-spacing:2px}
+ .hub .nav button{font-size:15px;min-height:44px;flex:1 0 44px;max-height:64px;padding:4px 8px;white-space:nowrap}
+ .hub .nav em{padding:2px 5px;margin-left:4px}
+ .hub .nav button.on{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+ .hub .top{padding-right:calc(58px + env(safe-area-inset-right));gap:8px;padding-block:3px}
+ .hub .top :is(.themeSwitch,.quitx,.mgrav,.btn.big),.hub .view .vhead .btn{min-width:44px;min-height:44px}
+ .hub .top .mgrav{justify-content:center;align-items:center}
+}
+@media(orientation:landscape) and (max-height:560px) and (max-width:730px){
+ .hub .top .who>div{display:none}
+ .hub .top .who{flex:none}
+ .hub .top .when{flex:1}
+ .hub .top .bal b{font-size:16px}
+ .hub .top .btn.big{padding-inline:10px}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
