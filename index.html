@@ -1373,6 +1373,12 @@ button,input,select,textarea{accent-color:var(--acc)}
  .hub .top .bal b{font-size:16px}
  .hub .top .btn.big{padding-inline:10px}
 }
+#squadGroup,.view[data-page=squad] .vhead button{min-height:44px}
+#squadGroup{font:600 16px Barlow,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:0 10px}
+.squadSummary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px 12px;background:var(--bg);border-radius:6px;margin:10px 0}
+.squadSummary .btn{min-height:44px}
+.replacementList .hneed div{flex:1;min-width:0;overflow-wrap:anywhere}
+.replacementList strong{color:var(--acc);white-space:nowrap}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

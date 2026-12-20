@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-19 · Codex · 0.5.3 · Trup, taktik og spillerprofiler
+- js/ui.js og index.html tilføjer positionsfilter, status på egne spillerprofiler og Vælg afløser på en startspiller i Trup eller Taktik. Ledige kandidater sorteres efter ovrAs på pladsen, dernæst kondition. Tryk gennemfører og gemmer via tacSelect og save. Træk virker fortsat.
+- tools/check_career.py udvidet og bestået ved 1400×900 og 844×390. Desuden Chromium med touch ved 640×320, 844×390 og 1366×768 inkl. gemning, skader og karantæne. Ingen fysisk enhedstest eller native builds. Afvent godkendelse før 0.5.4 om transfers, scouting og forhandlinger.
 ### 2026-12-19 · Codex · 0.5.2 · Mobilnavigation
 - index.html og js/ui.js giver liggende telefoner seks faste genveje og Mere til Stab, Liga, Kontor og Sådan spiller du. Mindst 44 px høje trykflader i navigation og topbjælke. På smalle telefoner vises klublogo uden navn i topbjælken.
 - tools/check_career.py opdateret og bestået ved 1400×900 og 844×390. Desuden Chromium med touch ved 640×320, 780×360 og 844×390. Ingen fysisk enhedstest eller native builds. Afvent godkendelse før 0.5.3 om trup, taktik og spillerprofiler.

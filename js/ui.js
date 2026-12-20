@@ -195,14 +195,15 @@ function vInbox() {
 }
 
 /* ---------- squad ---------- */
-let SQSORT = 'pos';
+let SQSORT = 'pos', squadGroup = '';
 function vSquad() {
   const ps = clubPlayers(S.u.club);
   const sorters = { pos: (a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos) || ovr(b) - ovr(a), ovr: (a, b) => ovr(b) - ovr(a), age: (a, b) => a.age - b.age, wage: (a, b) => b.wage - a.wage, form: (a, b) => formAvg(b) - formAvg(a) };
   ps.sort(sorters[SQSORT] || sorters.pos);
   const inXI = new Set(S.u.xi), inB = new Set(S.u.bench);
   const th = (k, l) => `<th${k ? ` class="sort ${SQSORT === k ? 'on' : ''}" data-act="sqsort" data-k="${k}"` : ''}>${l}</th>`;
-  const rows = ps.map(p => `<tr data-act="player" data-id="${p.id}" class="click">
+  const shown = ps.filter(p => !squadGroup || p.pos === squadGroup);
+  const rows = shown.map(p => `<tr data-act="player" data-id="${p.id}" class="click">
     <td><span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></td>
     <td class="nm"><span class="fc">${face(p, 50)}</span><b>${esc(fullname(p))}</b> ${statusTags(p)}<small>${inXI.has(p.id) ? 'Startellever' : inB.has(p.id) ? 'Bænk' : 'Reserve'}${p.trait ? ' · ' + TRAIT_N[p.trait] : ''}</small></td>
     <td class="num">${p.age}</td><td class="num"><b class="ov ${ovrCls(ovr(p))}">${ovr(p)}</b></td>
@@ -211,14 +212,33 @@ function vSquad() {
     <td class="num">${String(formAvg(p)).replace('.', ',')}</td><td class="num">${p.apps}/${p.gls}/${p.ast}</td>
     <td class="num nw">${p.loan ? `${money(Math.round(wageShare(p)))} <small class="muted">${Math.round(p.loan.pct * 100)}%</small>` : money(p.wage)}</td><td class="num">${p.loan ? 'Leje' : p.contract + ' år'}</td></tr>`).join('');
   const wb = wageBill();
-  return `<div class="vhead"><h2>Trup <small>${ps.length} spillere · løn ${money(wb)}/uge</small></h2><div class="row"><button class="btn" data-act="nav" data-v="tactics">Vælg hold</button></div></div>
-  <div class="scroll"><table class="tbl stack sq"><thead><tr>${th('pos', 'Pos.')}<th>Navn</th>${th('age', 'Alder')}${th('ovr', 'Niv.')}<th>Potentiale</th><th>Kondition</th><th>Moral</th>${th('form', 'Form')}<th>K/M/A</th>${th('wage', 'Løn')}<th>Kontrakt</th></tr></thead><tbody>${rows}</tbody></table></div>
+  return `<div class="vhead"><h2>Trup <small>${squadGroup ? shown.length + " af " : ""}${ps.length} spillere · samlet løn ${money(wb)}/uge</small></h2><div class="row"><select id="squadGroup" aria-label="Filtrér efter position">${Object.entries({'':'Alle positioner',GK:'Målmænd',DF:'Forsvar',MF:'Midtbane',FW:'Angreb'}).map(([k,l])=>`<option value="${k}" ${k===squadGroup?'selected':''}>${l}</option>`).join('')}</select><button class="btn" data-act="nav" data-v="tactics">Vælg hold</button></div></div>
+  <div class="scroll"><table class="tbl stack sq"><thead><tr>${th('pos', 'Pos.')}<th>Navn</th>${th('age', 'Alder')}${th('ovr', 'Niv.')}<th>Potentiale</th><th>Kondition</th><th>Moral</th>${th('form', 'Form')}<th>K/M/A</th>${th('wage', 'Løn')}<th>Kontrakt</th></tr></thead><tbody>${rows || '<tr><td colspan="11">Ingen spillere på denne position.</td></tr>'}</tbody></table></div>
   ${loansOut().length ? `<h3>Udlejet</h3><div class="scroll"><table class="tbl stack"><thead><tr><th>Pos.</th><th>Navn</th><th>Alder</th><th>Niv.</th><th>Hos</th><th>Kampe</th><th>Snit</th></tr></thead><tbody>${loansOut().map(p => `<tr data-act="player" data-id="${p.id}" class="click"><td><span class="pos ${p.pos}">${roleOf(p)}</span></td><td class="nm"><span class="fc">${face(p, 50)}</span><b>${esc(fullname(p))}</b><small>${LOAN_ROLE[p.loan.role] || ''}</small></td><td class="num">${p.age}</td><td class="num"><b class="ov ${ovrCls(ovr(p))}">${ovr(p)}</b></td><td>${esc(clubById(p.club).name)}</td><td class="num">${p.loan.apps}/${p.loan.wks}</td><td class="num">${p.loan.apps ? dec(p.loan.rsum / p.loan.apps) : '–'}</td></tr>`).join('')}</tbody></table></div>` : ''}
   <div class="cols sqx">${promisesPanel()}${talentPanel()}</div>
   <p class="muted small">Niveauet går op til 100; egenskaberne på spillersiden går fra 1 til 20. Potentialestjernerne er din assistents vurdering.</p>`;
 }
 
 /* ---------- player modal ---------- */
+function squadSummary(p) {
+  const i=U().xi.indexOf(p.id);
+  const role=i>=0?'Startellever':U().bench.includes(p.id)?'Bænk':'Reserve';
+  return `<div class="squadSummary"><div><b>${role}</b> · Kondition ${Math.round(p.fit)} % · Moral ${Math.round(p.morale)} % ${statusTags(p)}</div>
+    ${i>=0 && ['tactics','squad'].includes(VIEW)?`<button class="btn" data-act="replacements" data-id="${p.id}">Vælg afløser</button>`:''}</div>`;
+}
+function replacements(i) {
+  const u=U(), [pos,x]=FORMATIONS[u.tac.formation][i], side=slotSide(x);
+  const level=p=>Math.round(ovrAs(p,pos,side));
+  const starter=P(u.xi[i]);
+  const options=clubPlayers(u.club).filter(p=>available(p)&&!u.xi.includes(p.id))
+    .sort((a,b)=>level(b)-level(a)||b.fit-a.fit);
+  const rows=options.map(p=>`<button class="hneed" data-act="replaceXI" data-i="${i}" data-id="${p.id}">
+    ${face(p,42)}<div><b>${esc(fullname(p))}</b><small>${roleOf(p)} · ${u.bench.includes(p.id)?'Bænk':'Reserve'} · Kondition ${Math.round(p.fit)} %</small></div>
+    <strong>Niv. ${level(p)}</strong></button>`).join('');
+  modal(`<h2>${starter?'Afløs '+esc(fullname(starter)):'Vælg spiller'}</h2>
+    <p>Niveau som ${ROLE_LONG[pos][side].toLowerCase()}${starter?' · '+esc(pname(starter))+' har '+level(starter):''}. Tryk for at sætte en spiller ind.</p>
+    ${rows || '<p>Ingen ledige spillere kan spille.</p>'}`,false,'replacementList');
+}
 function showPlayer(id, card) {
   const p = P(id); if (!p) return;
   const mine = isMine(p), f = fuzz(p), c = p.club != null ? clubById(p.club) : null, ours = mine || (p.loan && p.loan.from === S.u.club);
@@ -256,6 +276,7 @@ function showPlayer(id, card) {
   modal(`<div class="pcard">
     <div class="phead"><span class="fc lgf">${face(p, 104)}<span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></span><div><h2>${esc(fullname(p))}</h2><p>${originLabel(p.nation || S.nation)} · ${roleLong(p)} · ${p.age} år · <span title="Spark med den svage fod spredes mere og har lidt mindre kraft">${p.pos === 'GK' ? '' : footOf(p) === 'B' ? 'tobenet · ' : FOOT_N[footOf(p)] + 'benet · '}</span>${c ? clink(c) : 'Klubløs'}${lo ? (ourLoan ? ' (lejet fra os)' : ` (lejet fra ${esc(clubById(lo.from).name)})`) : ''}${p.trait ? ` · <span title="${esc(TRAITS[p.trait])}">${TRAIT_N[p.trait]}</span>` : ''}</p></div><div class="big ov ${ovrCls(ovr(p))}">${rating}</div></div>
     ${p.trait ? `<p class="muted small">${esc(TRAIT_N[p.trait])}: ${esc(TRAITS[p.trait])}</p>` : ''}
+    ${mine && !M ? squadSummary(p) : ''}
     ${mine ? storyPanel(p) : ''}
     <div class="pgrid"><div class="attrs">${attr}</div>
     <dl class="facts">
@@ -512,7 +533,7 @@ function vTactics(focus) {
   const res = clubPlayers(u.club).filter(p => !used.has(p.id)).sort((a, b) => (selPos ? ovrAs(b, selPos, selSide) - ovrAs(a, selPos, selSide) : POS.indexOf(a.pos) - POS.indexOf(b.pos) || ovr(b) - ovr(a)));
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${u.tac[k] === v ? 'on' : ''}" data-act="tac" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const L = clubLineup(u.club), r = ratings(L.lineup, u.tac, u.fam);
-  return `<div class="vhead"><h2>Taktik <small>${SEL ? 'Vælg nu, hvem der skal byttes ind' : 'Træk en spiller over på en anden for at bytte dem. Tryk på en spiller for at se ham'}</small></h2><div class="row"><button class="btn" data-act="autopick">Assistenten vælger</button></div></div>
+  return `<div class="vhead"><h2>Taktik <small>${SEL ? 'Vælg nu, hvem der skal byttes ind' : 'Tryk på en starter for at vælge en afløser, eller træk for at bytte.'}</small></h2><div class="row"><button class="btn" data-act="autopick">Assistenten vælger</button></div></div>
   <div class="cols tac">
     <div>
       <div class="board"><div class="midline"></div>${pitch}</div>
@@ -1433,7 +1454,7 @@ const ACT = {
   quit: () => { if (M || !saveBeforeExit()) return; closeModal(); guideStep = 0; S = null; showTitle(); },
   rules: () => modal(`<h2>Styring i kampen</h2>${rulesControls()}<p class="muted small">Den fulde vejledning, også om hvordan hver egenskab bruges, finder du under Sådan spiller du i hovedmenuen.</p>`),
   moreMenu,
-  nav: d => { VIEW = d.v; SEL = null; PICK = null; closeModal(); renderHub(); },
+  nav: d => { squadGroup=''; VIEW = d.v; SEL = null; PICK = null; closeModal(); renderHub(); },
   skipKids:()=>{closeModal();continueWeek(true);},
   continue: () => continueWeek(),
   openmail: d => { PICK = +d.id; renderHub(); },
@@ -1477,7 +1498,16 @@ const ACT = {
     if (back && !canRecall(p)) return; endLoan(p); if (back) p.morale = clamp(p.morale - 5, 0, 100); fixLineup(); save(); closeModal();
     toast(back ? `${pname(p)} er kaldt hjem fra ${at.short}.` : `${pname(p)} vender tilbage til ${at.short}.`); renderHub(); },
   bid: d => bidDialog(+d.id), submitbid: d => submitBid(+d.id), submitwage: d => submitWage(+d.id, +d.fee),
-  sel: d => { const id = tacGet(d.k); if (id != null && P(id)) showPlayer(id); else toast('Træk en spiller hertil for at sætte ham ind.'); },
+  replacements: d => openCard(()=>replacements(U().xi.indexOf(+d.id))),
+  replaceXI: d => {
+    const id=+d.id, bench=U().bench.indexOf(id);
+    closeModal();
+    SEL='x'+d.i;
+    tacSelect(bench<0?'r'+id:'b'+bench);
+    save();
+    toast(fullname(P(id))+' er i startelleveren.');
+  },
+  sel: d => { const id = tacGet(d.k); if (id != null && P(id)) showPlayer(id); else if(d.k[0]==='x') replacements(+d.k.slice(1)); else toast('Træk en spiller hertil for at sætte ham ind.'); },
   autopick: () => {
     const u = U(), before = u.xi.concat(u.bench);
     if (guideStep) guideStep = 2;
@@ -1574,7 +1604,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'formation') setFormation(t.value);
+  if (t.id === 'squadGroup') { squadGroup=t.value; renderView(); }
+  else if (t.id === 'formation') setFormation(t.value);
   else if (t.name === 'sdiff' && DIFF[t.value]) { START_DIFF = t.value; const r = t.closest('.diffrow'); r.querySelectorAll('.dopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); r.querySelector('small').textContent = DIFF[t.value].d; }
   else if (t.name === 'pdiff' && DIFF[t.value]) { U().diff = t.value; save(); document.querySelectorAll('.diffpick .dopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); toast(`Sværhedsgrad: ${DIFF[t.value].n}. ${DIFF[t.value].d}`); }
   else if (t.id === 'nation') { if ($('#mgr').value === NAT().mgr) $('#mgr').value = NATIONS[t.value].mgr;

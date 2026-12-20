@@ -149,7 +149,20 @@ def check(browser, url, width, height):
         if(before!==JSON.stringify(S)) throw Error('practice changed career');
       }
     """)
+    nav("squad")
+    page.select_option("#squadGroup", "FW")
+    assert run("""const rows=[...document.querySelectorAll('.sq tbody tr')];
+      return rows.length===clubPlayers(U().club).filter(p=>p.pos==='FW').length &&
+        rows.every(row=>P(+row.dataset.id).pos==='FW')""")
     nav("tactics")
+    before = run("return U().xi.concat(U().bench)")
+    page.locator('.tac [data-k="x10"]').click()
+    click("replacements")
+    assert run("""const ids=[...document.querySelectorAll('[data-act=replaceXI]')].map(b=>+b.dataset.id);
+      return ids.length>0 && ids.every(id=>available(P(id)) && !U().xi.includes(id))""")
+    click("mback")
+    click("close")
+    assert run("return U().xi.concat(U().bench)") == before
     run("""
       const original=U().tac, team=JSON.stringify([U().xi,U().bench]);
       for(const formation in FORMATIONS){
