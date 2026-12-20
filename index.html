@@ -1379,6 +1379,25 @@ button,input,select,textarea{accent-color:var(--acc)}
 .squadSummary .btn{min-height:44px}
 .replacementList .hneed div{flex:1;min-width:0;overflow-wrap:anywhere}
 .replacementList strong{color:var(--acc);white-space:nowrap}
+#offerSummary{display:block;background:var(--panel);padding:10px 12px;border-left:4px solid var(--acc);font-weight:700;margin:10px 0}
+#offerSummary.neg{border-color:currentColor}
+.scoutResult{display:grid;width:100%;text-align:left;align-items:center;gap:10px;grid-template-columns:auto 1.5fr 1fr 1fr auto;font:inherit;color:inherit;background:var(--bg);border:0;border-radius:5px;margin:5px 0;padding:7px 12px;cursor:pointer}
+.scoutResult:hover{background:var(--hover)}
+.scoutResult small{display:block;color:var(--mut)}
+@media(max-height:560px) and (orientation:landscape){
+ .offerDialog .dealFields{display:grid;grid-template-columns:1fr 1.15fr;gap:12px}
+ .dealFields .row2{grid-template-columns:1fr 1fr;gap:8px}
+ .dealFields :is(.row2,.fld,input,select){min-width:0;width:100%}
+ .offerDialog .bidhead small,.offerDialog .bidhead .fc{display:none}
+ .offerDialog .bidhead{padding:4px 10px;margin-bottom:6px}
+ .offerDialog .bidhead>div{display:flex;align-items:center;gap:10px}
+ .offerDialog .bidhead .ovr{font-size:22px}
+ .offerDialog h2{font-size:23px;margin:0}
+ .offerDialog p,.offerDialog .fld,.offerDialog .row,#offerSummary{margin-block:5px}
+ .offerDialog .fld :is(input,select){min-height:40px;padding-block:5px}
+ .scoutResult{font-size:14px}
+}
+@media(max-width:600px){.scoutResult{grid-template-columns:1fr 1fr}.scoutResult svg{display:none}.scoutResult span:first-of-type{grid-column:1/-1}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

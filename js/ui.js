@@ -282,7 +282,7 @@ function showPlayer(id, card) {
     <dl class="facts">
       <dt>Potentiale</dt><dd>${stars(potStars(p))}</dd>
       <dt>Værdi</dt><dd>${money(value(p))}</dd>
-      ${mine || lo ? '' : `<dt>Udbudspris</dt><dd>${p.club == null ? 'Gratis' : (f.k >= 60 ? money(askingPrice(p)) : '~' + money(Math.round(askingPrice(p) * (0.8 + ((p.id % 5) / 10)) / 5000) * 5000))}</dd>`}
+      ${mine || lo ? '' : `<dt>Udbudspris</dt><dd>${priceLabel(p,f)}</dd>`}
       <dt>Løn</dt><dd>${money(p.wage)}/uge${lo ? ` <small class="muted">(${ourLoan ? 'vi betaler ' + Math.round((1 - lo.pct) * 100) : 'vi betaler ' + Math.round(lo.pct * 100)} %)</small>` : ''}</dd>
       ${lo ? `<dt>Leje</dt><dd>${lo.apps} kampe${lo.gls ? ', ' + lo.gls + ' mål' : ''}${lo.apps ? ', snit ' + dec(lo.rsum / lo.apps) : ''} · til sæsonens afslutning</dd>` : ''}<dt>Kontrakt</dt><dd>${p.contract} sæson${p.contract === 1 ? '' : 'er'}</dd>
       <dt>Kondition</dt><dd>${Math.round(p.fit)} %</dd><dt>Moral</dt><dd>${Math.round(p.morale)} %</dd>
@@ -359,27 +359,57 @@ function bidHead(p) {
     <button class="lnk" data-act="player" data-id="${p.id}">Fuld profil</button></div>
     <span class="ovr">${sure ? ovr(p) : f.lo + '–' + f.hi}<i>NIV</i></span></div>`;
 }
+function marketPrice(p,f) {
+  const ask=askingPrice(p);
+  return f.k>=60 ? ask : Math.round(ask*(0.8+(p.id%5)/10)/5000)*5000;
+}
+function priceLabel(p,f) {
+  return p.club==null?'Gratis':(f.k<60?'ca. ':'')+money(marketPrice(p,f));
+}
+function updateOffer() {
+  const box=$('#offerSummary');
+  if(!box) return;
+  const wage=$('#wage'), input=wage||$('#fee');
+  const amount=Math.max(0,Math.round(fromCur(+input.value||0)));
+  const left=myClub().balance-(wage?+box.dataset.fee:amount);
+  const over=left<0;
+  box.classList.toggle('neg',over);
+  box.textContent=(over?'Du mangler '+money(-left):'Saldo efter køb '+money(left))+
+    (wage?' · Samlet spillerløn '+money(wageBill()+amount)+'/uge':'');
+  $('#modal .btn.go').disabled=over || !input.value || +input.value<0;
+}
 function bidDialog(id, msg = '', stage = 'fee', fee = null) {
   const p = P(id), c = myClub(), free = p.club == null;
   if (free) stage = 'wage';
   if (p.loan) return toast('Spilleren er udlejet. Vent til lejeaftalen udløber.');
-  const ask = askingPrice(p);
+  const previous = msg ? ['extra','terms','yrs','wage'].map(k=>[k,document.getElementById(k)?.value]) : [];
   if (stage === 'fee') {
     const f = fuzz(p);
-    const hint = f.k >= 60 ? money(ask) : 'omkring ' + money(Math.round(ask * (0.8 + ((p.id % 5) / 10)) / 5000) * 5000);
+    const hint = priceLabel(p,f);
     fee = fee ?? Math.round(value(p) / 5000) * 5000;
-    modal(`${bidHead(p)}<h2>Bud på ${esc(fullname(p))}</h2><p class="muted">${esc(clubById(p.club).name)} · vores spejder tror, de vil have ${hint}. Saldo: ${money(c.balance)}.</p>
+    modal(`${bidHead(p)}<h2>1 af 2 · Bud til klubben</h2><p class="muted">${esc(clubById(p.club).name)} ønsker ${hint}. Saldo ${money(c.balance)}.</p>
       ${msg ? `<p class="note">${msg}</p>` : ''}
-      <label class="fld"><span>Transfersum (${currencyLabel()})</span><input id="fee" type="number" min="0" step="${toCur(5000)}" value="${toCur(fee)}"></label>
-      ${dealOptions(p,false)}<div class="row"><button class="btn go" data-act="submitbid" data-id="${id}">Afgiv bud</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
+      <div class="dealFields"><label class="fld"><span>Transfersum (${currencyLabel()})</span><input id="fee" type="number" min="0" step="${toCur(5000)}" value="${toCur(fee)}"></label>
+      ${dealOptions(p,false)}</div><div class="row"><button class="btn go" data-act="submitbid" data-id="${id}">Afgiv bud</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
   } else {
     const dem = wageDemand(p);
-    modal(`${bidHead(p)}<h2>Kontrakt til ${esc(fullname(p))}</h2><p class="muted">${free ? 'Klubløs.' : 'Aftalt transfersum: ' + money(fee) + '.'} Hans agent ønsker omkring <b>${money(dem)}/uge</b>. Nuværende lønudgift ${money(wageBill())}/uge.</p>
+    const extra=free?'':talks[id]?.extra;
+    const clause=extra==='sell'?' + 20 % af næste salg':extra==='up'?' + '+money(Math.round(askingPrice(p)*.25))+' ved oprykning':'';
+    modal(`${bidHead(p)}<h2>${free?'':'2 af 2 · '}Kontrakt til spilleren</h2><p class="muted">${free ? 'Klubløs' : 'Aftalt pris ' + money(fee) + clause} · Lønønske <b>${money(dem)}/uge</b></p>
       ${msg ? `<p class="note">${msg}</p>` : ''}
-      <div class="row2"><label class="fld"><span>Ugeløn (${currencyLabel()})</span><input id="wage" type="number" min="0" step="${toCur(25)}" value="${toCur(Math.round(dem * 0.9 / 25) * 25)}"></label>
+      <div class="dealFields"><div class="row2"><label class="fld"><span>Ugeløn (${currencyLabel()})</span><input id="wage" type="number" min="0" step="${toCur(25)}" value="${toCur(Math.round(dem * 0.9 / 25) * 25)}"></label>
       <label class="fld"><span>Varighed</span><select id="yrs">${[1, 2, 3, 4].map(y => `<option value="${y}" ${y === 3 ? 'selected' : ''}>${y} sæson${y > 1 ? 'er' : ''}</option>`).join('')}</select></label></div>
-      ${dealOptions(p,true)}<div class="row"><button class="btn go" data-act="submitwage" data-id="${id}" data-fee="${fee || 0}">Tilbyd kontrakt</button><button class="btn ghost" data-act="close">Gå fra forhandlingerne</button></div>`);
+      ${dealOptions(p,true)}</div><div class="row"><button class="btn go" data-act="submitwage" data-id="${id}" data-fee="${fee || 0}">Tilbyd kontrakt</button><button class="btn ghost" data-act="close">Gå fra forhandlingerne</button></div>`);
   }
+  for(const [key,val] of previous) {
+    const field=document.getElementById(key);
+    if(field && val!=null) field.value=val;
+  }
+  const input=$('#fee') || $('#wage');
+  input.closest('.mbox').classList.add('offerDialog');
+  $('#modal .btn.go').parentElement.insertAdjacentHTML('beforebegin',`<output id="offerSummary" data-fee="${fee||0}"></output>`);
+  input.oninput=updateOffer;
+  updateOffer();
 }
 const talks = {};
 function submitBid(id) {
@@ -390,7 +420,7 @@ function submitBid(id) {
   const ask = Math.ceil(askingPrice(p)*(extra ? .9 : 1));
   talks[id] = talks[id] || { tries: 0 };
   talks[id].extra=extra;
-  if (fee >= ask) return bidDialog(id, `${esc(clubById(p.club).name)} accepterer buddet. Nu skal de personlige vilkår på plads.`, 'wage', fee);
+  if (fee >= ask) return bidDialog(id, '', 'wage', fee);
   talks[id].tries++;
   if (talks[id].tries > 3) return bidDialog(id, `${esc(clubById(p.club).name)} er trætte af tovtrækkeriet og afbryder forhandlingerne indtil videre.`, 'fee', fee);
   if (fee >= ask * 0.8) return bidDialog(id, `Afvist, men de vil acceptere <b>${money(ask)}</b>.`, 'fee', ask);
@@ -776,14 +806,14 @@ function vTraining() {
 
 /* ---------- transfers ---------- */
 /* one row of the transfer list; the watch list uses the same rows */
-const TF_HEAD = '<thead><tr><th>Pos.</th><th>Spiller</th><th>Alder</th><th>Niveau</th><th>Potentiale</th><th>Værdi</th><th></th></tr></thead>';
+const TF_HEAD = '<thead><tr><th>Pos.</th><th>Spiller</th><th>Alder</th><th>Niveau</th><th>Potentiale</th><th>Udbudspris</th><th></th></tr></thead>';
 function tfRow(p, f = fuzz(p)) {
   const u = U();
   return `<tr><td><span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></td>
     <td class="nm click" data-act="player" data-id="${p.id}"><span class="fc">${face(p, 50)}</span><b>${esc(fullname(p))}</b>${p.listed ? ' <span class="tag lst">Til salg</span>' : ''}<small>${p.club != null ? esc(clubById(p.club).name) : 'Klubløs'}</small></td>
     <td class="num">${p.age}</td><td class="num nw"><b>${f.lo === f.hi ? f.lo : f.lo + '–' + f.hi}</b></td><td class="pot">${stars(potStars(p))}</td>
-    <td class="num nw">${p.club == null ? 'Gratis' : f.k >= 60 ? money(value(p)) : '~' + money(Math.round(value(p) * (0.75 + (p.id % 6) / 10) / 5000) * 5000)}</td>
-    <td class="acts nw">${f.k < 100 ? `<button class="btn sm" data-act="scout" data-id="${p.id}" ${u.scoutQ.includes(p.id) ? 'disabled' : ''}>${u.scoutQ.includes(p.id) ? 'Spejdes' : 'Spejd'}</button>` : '<span class="muted small">Spejdet</span>'}<button class="btn sm go" data-act="player" data-id="${p.id}">${p.club == null ? 'Hent' : 'Byd'}</button></td></tr>`;
+    <td class="num nw">${priceLabel(p,f)}</td>
+    <td class="acts nw">${f.k < 100 ? `<button class="btn sm" data-act="scout" data-id="${p.id}" ${u.scoutQ.includes(p.id) ? 'disabled' : ''}>${u.scoutQ.includes(p.id) ? 'Spejdes' : 'Spejd'}</button>` : '<span class="muted small">Spejdet</span>'}<button class="btn sm go" data-act="player" data-id="${p.id}">Profil</button></td></tr>`;
 }
 function vTransfers() {
   const u = U();
@@ -792,19 +822,20 @@ function vTransfers() {
   if (TF.free) list = list.filter(p => p.club == null);
   if (TF.pos) list = list.filter(p => p.pos === TF.pos);
   if (TF.age) list = list.filter(p => p.age <= TF.age);
-  if (TF.max) list = list.filter(p => askingPrice(p) <= TF.max);
+  if (TF.max) list = list.filter(p => marketPrice(p,fuzz(p)) <= TF.max);
   if (TF.q) { const q = TF.q.toLowerCase(); list = list.filter(p => fullname(p).toLowerCase().includes(q) || (p.club != null && clubById(p.club).name.toLowerCase().includes(q))); }
   list = list.map(p => ({ p, f: fuzz(p) })).sort((a, b) => (b.f.lo + b.f.hi) - (a.f.lo + a.f.hi));
   const total = list.length; list = list.slice(0, TF.n);
   const rows = list.map(({ p, f }) => tfRow(p, f)).join('');
   const q = u.scoutQ.map(id => { const p = P(id); return p ? `<li><span>${esc(pname(p))}</span>${bar(knowledge(p), 100)}<button class="btn sm ghost" data-act="unscout" data-id="${id}">Stop</button></li>` : ''; }).join('');
   const listed = clubPlayers(u.club).filter(p => p.listed).map(p => `<li><span>${esc(pname(p))}</span><b>${money(value(p))}</b><button class="btn sm ghost" data-act="list" data-id="${p.id}">Fjern</button></li>`).join('');
-  return `<div class="vhead"><h2>Transfers <small>Saldo ${money(myClub().balance)}</small></h2></div>
+  return `<div class="vhead"><h2>Transfers <small>Saldo ${money(myClub().balance)}</small></h2>
+    <div class="row"><span class="muted small">${total} fund · ca. betyder skøn</span>${TF.pos||TF.q||TF.age||TF.max||TF.loan||TF.free?'<button class="btn sm" data-act="tfreset">Nulstil filtre</button>':''}</div></div>
   ${searchPanel()}<div class="filters">
     <select id="tf-pos" data-act="tf" data-k="pos"><option value="">Alle positioner</option>${POS.map(p => `<option value="${p}" ${TF.pos === p ? 'selected' : ''}>${POS_LONG[p]}</option>`).join('')}</select>
     <select id="tf-max" data-act="tf" data-k="max"><option value="0">Alle priser</option>${[50e3, 100e3, 250e3, 500e3, 1e6, 2e6].map(v => `<option value="${v}" ${TF.max === v ? 'selected' : ''}>Op til ${money(v)}</option>`).join('')}</select>
     <select id="tf-age" data-act="tf" data-k="age"><option value="0">Alle aldre</option>${[21, 24, 28, 32].map(v => `<option value="${v}" ${TF.age === v ? 'selected' : ''}>${v} år eller yngre</option>`).join('')}</select>
-    <input id="tf-q" placeholder="Søg efter navn eller klub" value="${esc(TF.q)}">
+    <input id="tf-q" aria-label="Søg efter navn eller klub" placeholder="Søg…" value="${esc(TF.q)}">
     <label class="chk"><input type="checkbox" id="tf-free" data-act="tf" data-k="free" ${TF.free ? 'checked' : ''}> Kun klubløse</label>
     <label class="chk"><input type="checkbox" id="tf-loan" data-act="tf" data-k="loan" ${TF.loan ? 'checked' : ''}> Lejeemner</label>
   </div>
@@ -1550,6 +1581,7 @@ const ACT = {
   ldiv: d => { LDIV = d.v === 'cup' ? 'cup' : +d.v; renderView(); },
   kitc: d => { const c = myClub(); c.kit = Object.assign({}, c.kit, { [d.k]: d.v }); save(); renderView(); },
   kitp: d => { const c = myClub(); c.kit = Object.assign({}, c.kit, { pat: d.v }); save(); renderView(); },
+  tfreset: () => { clearTimeout(ACT._q); Object.assign(TF,{pos:'',max:0,age:0,q:'',free:false,loan:false,n:TF_STEP}); renderView(); },
   tfmore: () => { TF.n += TF_STEP; renderView(); },
   kitreset: () => { delete myClub().kit; save(); renderView(); },
   ticket: d => { const u = U(); u.ticket = clamp(u.ticket + +d.v, 6, 60); renderView(); },
@@ -1599,7 +1631,7 @@ const ACT = {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b || b.tagName === 'SELECT' || (b.tagName === 'INPUT' && b.type !== 'checkbox')) { if (e.target.id === 'modal') ACT.close(); return; }
-  if (b.type === 'checkbox') { if (b.dataset.act === 'tf') { TF[b.dataset.k] = b.checked; TF.n = TF_STEP; renderView(); } return; }
+  if (b.type === 'checkbox') { if (b.dataset.act === 'tf') { if(b.checked) TF[b.dataset.k==='loan'?'free':'loan']=false; TF[b.dataset.k] = b.checked; TF.n = TF_STEP; renderView(); } return; }
   const f = ACT[b.dataset.act]; if (f) f(b.dataset, b);
 });
 document.addEventListener('change', e => {

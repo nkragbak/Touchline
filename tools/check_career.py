@@ -316,6 +316,7 @@ def check(browser, url, width, height):
     click("submitbid")
     page.locator("#wage").fill(str(run("return toCur(wageDemand(P(testPid)))")))
     page.select_option("#terms", "starts")
+    assert "Samlet spillerløn" in page.inner_text("#offerSummary")
     click("submitwage")
     assert page.locator(".welcomeStats").is_visible()
     assert page.locator(".reward strong").text_content() == run("return fullname(P(testPid))")
@@ -357,12 +358,17 @@ def check(browser, url, width, height):
       }
       window.testPid=U().found[0]; myClub().balance=1e8;
       if(!save()||!loadSave().abroad[P(testPid).club])throw Error('foreign save');
-      showPlayer(testPid);
+      if(document.querySelectorAll('.scoutResult').length!==4)throw Error('report rows');
     """)
+    page.locator(".scoutResult").first.click()
     page.locator(".pcard [data-act=bid]").click()
+    page.fill("#fee","999999999")
+    assert page.locator("[data-act=submitbid]").is_disabled()
+    assert "mangler" in page.inner_text("#offerSummary")
     page.fill("#fee",str(run("return toCur(askingPrice(P(testPid)))")))
     click("submitbid")
     page.fill("#wage",str(run("return toCur(wageDemand(P(testPid)))")))
+    assert "Samlet spillerløn" in page.inner_text("#offerSummary")
     click("submitwage")
     assert page.locator(".welcomeStats").is_visible()
     assert page.locator(".reward strong").text_content() == run("return fullname(P(testPid))")

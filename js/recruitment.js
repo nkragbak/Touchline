@@ -39,6 +39,10 @@ function searchPanel() {
   return `<section class="scoutDesk"><details ${$('.scoutDesk details')?.open?'open':''}><summary>Ønskeliste (${list.length})</summary>
   ${list.length ? `<div class="scroll"><table class="tbl stack">${TF_HEAD}<tbody>${list.map(p => tfRow(p)).join('')}</tbody></table></div>` : '<p class="muted">Åbn en spillerprofil for at følge pris, kontrakt, trivsel, bud og lejemuligheder.</p>'}
   </details><details ${q || u.found?.length || $('.scoutDesk details:last-child')?.open?'open':''}><summary>Spejderopgave · ${NATIONS[q?.country || u.reportCountry || S.nation].name}${q?' · '+q.left+(q.left===1?' uge':' uger')+' tilbage':u.lastSearch?'':' · 11 lande'}</summary>
+  ${(u.found||[]).map(P).filter(p=>p&&!isMine(p)).map(p=>`<button class="scoutResult" data-act="player" data-id="${p.id}">
+    ${face(p,40)}<span><b>${esc(fullname(p))}</b><small>${roleOf(p)} · ${p.age} år · ${esc(clubById(p.club)?.name || 'Klubløs')}</small></span>
+    <span><b>Niv. ${ovr(p)}</b><small>${ATTR_N[u.searched]} ${p.a[u.searched]}/20</small></span>
+    <span><b>${priceLabel(p,fuzz(p))}</b><small>${ovr(p)>teamStrength(u.club)?'Kan styrke holdet':'Mulig reserve'}</small></span>›</button>`).join('')}
   ${q?`<p>${POS_LONG[q.pos]} · højst ${q.age} år · ${money(q.fee)} · ${ATTR_N[q.key]}</p>`:
   `<div class="row"><label class="fld">Land<select id="findCountry">${Object.keys(NATIONS).map(k=>`<option value="${k}" ${k===(u.reportCountry||S.nation)?'selected':''}>${origins[k].name}</option>`).join('')}</select></label>
   <label class="fld">Position<select id="findPos">${POS.map(k=>`<option value="${k}" ${k===last.pos?'selected':''}>${POS_LONG[k]}</option>`).join('')}</select></label>
@@ -48,7 +52,7 @@ function searchPanel() {
   <label class="fld">Varighed<select id="findWeeks">${[1,2,3].map(w=>`<option value="${w}" ${w===(last.weeks||2)?'selected':''}>${w} ${w===1?'uge':'uger'} · op til ${w+1} spillere</option>`).join('')}</select></label>
   <button class="btn go" data-act="findPlayers">Send spejder</button></div>`}
   ${!q && u.lastSearch && !u.found?.length ? '<p>Ingen fund. Prøv en højere aldersgrænse eller pris.</p>' : ''}
-  ${(u.found||[]).map(P).filter(p=>p&&!isMine(p)).map(p=>`<p>${playerLink(p)} · ${esc(clubById(p.club)?.name || 'Klubløs')} · ${money(askingPrice(p))} · ${ATTR_N[u.searched]} ${p.a[u.searched]}/20 · ${ovr(p)>teamStrength(u.club)?'Kan styrke holdet':'Mulig reserve'}</p>`).join('')}</details></section>`;
+</details></section>`;
 }
 function recruitWeek() {
   const u=U(), q=u.assignment;
