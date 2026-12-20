@@ -109,6 +109,8 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-20 · Codex · 0.5.9 til afprøvning
+- js/hl3d.js og js/hl.js bruger samme G3_CONTROL_RADIUS til cirkel og kamerastyring. Primært touchinput giver 10 meter, mus fortsat 16. Testet i Chromium ved 844×390 med simuleret touch. Swipe 11–15 meter fra boldholder drejer kameraet, medspillertræk tegner rute og træk indenfor sigter. Ingen native udgivelse.
 ### 2026-12-20 · Codex · Testudgivelse 0.5.8
 - Bygget fra 586c738 med native/build.sh. native/android/AndroidManifest.xml har versionCode 13 og versionName 0.5.8. APK v2/v3 med samme certifikat som 0.5.7. Windows x64 er usigneret. Begge indeholder identisk testet HTML.
 - Opdateret site/Touchline.exe, site/Touchline.apk, site/SHA256.txt og site/index.html til Pages og v0.5.8. Karriereskift fra 0.5.7 til 0.5.8 og opdateringskopi kontrolleret i Chromium. Ingen fysisk enhedstest.

@@ -7,6 +7,7 @@
 /* the broadcast lens: a long lens from far away keeps players the same size across the screen, like a TV picture.
    TELE converts distances framed for the old wide lens (46 degrees) to the same framing through this one. */
 const G3_FOV = 26, G3_WIDE = 46, TELE = Math.tan(G3_WIDE * Math.PI / 360) / Math.tan(G3_FOV * Math.PI / 360);
+const G3_CONTROL_RADIUS = matchMedia("(pointer: coarse)").matches ? 10 : 16;
 const G3 = { FOV: G3_FOV, us: 1, ghosts: {}, ok: false, tried: false, active: false, BR: 0.15, user: { yaw: 0, pitch: 0, zoom: 1 }, men: new Map(), mats: {}, sk: 0, touches: new Map(), last: 0 };
 Object.assign(G3.user, Store.getJSON('touchline-cam') || {});
 function g3Save() { Store.setJSON('touchline-cam', G3.user); }
@@ -841,8 +842,8 @@ function g3Build() {
   const rg = new THREE.RingGeometry(0.62, 0.8, 40); rg.rotateX(-Math.PI / 2);
   G3.ringGeo = rg; G3.ringMats = { car: ringMat('#ff4b2b'), tgt: ringMat('#ffffff'), q: ringMat('#ffd23f'), def: ringMat('#ffd23f') };
   G3.range = new THREE.Group();
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(16, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.09, depthWrite: false }));
-  const edge = new THREE.Mesh(new THREE.RingGeometry(15.8, 16, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(G3_CONTROL_RADIUS, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.09, depthWrite: false }));
+  const edge = new THREE.Mesh(new THREE.RingGeometry(G3_CONTROL_RADIUS - 0.2, G3_CONTROL_RADIUS, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false }));
   G3.range.add(disc); G3.range.add(edge); G3.range.position.y = 0.03; G3.range.renderOrder = 1; S.add(G3.range);
   // shared body parts
   G3.box = new THREE.BoxGeometry(1, 1, 1);

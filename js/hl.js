@@ -1289,7 +1289,7 @@ function hlPointer(type, e) {
     const c = H.ball.owner;
     if (G3.active && e.pointerType === 'touch' && !H.wait && c?.side === 'a' && !m) {
       const ground = unGround(X, Y);
-      if (!ground || d2(c, ground) > 16) mode = 'orbit';
+      if (!ground || d2(c, ground) > G3_CONTROL_RADIUS) mode = 'orbit';
     }
     H.ptr = { down: true, sx: X, sy: Y, path: [[X, Y]], x: X, y: Y, mode, ent: m, onKicker: !!k && m === k, run: [] };
   } else if (type === 'move') {
