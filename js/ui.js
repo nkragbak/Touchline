@@ -1022,8 +1022,8 @@ function vPrematch() {
       <button class="btn" data-act="dayPage" data-v="team">Se hold og taktik ›</button></section>
       ${dayAdvice(fx,o)}</div>
     <footer><button class="btn" data-act="dayPage" data-v="more">Flere valg ›</button><em></em>
-      <button class="btn" data-act="kickoff" data-quick="1">Hurtig kamp</button>
-      <button class="btn go big" data-act="kickoff">Spil kamp →</button></footer></div>`;
+      <button class="btn kickMode ${u.duties?.auto?'go':''}" data-act="kickoff" data-quick="1">Hurtig kamp<small>Assistenten spiller chancerne</small></button>
+      <button class="btn kickMode ${u.duties?.auto?'':'go'}" data-act="kickoff">Spil kamp →<small>Du spiller chancerne i 3D</small></button></footer></div>`;
   if (page === 'team') return `<div class="prematch"><div class="row">${back}
     <button class="btn go" data-act="nav" data-v="tactics">Ændr hold og taktik</button></div>
     <section class="panel"><h3>Dit hold <small>${u.tac.formation} · ${['Bussen', 'Forsigtig', 'Balance', 'Offensiv', 'Alt frem'][u.tac.mentality + 2]}</small></h3>
@@ -1049,13 +1049,26 @@ function vPrematch() {
 
 /* ---------- match screen ---------- */
 /* The assistant can take over the rest of a match: chances are then played automatically. */
-function massistBtn() { const on = !!U().auto; return `<button class="btn massist${on ? ' on' : ''}" data-act="massist" aria-pressed="${on}" title="${on ? 'Spil selv chancerne igen' : 'Assistenten afvikler resten af kampens chancer for dig'}">${on ? 'Tag selv over igen' : 'Assistenten overtager resten'}</button>`; }
+function matchOptions() {
+  if (!M || MO || M.phase!=='run') return;
+  clearTimeout(MT);
+  M.phase='pause';
+  renderMUI();
+  const panel=$('#mpanel');
+  panel.hidden=false;
+  panel.innerHTML=`<section class="pbox matchOptions"><div class="row"><h2>Kampen er sat på pause</h2>
+    <button class="btn go" data-act="resume">Tilbage til kampen</button></div>
+    <div class="row"><button class="btn${oppRepPref() ? ' on' : ''}" data-act="oprepset" aria-pressed="${oppRepPref()}" title="Vis en kort genudsendelse, når modstanderen scorer">Deres mål: ${oppRepPref() ? 'genudsendelse' : 'spring over'}</button><button class="btn${SFX.on ? ' on' : ''}" data-act="sound" aria-pressed="${SFX.on}" title="Publikum, spark og fløjt">Lyd: ${SFX.on ? 'til' : 'fra'}</button></div>
+    <details><summary>Sådan styrer du spillerne</summary>${rulesControls()}</details></section>`;
+}
+function massistBtn() { const on = !!U().auto; return `<button class="btn massist${on ? ' on' : ''}" data-act="massist" aria-pressed="${on}" title="${on ? 'Spil selv chancerne igen' : 'Assistenten afvikler resten af kampens chancer for dig'}"><small>Chancer · ${on?'Assistenten':'Du spiller'}</small>${on?'Tag selv over':'Lad assistenten spille'}</button>`; }
 function renderMatch() {
   const c = myClub(), o = oppClub(), H = M.home ? c : o, A = M.home ? o : c;
   document.getElementById('matchroot').innerHTML = `<section class="match" id="match">
     <div class="sbar"><div class="tm">${crest(H, 34)}<b>${esc(H.name)}</b></div><div class="sc"><b id="score">0 – 0</b><span id="clock">0′</span></div><div class="tm r"><b>${esc(A.name)}</b>${crest(A, 34)}</div></div>
     <div class="mgrid"><div class="pw live" id="pw"><div id="mdash" class="mdash" aria-live="off"></div><div class="cvwrap"><canvas id="mcv" aria-label="Bane"></canvas></div><div id="mflash"></div><div id="mpre" class="mpre" hidden></div><div id="mui"></div></div>
-    <aside class="mside"><div class="mctl"><div class="seg" id="spd" role="group" aria-label="Kamphastighed">${SPEED_N.map((l, i) => `<button data-act="speed" data-v="${i}" class="${M.speed === i ? 'on' : ''}" title="Kamphastighed ${l}">${l}</button>`).join('')}</div><button class="btn" data-act="mpause">Hold og taktik</button><button class="btn" data-act="rules">Styring</button>${massistBtn()}<button class="btn${oppRepPref() ? ' on' : ''}" data-act="oprepset" aria-pressed="${oppRepPref()}" title="Vis en kort genudsendelse, når modstanderen scorer">Deres mål: ${oppRepPref() ? 'genudsendelse' : 'spring over'}</button><button class="btn${SFX.on ? ' on' : ''}" data-act="sound" aria-pressed="${SFX.on}" title="Publikum, spark og fløjt">Lyd: ${SFX.on ? 'til' : 'fra'}</button></div>
+    <aside class="mside"><div class="mctl"><div class="seg" id="spd" role="group" aria-label="Kamphastighed">${SPEED_N.map((l, i) => `<button data-act="speed" data-v="${i}" class="${M.speed === i ? 'on' : ''}" title="Kamphastighed ${l}">${l}</button>`).join('')}</div><button class="btn go" data-act="mpause">Pause · Hold og taktik</button>
+      <button class="btn" data-act="matchOptions">Indstillinger</button>${massistBtn()}</div>
     <ol id="feed" class="feed"></ol></aside></div>
     <div id="mpanel" class="mpanel" hidden></div></section>`;
   document.body.classList.add('inmatch');
@@ -1141,7 +1154,7 @@ function dashHTML() {
 function renderFeed() { const e = document.getElementById('feed'); if (!e || !M) return; e.innerHTML = M.log.slice(0, 40).map(l => `<li class="${l.cls}"><i>${l.m}′</i>${esc(l.t)}</li>`).join(''); }
 function renderMUI() {
   const e = document.getElementById('mui'); if (!e || !M) return;
-  if (!MO) { e.innerHTML = `<p class="hint">${M.phase === 'run' ? 'Kampen er i gang. Spillet stopper og skifter til banen ved dine nøglesituationer.' : M.phase === 'ht' ? 'Pause.' : M.phase === 'ft' ? 'Slutfløjt.' : 'Sat på pause.'}</p>`; return; }
+  if (!MO) { e.innerHTML = `<p class="hint">${M.phase === 'run' ? (U().auto?'Assistenten spiller dine chancer.':'Du tager selv over ved næste chance.') : M.phase === 'ht' ? 'Pause.' : M.phase === 'ft' ? 'Slutfløjt.' : 'Sat på pause.'}</p>`; return; }
   if (MO.type === 'rep') { e.innerHTML = `<p class="hint">Genudsendelse. <button class="btn sm" data-act="oprepskip">Spring over</button></p>`; return; }
   if (MO.type === 'hl') {
     if (!H) { e.innerHTML = ''; return; }
@@ -1163,10 +1176,10 @@ function renderPanel() {
     const best = rows.slice().sort((a, b) => b.r - a.r)[0];
     const knockout=M.fix.cup && M.fix.group==null;
     const res = M.fix.intl!=null && M.fix.neutral ? ((M.pens ? M.pens.u>M.pens.o : M.g.u>M.g.o) ? "Pokalen er vores!" : "Tabt finale") : M.pens ? (M.pens.u > M.pens.o ? 'Videre efter straffespark' : 'Ude efter straffespark') : M.g.u > M.g.o ? (knockout ? 'Videre' : 'Sejr') : M.g.u === M.g.o ? 'Uafgjort' : knockout ? 'Slået ud' : 'Nederlag';
-    e.innerHTML = `<div class="pbox"><h2>${res}: ${esc(scoreText())}${M.pens ? ` <small>(${M.pens.u}–${M.pens.o} i straffesparkskonkurrencen)</small>` : M.et ? ' <small>efter forlænget spilletid</small>' : ''}</h2>
-      <p>${M.ev.map(x => `${esc(pname(P(x.p)))} ${x.min}′${x.s === 'o' ? ' (' + esc(oppClub().short) + ')' : ''}`).join(' · ') || 'Ingen mål.'}</p>
+    e.innerHTML = `<div class="pbox finalScore"><h2>${res}: ${esc(scoreText())}${M.pens ? ` <small>(${M.pens.u}–${M.pens.o} i straffesparkskonkurrencen)</small>` : M.et ? ' <small>efter forlænget spilletid</small>' : ''}</h2>
+      <div class="resultBody"><p>${M.ev.map(x => `${esc(pname(P(x.p)))} ${x.min}′${x.s === 'o' ? ' (' + esc(oppClub().short) + ')' : ''}`).join(' · ') || 'Ingen mål.'}</p>
       <div class="scroll"><table class="tbl compact"><thead><tr><th>Pos.</th><th>Spiller</th><th>Kondition</th><th>Karakter</th></tr></thead><tbody>${rows.map(x => `<tr class="${x === best ? 'me' : ''}"><td><span class="pos ${x.pos}">${POS_N[x.pos]}</span></td><td>${esc(pname(x.p))}${M.inj[x.p.id] ? ' <span class="tag inj">Skadet</span>' : ''}${M.yc[x.p.id] === 2 ? ' <span class="tag ban">Rødt</span>' : M.yc[x.p.id] ? ' <span class="tag ctr">Gult</span>' : ''}</td><td>${bar(M.fit[x.p.id], 100)}</td><td class="num"><b>${dec(x.r)}</b></td></tr>`).join('')}</tbody></table></div>
-      <div class="row end"><button class="btn" data-act="analysis">📊 Kampanalyse</button>${(M.reels || []).length && reelsOK() ? `<button class="btn" data-act="hlights">▶ Se målene (${M.reels.length})</button>` : ''}<button class="btn go big" data-act="finish">Fortsæt</button></div></div>`;
+      </div><div class="row end"><button class="btn" data-act="analysis">Kampanalyse</button>${(M.reels || []).length && reelsOK() ? `<button class="btn" data-act="hlights">▶ Se målene (${M.reels.length})</button>` : ''}<button class="btn go big" data-act="finish">Tilbage til klubben →</button></div></div>`;
     return;
   }
   if (M.phase === 'so') { e.innerHTML = soPanel(); return; }
@@ -1178,7 +1191,7 @@ function renderPanel() {
   const title = M.phase === 'ht' ? 'Pause' : M.phase === 'et' ? 'Forlænget spilletid' : M.forceSub ? 'Skade: foretag en udskiftning' : 'Hold og taktik';
   const go = `<button class="btn go big" data-act="resume" ${M.forceSub ? 'disabled' : ''}>${M.phase === 'ht' ? 'Start 2. halvleg' : M.phase === 'et' ? 'Start forlænget spilletid' : 'Tilbage til kampen'}</button>`;
   // one screen, no page scroll: heading and the way back on top, then players, bench and tactics side by side
-  e.innerHTML = `<div class="pbox live"><div class="phd"><h2>${title} <small>${esc(scoreText())} · udskiftninger brugt ${M.subs.u}/5</small></h2>${go}</div>${talk}${subPanel()}
+  e.innerHTML = `<div class="pbox live"><div class="phd"><h2>${title} <small>${esc(scoreText())} · ${5-M.subs.u} skift tilbage</small></h2>${go}</div>${talk}${subPanel()}
     <div class="pcols"><div class="pcol"><h3>På banen <small class="mfhint">energi i procent</small></h3>${mFormation()}<div class="reslist onlist">${onp}</div></div>
     <div class="pcol"><h3>Bænk <small>${subOK ? (matchMedia('(pointer:coarse)').matches ? 'hold og træk ind over den, der skal ud' : 'træk ind over den, der skal ud') : 'ingen udskiftninger tilbage'}</small></h3><div class="reslist">${bn}</div></div>
     <div class="pcol ptac"><div class="tgrid"><div><h4>Mentalitet</h4>${seg('mentality', [[-2, 'Bussen'], [-1, 'Forsigtig'], [0, 'Balance'], [1, 'Offensiv'], [2, 'Alt frem']])}</div>
@@ -1587,8 +1600,8 @@ const ACT = {
   ticket: d => { const u = U(); u.ticket = clamp(u.ticket + +d.v, 6, 60); renderView(); },
   expand: () => { const c = myClub(); if (c.balance < 1.5e6) return toast('Der er ikke penge nok til udvidelsen.'); book('exp', 'Tribuneudvidelse', -1.5e6); U().expand = 8; save(); renderHub(); },
   dayPage: d => { const v = $('#view'); v.dataset.detail = d.v; renderView(); v.scrollTop = 0; },
-  massist: (d, b) => { const u = U(); if (u.auto && !g3Init()) return toast("3D kræver WebGL. Assistenten spiller videre."); u.auto = !u.auto; b.outerHTML = massistBtn(); toast(u.auto ? 'Assistenten spiller resten af kampen. Du kan tage over igen når som helst.' : 'Du tager selv chancerne igen fra næste situation.'); },
-  kickoff: d => { const fx = nextFix(); const L = U().xi.filter(id => P(id) && available(P(id))); if (L.length < 11) return toast('Du skal bruge elleve spilleklare spillere.'); const auto = d.quick === '1' || !!U().duties?.auto;
+  massist: (d, b) => { const u = U(); if (u.auto && !g3Init()) return toast("3D kræver WebGL. Assistenten spiller videre."); u.auto = !u.auto; b.outerHTML = massistBtn(); renderMUI(); toast(u.auto ? 'Assistenten spiller resten af kampen. Du kan tage over igen når som helst.' : 'Du tager selv chancerne igen fra næste situation.'); },
+  kickoff: d => { const fx = nextFix(); const L = U().xi.filter(id => P(id) && available(P(id))); if (L.length < 11) return toast('Du skal bruge elleve spilleklare spillere.'); const auto = d.quick === '1';
     if (!auto && !g3Init()) return toast('3D kræver WebGL. Vælg Hurtig kamp for at spille videre.');
     U().auto = auto; fsEnter(); startMatch(fx); },
   rotskip: () => { document.body.classList.add('portrait-ok'); try { screen.orientation.unlock(); } catch (e) { /* ignore */ } },
@@ -1598,6 +1611,7 @@ const ACT = {
     if (M.phase === 'run') { clearTimeout(MT); MT = setTimeout(loop, SPEEDS[M.speed]); }
   },
   prego: () => { const f = PRE.go; if (f) f(); },
+  matchOptions,
   mpause: () => { if (!M || MO || M.phase !== 'run') return; M.phase = 'pause'; clearTimeout(MT); renderPanel(); renderMUI(); },
   resume: () => resume(),
   msub: d => mShowPlayer(+d.id),

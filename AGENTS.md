@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-19 · Codex · 0.5.5 · Kampdag og kampafvikling
+- js/ui.js og index.html viser hvem der spiller chancerne. Delegering fremhæver Hurtig kamp, mens Spil kamp altid vælger egne chancer for denne kamp. Livepanelet viser styring og pause. Indstillinger pauser kampen og samler lyd, genudsendelser og hjælp. Ved slutfløjt kan karakterer rulles separat.
+- tools/check_career.py udvidet og bestået ved 1400×900 og 844×390. Desuden Chromium med simuleret touch ved 640×320, 844×390 og 1366×768 inkl. hurtig kamp til næste uge og separat test af skift mellem assistent og egen styring. Ingen fysisk enhedstest eller native builds. Afvent godkendelse før 0.5.6 om 3D-hjælp og Dribl og skyd.
 ### 2026-12-19 · Codex · 0.5.4 · Transfers, spejdning og forhandlinger
 - js/ui.js, js/recruitment.js og index.html viser spejderfund som klikbare rækker. Prisfilter og liste bruger samme skøn som profilen. Filtre kan nulstilles. Bud og kontrakt viser saldo efter køb, aftalte klausuler og samlet ugeløn på kontrakttrinnet. Vilkår bevares ved modbud.
 - tools/check_career.py udvidet og bestået ved 1400×900 og 844×390. Desuden Chromium med touch inkl. afviste bud, klubløs spiller, lys visning og smal skærm. Ingen fysisk enhedstest eller nye native builds. Afvent godkendelse før 0.5.5 om kampdag.

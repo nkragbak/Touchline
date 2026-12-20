@@ -1398,6 +1398,55 @@ button,input,select,textarea{accent-color:var(--acc)}
  .scoutResult{font-size:14px}
 }
 @media(max-width:600px){.scoutResult{grid-template-columns:1fr 1fr}.scoutResult svg{display:none}.scoutResult span:first-of-type{grid-column:1/-1}}
+/* Kampdag */
+.day footer .kickMode{display:grid;gap:2px;line-height:1.05;font-size:19px;padding:8px 18px}
+.kickMode small,.mctl .massist small{display:block;font:500 14px/1.2 Barlow,sans-serif;text-transform:none;letter-spacing:0;color:inherit}
+.match .mctl{display:grid;grid-template-columns:1fr auto;gap:6px}
+.mctl #spd,.mctl .massist{grid-column:1/-1}
+.mctl #spd{width:100%;display:flex}.mctl #spd button{flex:1;min-width:0;padding:6px;min-height:42px}
+.mctl .btn{min-height:44px;padding:6px 9px}
+.mctl .massist{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.matchOptions .row:first-child{justify-content:space-between;margin-top:0}
+.matchOptions summary{cursor:pointer;padding:12px 0;font-weight:700}
+.pbox.finalScore{display:flex;flex-direction:column;overflow:hidden}
+.finalScore .resultBody{overflow:auto;min-height:0}
+.finalScore .row{flex:none;padding-top:10px;border-top:1px solid var(--line)}
+@media(max-height:560px) and (orientation:landscape){
+ .day footer .kickMode{font-size:16px;padding:6px 12px}
+ .kickMode small{font-size:13px}
+ .match .mctl{grid-template-columns:1fr 96px;gap:4px}
+ .match .mctl .btn{font-size:14px;padding:4px}
+ .match .mctl .massist{display:block}
+ .mctl .massist small{font-size:13px}
+ .pbox.finalScore{padding:10px 14px}
+ .finalScore h2{margin:0;font-size:24px}
+ .finalScore .row{margin-top:5px;padding-top:6px}
+ .finalScore .row .btn{min-height:42px;font-size:16px;padding:6px 10px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ .day footer{position:sticky;bottom:0;background:var(--bg);z-index:1}
+ .day .duo{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .day .teams .crest{height:44px}
+}
+@media(orientation:landscape) and (max-height:360px){
+ .day{gap:4px}
+ .day .panel{padding:6px 10px}
+ .day .panel p{margin:2px 0 4px;min-height:0}
+ .day .matchup{gap:2px;padding:4px}
+ .day header,.day footer{padding-block:3px}
+ .day footer .kickMode{padding:6px 9px}
+ .day .teams b{font-size:21px}
+}
+@media(orientation:landscape) and (max-width:760px) and (max-height:560px){
+ .match .ptop div{gap:3px;font-size:12px}
+ .match .ptop b{font-size:21px;margin:0 2px;white-space:nowrap}
+ .match .ptop div{flex-wrap:wrap;justify-content:center}
+ .match .ptop b{flex-basis:100%;order:1;text-align:center}
+}
+@media(orientation:landscape) and (max-width:980px) and (max-height:560px){
+ .match .srows li>span{font-size:13px;grid-area:1 / 1 / 2 / -1;overflow-wrap:anywhere}
+ .match .srows li>b:nth-child(3){grid-column:3}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

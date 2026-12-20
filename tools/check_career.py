@@ -249,7 +249,13 @@ def check(browser, url, width, height):
     nav("rules")
     click("continue")
     run("""
+      if(!document.querySelector('[data-act=kickoff]:not([data-quick]).go'))throw Error('manual mode');
+      U().duties={...U().duties,auto:true};renderView();
+      if(!document.querySelector('[data-quick="1"].go'))throw Error('delegated mode');
       U().auto=true; startMatch(nextFix()); clearTimeout(MT);
+      ACT.matchOptions();
+      if(M.phase!=='pause'||!document.querySelector('.matchOptions [data-act=resume]'))throw Error('options pause');
+      hidePanel(); M.phase='run';
       for(let i=0;i<80;i++){
         M.tac.u.style=i%3; M.tac.u.width=(i>>2)%3; M.tac.u.press=(i>>4)%3;
         const sc=attackScene();
@@ -265,7 +271,10 @@ def check(browser, url, width, height):
       M.phase='run'; U().duties={train:true,subs:true,renew:true,scout:true,cards:true,xi:true,plan:true};
       M.fit[M.on.u[3].id]=40; staffSub();
       if(!M.subs.u)throw Error('no substitution');
-      M.min=90; M.g.u=1; M.g.o=0; finishMatch(); closeModal();
+      M.min=90; M.g.u=1; M.g.o=0; fullTime();
+      const finish=document.querySelector('.finalScore [data-act=finish]');
+      if(!finish||finish.getBoundingClientRect().bottom>innerHeight)throw Error('hidden finish');
+      finishMatch(); closeModal();
       if(manager().games!==1||!save())throw Error('career');
       S=loadSave(); renderHub();
     """)
