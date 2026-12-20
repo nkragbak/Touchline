@@ -173,6 +173,25 @@ def check(browser, url, width, height):
       }
     """)
     nav("squad")
+    for order, descending in [("value", True), ("cheap", False)]:
+        page.select_option("#squadOrder", order)
+        values = run("return [...document.querySelectorAll('.sq tbody tr')].map(r=>value(P(+r.dataset.id)))")
+        assert values == sorted(values, reverse=descending)
+    run("""
+      const original=S;
+      S=structuredClone(S);
+      try {
+        for(const final of [false,true]) for(const challenge of [false,true]) {
+          S.week=final?seasonWeeks():1;
+          U().tAcc=0.99;
+          const before=myCards().length;
+          if(challenge) giveCard('attr','sho',1,'Test');
+          const won=matchCards({gf:4,ga:0},true,challenge);
+          trainingCards(!!won);
+          if(myCards().length!==before+1) throw Error('shared card limit');
+        }
+      } finally { S=original; }
+    """)
     page.select_option("#squadGroup", "FW")
     assert run("""const rows=[...document.querySelectorAll('.sq tbody tr')];
       return rows.length===clubPlayers(U().club).filter(p=>p.pos==='FW').length &&

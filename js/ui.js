@@ -198,7 +198,7 @@ function vInbox() {
 let SQSORT = 'pos', squadGroup = '';
 function vSquad() {
   const ps = clubPlayers(S.u.club);
-  const sorters = { pos: (a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos) || ovr(b) - ovr(a), ovr: (a, b) => ovr(b) - ovr(a), age: (a, b) => a.age - b.age, wage: (a, b) => b.wage - a.wage, form: (a, b) => formAvg(b) - formAvg(a) };
+  const sorters = { value:(a,b)=>value(b)-value(a), cheap:(a,b)=>value(a)-value(b), pos: (a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos) || ovr(b) - ovr(a), ovr: (a, b) => ovr(b) - ovr(a), age: (a, b) => a.age - b.age, wage: (a, b) => b.wage - a.wage, form: (a, b) => formAvg(b) - formAvg(a) };
   ps.sort(sorters[SQSORT] || sorters.pos);
   const inXI = new Set(S.u.xi), inB = new Set(S.u.bench);
   const th = (k, l) => `<th${k ? ` class="sort ${SQSORT === k ? 'on' : ''}" data-act="sqsort" data-k="${k}"` : ''}>${l}</th>`;
@@ -210,10 +210,10 @@ function vSquad() {
     <td class="pot">${stars(potStars(p))}</td>
     <td>${bar(p.fit, 100, p.fit < 70 ? 'warn' : '')}</td><td>${bar(p.morale, 100, 'mor')}</td>
     <td class="num">${String(formAvg(p)).replace('.', ',')}</td><td class="num">${p.apps}/${p.gls}/${p.ast}</td>
-    <td class="num nw">${p.loan ? `${money(Math.round(wageShare(p)))} <small class="muted">${Math.round(p.loan.pct * 100)}%</small>` : money(p.wage)}</td><td class="num">${p.loan ? 'Leje' : p.contract + ' år'}</td></tr>`).join('');
+    <td class="num nw">${money(value(p))}</td><td class="num nw">${p.loan ? `${money(Math.round(wageShare(p)))} <small class="muted">${Math.round(p.loan.pct * 100)}%</small>` : money(p.wage)}</td><td class="num">${p.loan ? 'Leje' : p.contract + ' år'}</td></tr>`).join('');
   const wb = wageBill();
-  return `<div class="vhead"><h2>Trup <small>${squadGroup ? shown.length + " af " : ""}${ps.length} spillere · samlet løn ${money(wb)}/uge</small></h2><div class="row"><select id="squadGroup" aria-label="Filtrér efter position">${Object.entries({'':'Alle positioner',GK:'Målmænd',DF:'Forsvar',MF:'Midtbane',FW:'Angreb'}).map(([k,l])=>`<option value="${k}" ${k===squadGroup?'selected':''}>${l}</option>`).join('')}</select><button class="btn" data-act="nav" data-v="tactics">Vælg hold</button></div></div>
-  <div class="scroll"><table class="tbl stack sq"><thead><tr>${th('pos', 'Pos.')}<th>Navn</th>${th('age', 'Alder')}${th('ovr', 'Niv.')}<th>Potentiale</th><th>Kondition</th><th>Moral</th>${th('form', 'Form')}<th>K/M/A</th>${th('wage', 'Løn')}<th>Kontrakt</th></tr></thead><tbody>${rows || '<tr><td colspan="11">Ingen spillere på denne position.</td></tr>'}</tbody></table></div>
+  return `<div class="vhead"><h2>Trup <small>${squadGroup ? shown.length + " af " : ""}${ps.length} spillere · samlet løn ${money(wb)}/uge</small></h2><div class="row"><select id="squadOrder" aria-label="Sortér truppen">${Object.entries({pos:'Position',value:'Dyreste først',cheap:'Billigste først',age:'Alder',ovr:'Niveau',form:'Form',wage:'Løn'}).map(([v,n])=>`<option value="${v}" ${SQSORT===v?'selected':''}>${n}</option>`).join('')}</select><select id="squadGroup" aria-label="Filtrér efter position">${Object.entries({'':'Alle positioner',GK:'Målmænd',DF:'Forsvar',MF:'Midtbane',FW:'Angreb'}).map(([k,l])=>`<option value="${k}" ${k===squadGroup?'selected':''}>${l}</option>`).join('')}</select><button class="btn" data-act="nav" data-v="tactics">Vælg hold</button></div></div>
+  <div class="scroll"><table class="tbl stack sq"><thead><tr>${th('pos', 'Pos.')}<th>Navn</th>${th('age', 'Alder')}${th('ovr', 'Niv.')}<th>Potentiale</th><th>Kondition</th><th>Moral</th>${th('form', 'Form')}<th>K/M/A</th>${th(SQSORT==='cheap'?'cheap':'value', SQSORT==='cheap'?'Værdi ↑':SQSORT==='value'?'Værdi ↓':'Værdi')}${th('wage', 'Løn')}<th>Kontrakt</th></tr></thead><tbody>${rows || '<tr><td colspan="12">Ingen spillere på denne position.</td></tr>'}</tbody></table></div>
   ${loansOut().length ? `<h3>Udlejet</h3><div class="scroll"><table class="tbl stack"><thead><tr><th>Pos.</th><th>Navn</th><th>Alder</th><th>Niv.</th><th>Hos</th><th>Kampe</th><th>Snit</th></tr></thead><tbody>${loansOut().map(p => `<tr data-act="player" data-id="${p.id}" class="click"><td><span class="pos ${p.pos}">${roleOf(p)}</span></td><td class="nm"><span class="fc">${face(p, 50)}</span><b>${esc(fullname(p))}</b><small>${LOAN_ROLE[p.loan.role] || ''}</small></td><td class="num">${p.age}</td><td class="num"><b class="ov ${ovrCls(ovr(p))}">${ovr(p)}</b></td><td>${esc(clubById(p.club).name)}</td><td class="num">${p.loan.apps}/${p.loan.wks}</td><td class="num">${p.loan.apps ? dec(p.loan.rsum / p.loan.apps) : '–'}</td></tr>`).join('')}</tbody></table></div>` : ''}
   <div class="cols sqx">${promisesPanel()}${talentPanel()}</div>
   <p class="muted small">K/M/A betyder kampe, mål og assist. Niveau går op til 100. Egenskaber går fra 1 til 20. Stjernerne viser assistentens bud på potentialet.</p>`;
@@ -618,7 +618,7 @@ function setFormation(f) {
 
 /* ---------- training ---------- */
 /* ---------- training cards ---------- */
-let CSEL = null, CK = null;
+let CSEL = null, CK = null, cardOrder = 'best', cardPosition = '';
 const CARD_ICON = { attr: k => (ATTR_N[k] || k).slice(0, 3).toUpperCase(), wild: () => '★', fit: () => '⚡', mor: () => '♥', pot: () => '▲' };
 function cardHTML(c, n, extra = '') {
   const t = CARD_T[c.t];
@@ -649,18 +649,25 @@ function cardsPanel() {
     if (c.t === 'wild' && !CK) CK = 'pac';
     const k = c.t === 'wild' ? CK : c.k;
     const wild = c.t === 'wild' ? `<div class="seg sm">${Object.keys(ATTR_N).map(a => `<button class="${CK === a ? 'on' : ''}" data-act="cattr" data-v="${a}">${ATTR_N[a]}</button>`).join('')}</div>` : '';
-    const ps = clubPlayers(U().club).map(p => ({ p, b: cardBlock(c, p, k), w: k ? (W[p.pos][k] || 0) : 0 }))
-      .sort((a, b) => (!!a.b - !!b.b) || b.w - a.w || (b.p.pot - ovr(b.p)) - (a.p.pot - ovr(a.p)));
+    const orders = {best:'Anbefalet',age:'Yngste først',ovr:'Højeste niveau',pot:'Højeste potentiale',room:'Mest udviklingsplads',low:'Lavest nu',high:'Højest nu'};
+    const rank = p => ({age:-p.age,ovr:ovr(p),pot:p.pot,room:p.pot-ovr(p),low:-cardValue(p,c,k),high:cardValue(p,c,k)})[cardOrder] || 0;
+    const ps = clubPlayers(U().club).filter(p=>!cardPosition || p.pos===cardPosition).map(p => ({ p, rank:rank(p), b: cardBlock(c, p, k), w: k ? (W[p.pos][k] || 0) : 0 }))
+      .sort((a, b) => (!!a.b - !!b.b) || b.rank - a.rank || b.w - a.w || (b.p.pot - ovr(b.p)) - (a.p.pot - ovr(a.p)));
     const rows = ps.map(({ p, b }) => `<li class="${b ? 'no' : ''}"><button class="cpv" data-act="cprev" data-id="${p.id}" title="Forhåndsvis ${esc(pname(p))}"><span class="fc lgf sm">${face(p, 52)}<span class="pos ${p.pos}" title="${roleLong(p)}">${roleOf(p)}</span></span><span class="nm"><b>${esc(pname(p))}</b><small>${p.age} år · NIV ${ovr(p)} · POT ${p.pot}</small></span></button>
       <span class="pv">${b ? esc(b) : cardPreview(c, p, k)}</span><button class="btn sm ghost" data-act="cprev" data-id="${p.id}">Se</button>${b ? '' : `<button class="btn sm go" data-act="cuse" data-id="${p.id}">Spil</button>`}</li>`).join('');
     play = `<section class="panel cplay"><div class="cphead">${cardHTML(c, 1, 'big')}<div><h3>Spil dette kort</h3>
       <p class="muted small">${c.t === 'attr' ? `Lægger til ${ATTR_N[c.k]}. Virker kun på spillere under deres potentiale.` : c.t === 'wild' ? 'Vælg evnen og derefter spilleren. Virker kun på spillere under deres potentiale.' : c.t === 'pot' ? 'Hæver en spillers loft, så egenskabskort virker på ham igen.' : c.t === 'fit' ? 'Øjeblikkelig restitution før en stor kamp.' : 'Løfter en spillers moral.'}</p>
       ${wild}${sel.n >= 3 && c.v < 3 ? `<button class="btn sm" data-act="ccomb">Læg 3 sammen til ${TIER[c.v + 1]}</button>` : ''}</div></div>
-      <ul class="cpl">${rows}</ul></section>`;
+      <div class="row"><select id="cardOrder" aria-label="Sortér kortmodtagere">${Object.entries(orders).map(([v,n])=>`<option value="${v}" ${cardOrder===v?'selected':''}>${n}</option>`).join('')}</select>
+      <select id="cardPosition" aria-label="Filtrér kortmodtagere">${Object.entries({'':'Alle positioner',GK:'Målmænd',DF:'Forsvar',MF:'Midtbane',FW:'Angreb'}).map(([v,n])=>`<option value="${v}" ${cardPosition===v?'selected':''}>${n}</option>`).join('')}</select></div>
+      <ul class="cpl">${rows || '<li>Ingen spillere på denne position.</li>'}</ul></section>`;
   }
   return `<section class="panel cards"><h3>Træningskort <small>${myCards().length} på hånden</small></h3>
-    ${G.length ? `<div class="hand">${hand}</div>` : '<p class="muted">Ingen kort endnu. Du får dem fra træningen hver uge og fra gode resultater.</p>'}
-    <details class="small muted"><summary>Sådan bruger du kortene</summary>Vælg et kort og derefter en spiller. Tre ens kort kan blive til ét på næste niveau. Du får kort fra træning, sejre, rent bur og mål.</details></section>${play}`;
+    <div class="row"><button class="btn sm" data-act="cardDuty" aria-pressed="${!!U().duties?.cards}">Assistenten fordeler kort · ${U().duties?.cards?'Til':'Fra'}</button>
+    ${U().duties?.cards && G.length ? '<button class="btn sm go" data-act="cardNow">Fordel nu</button>' : ''}</div>
+    ${U().duties?.cards ? '<p class="small muted">Efter næste kamp eller træningsuge bruger assistenten alle brugbare kort på egne spillere. Du får besked i indbakken.</p>' : ''}
+    ${G.length ? `<div class="hand">${hand}</div>` : '<p class="muted">Ingen kort endnu. Træning og gode kampe kan give kort.</p>'}
+    <details class="small muted"><summary>Sådan bruger du kortene</summary>Vælg et kort og derefter en spiller. Tre ens kort kan blive til ét på næste niveau. Du får højst ét kort efter en kamp, inklusive træning.</details></section>${play}`;
 }
 /* ---------- arcade juice: confetti and pop-ups ---------- */
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -798,7 +805,7 @@ function vTraining() {
   ${cardsPanel()}
   <div class="cols tr"><div><h3>Fokus</h3><div class="fgrid">${cards}</div>
     <h3>Intensitet</h3><div class="seg">${['Let', 'Normal', 'Hård'].map((l, i) => `<button class="${u.train.int === i ? 'on' : ''}" data-act="int" data-v="${i}">${l}</button>`).join('')}</div>
-    <p class="muted small">Fokus afgør, hvilke kort du får hver uge. Hård træning kan give et ekstra kort og opbygger fortrolighed hurtigere, men koster kondition og giver flere skader. Let træning giver nogle gange intet. Spillerne udvikler sig også lidt af sig selv, og spillere over 30 går langsomt tilbage.</p>
+    <p class="muted small">Fokus påvirker typen af træningskort. Hård træning giver oftere kort og opbygger fortrolighed hurtigere, men koster kondition og giver flere skader. Spillerne udvikler sig også lidt af sig selv, og spillere over 30 går langsomt tilbage.</p>
     <h3>Trænerstab</h3><ul class="kv">${['attack', 'defence', 'fitness', 'physio'].map(r => `<li><span>${STAFF_ROLES[r][0]}</span>${bar(st[r].r)}<b>${st[r].r}</b></li>`).join('')}</ul></div>
     <div><section class="panel"><h3>Seneste udvikling</h3><ul class="dev">${dev || '<li class="muted">Intet endnu. Udviklingen vises her uge for uge.</li>'}</ul></section>
     <section class="panel"><h3>Laveste kondition</h3><ul class="kv">${tired}</ul></section></div></div>`;
@@ -1515,7 +1522,7 @@ const ACT = {
   club: d => openCard(() => showClub(+d.id)),
   mback: () => { const st = MSTACK.slice(0, -1), re = MSTACK[MSTACK.length - 1]; if (!re) return; cardReopen(re); MSTACK = st; cardBack(); },
   close: () => { const m = document.getElementById('modal'); if (m.dataset.locked) return; closeModal(); },
-  sqsort: d => { SQSORT = d.k; renderView(); },
+  sqsort: d => { SQSORT = d.k==='value' && SQSORT==='value' ? 'cheap' : d.k==='cheap' ? 'value' : d.k; renderView(); },
   renew: d => renewDialog(+d.id), submitrenew: d => submitRenew(+d.id),
   list: d => { const p = P(+d.id); p.listed = !p.listed; if (p.listed) p.morale = clamp(p.morale - 6, 0, 100); save(); if (!document.getElementById('modal').hidden) showPlayer(p.id); renderView(); },
   release: d => { const p = P(+d.id); modal(`<h2>Løs ${esc(fullname(p))} fra kontrakten?</h2><p>Hans kontrakt bliver udbetalt: <b>${money(p.wage * 8 * Math.max(1, p.contract))}</b>.</p><div class="row"><button class="btn danger" data-act="dorelease" data-id="${p.id}">Løs ham</button><button class="btn ghost" data-act="close">Behold ham</button></div>`); },
@@ -1562,7 +1569,9 @@ const ACT = {
       ? 'Jeg holder fast i holdet.' : 'Holdet er valgt efter position, side, kondition og moral.');
   },
   tac: showTactic,
-  csel: d => { CSEL = CSEL === d.k ? null : d.k; CK = null; renderView(); },
+  cardDuty: () => { const u=U(); u.duties||={}; u.duties.cards=!u.duties.cards; save(); renderView(); },
+  cardNow: () => { const count=staffCards(); save(); renderHub(); toast(count ? 'Assistenten brugte '+count+' kort' : 'Ingen kort passer til dine spillere'); },
+  csel: d => { CSEL = CSEL === d.k ? null : d.k; CK = null; cardPosition=''; renderView(); document.querySelector('.cplay')?.scrollIntoView({block:'start'}); },
   cattr: d => { CK = d.v; renderView(); },
   cprev: d => {
     const p = P(+d.id), c = myCards().find(x => cardKey(x) === CSEL); if (!p || !c) return;
@@ -1651,7 +1660,11 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'squadGroup') { squadGroup=t.value; renderView(); }
+  if (t.id === 'cardOrder' || t.id === 'cardPosition') {
+    if(t.id==='cardOrder') cardOrder=t.value; else cardPosition=t.value;
+    renderView(); document.querySelector('.cplay')?.scrollIntoView({block:'start'});
+  } else if (t.id === 'squadOrder') { SQSORT=t.value; renderView(); }
+  else if (t.id === 'squadGroup') { squadGroup=t.value; renderView(); }
   else if (t.id === 'formation') setFormation(t.value);
   else if (t.name === 'sdiff' && DIFF[t.value]) { START_DIFF = t.value; const r = t.closest('.diffrow'); r.querySelectorAll('.dopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); r.querySelector('small').textContent = DIFF[t.value].d; }
   else if (t.name === 'pdiff' && DIFF[t.value]) { U().diff = t.value; save(); document.querySelectorAll('.diffpick .dopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); toast(`Sværhedsgrad: ${DIFF[t.value].n}. ${DIFF[t.value].d}`); }

@@ -34,10 +34,10 @@ function staffWeek() {
   }
 }
 function staffCards() {
-  if(!U().duties?.cards)return;
+  if(!U().duties?.cards)return 0;
   const pool=clubPlayers(U().club).filter(p=>!p.loan), used=[];
   for(const c of myCards().slice()) {
-    const rank=p=>c.t==='fit'?-p.fit:c.t==='mor'?-p.morale:p.pot-ovr(p);
+    const rank=p=>c.t==='fit'?-p.fit:c.t==='mor'?-p.morale:(c.k ? 100 * (W[p.pos][c.k] || 0) : 0) + p.pot-ovr(p);
     for(const p of pool.sort((a,b)=>rank(b)-rank(a))) {
       const k=c.t==='wild'?KEY[p.pos].find(k=>p.a[k]<20):c.k;
       if(c.t==='wild'&&!k)continue;
@@ -47,6 +47,7 @@ function staffCards() {
   }
   U().newCards=[];
   if(used.length)mail('Staben brugte '+used.length+' kort',used.join('<br>'),'staff');
+  return used.length;
 }
 function subSuggestion() {
   if(M.subs.u>=5||!M.bench.u.length)return;

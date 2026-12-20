@@ -58,6 +58,8 @@ function R(s, mu) { const r = planApply(s, ratings(sideLineup(s), M.tac[s], M.fa
 function loop() {
   clearTimeout(MT);
   if (!M || M.phase !== 'run') return;
+  const wait = M.goalUntil - performance.now();
+  if (wait > 0) { MT = setTimeout(loop, wait); return; }
   tick();
   if (M && M.phase === 'run') MT = setTimeout(loop, SPEEDS[M.speed]);
 }
@@ -176,7 +178,16 @@ function goal(s, id, ast, how, live) {
   const o = s === 'u' ? 'o' : 'u';
   for (const x of M.on[o]) if (x.pos === 'DF' || x.pos === 'GK') rate(x.id, -0.25);
   say(`MÅL! ${pname(P(id))} ${how}${ast ? ' (assist: ' + pname(P(ast)) + ')' : ''}. ${scoreText()}`, s === 'u' ? 'goal' : 'goal-o');
-  flash(s === 'u' ? 'MÅL!' : 'Mål til ' + oppClub().short);
+  if (U().auto && !live) {
+    const banner = document.createElement('div');
+    banner.className = 'quickGoal';
+    banner.setAttribute('role','status');
+    banner.innerHTML = `<div><strong>MÅL · ${esc((s === 'u' ? myClub() : oppClub()).name)}</strong>
+      <b>${esc(scoreText())}</b><span>${M.min}′ · ${esc(fullname(P(id)))}</span></div>`;
+    document.getElementById('match')?.append(banner);
+    M.goalUntil = performance.now() + 2200;
+    setTimeout(() => banner.remove(), 2200);
+  } else flash(s === 'u' ? 'MÅL!' : 'Mål til ' + oppClub().short);
   renderScore();
   // every goal is kept for the highlights; ours from a key moment come with their own recording (live)
   if (!live && reelsOK()) {
@@ -386,8 +397,8 @@ function finishMatch() {
   u.results = (u.results || []).concat(M.g.u > M.g.o || (M.pens && M.pens.u > M.pens.o) ? 'W' : M.g.u < M.g.o || M.pens ? 'L' : 'D').slice(-8);
   const motm = Object.entries(rr).sort((a, b) => b[1] - a[1])[0];
   const res = { opp: M.opp, home: M.home, gf: M.g.u, ga: M.g.o };
-  matchCards(res, motm && !!M.played.u[motm[0]], M.challengeCard);
-  if(f.cup)staffCards();
+  res.cardWon = !!matchCards(res, motm && !!M.played.u[motm[0]], M.challengeCard);
+  if(f.cup || f.intl!=null)staffCards();
   const oc = oppClub();
   if (f.intl!=null) {
     finishInternational(f);

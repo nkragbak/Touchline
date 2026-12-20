@@ -21,7 +21,7 @@ function matchReport() {
     if (a) why.push({ t: a > 1 ? `${a} assister` : 'Assist', k: 'g' });
     if (mine.length && !g) why.push({ t: `${mine.length} skud${on ? `, ${on} på mål` : ''}`, k: '' });
     if (sv) why.push({ t: `${sv} ${sv > 1 ? 'redninger' : 'redning'}`, k: 'g' });
-    if ((pos === 'GK' || pos === 'DF') && !M.g[s === 'u' ? 'o' : 'u'] && !subOn[id] && !subOff[id]) why.push({ t: 'Rent bur', k: 'g' });
+    if (pos === 'GK' && !M.g[s === 'u' ? 'o' : 'u'] && !subOn[id] && !subOff[id]) why.push({ t: 'Rent bur', k: 'g' });
     if ((pos === 'GK' || pos === 'DF') && M.g[s === 'u' ? 'o' : 'u'] >= 3) why.push({ t: `${M.g[s === 'u' ? 'o' : 'u']} mål imod`, k: 'b' });
     if (M.yc[id] === 2) why.push({ t: 'Udvist', k: 'b' }); else if (M.yc[id]) why.push({ t: 'Gult kort', k: 'b' });
     if (M.inj[id]) why.push({ t: 'Skadet', k: 'b' });
@@ -159,7 +159,7 @@ function analysisHTML(R) {
   // ratings
   const all = [...R.pl.u, ...R.pl.o], motm = all.slice().sort((a, b) => b.r - a.r)[0];
   const rcls = r => (r >= 7.5 ? 'hi' : r >= 6.5 ? 'ok' : r >= 5.8 ? 'mid' : 'lo');
-  const rrow = p => `<li class="${p === motm ? 'motm' : ''}"><span class="pos ${p.pos}">${POS_N[p.pos]}</span><b>${plink(P(p.id), esc(p.n))}${p === motm ? ' <em title="Kampens spiller">★</em>' : ''}</b><span class="why">${p.why.map(w => `<i class="${w.k}">${esc(w.t)}</i>`).join('')}</span><span class="rt ${rcls(p.r)}">${dec(p.r)}</span></li>`;
+  const rrow = p => `<li class="${p === motm ? 'motm' : ''}"><span class="pos ${p.pos}">${POS_N[p.pos]}</span><b>${plink(P(p.id), esc(p.n))}${p === motm ? ' <em title="Kampens spiller">★</em>' : ''}</b><span class="why">${p.why.filter(w => p.pos === "GK" || w.t !== "Rent bur").map(w => `<i class="${w.k}">${esc(w.t)}</i>`).join('')}</span><span class="rt ${rcls(p.r)}">${dec(p.r)}</span></li>`;
   const theirBest = R.pl.o.slice().sort((a, b) => b.r - a.r)[0];
   const rat = `<section class="dcard"><h4>Vores karakterer <small>${theirBest ? `deres bedste: ${esc(theirBest.n)} ${dec(theirBest.r)}` : ''}</small></h4><ul class="anrat">${R.pl.u.map(rrow).join('')}</ul>
     ${motm && R.pl.o.includes(motm) ? `<p class="dsub">Kampens spiller: ${plink(P(motm.id), esc(motm.n))} (${R.cid ? clink(clubById(R.cid.o), esc(nm.o)) : esc(nm.o)}), ${dec(motm.r)}</p>` : ''}</section>`;

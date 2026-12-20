@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-20 · Codex · 0.5.8 til afprøvning
+- js/game.js, js/match.js og js/rules.js. Højst ét nyt kort samlet pr. kamp. Klaret udfordring har forrang, derefter kampbonus, derefter enten ét sølvkort i sidste ligarunde eller langsommere træningsoptjening. Tidligere sæsonpakke fjernet. Ved indlæsning ryddes kun beskeden om nye kort, hånden bevares.
+- js/assistant.js, js/ui.js og index.html. Træning deler duties.cards med Delegér og har Fordel nu samt positionsfilter og sortering. Trup viser value(p) og sorterer begge veje. Hurtig kamp pauser 2,2 sekunder med målscorer og stilling. js/report.js viser kun Rent bur for målmænd, også ved gamle rapporter. Karakterer uændret.
+- tools/check_career.py udvidet og bestået i Chromium. Særskilt test af kortfordeling, sortering og begge holds mål på 844×390. Cirka 11 kort på 32 runder over 500 simulerede sæsoner med sejr i halvdelen af kampene, normal træning og ingen manuelle udfordringer. Følg op med menneskelig spiltest. Ingen nye native builds.
 ### 2026-12-20 · Codex · Testudgivelse 0.5.7
 - Bygget fra af7d8cd med native/build.sh. native/android/AndroidManifest.xml har versionCode 12 og versionName 0.5.7. Windows x64 er usigneret. APK v2/v3 verificeret med samme certifikat som 0.4.6-b20. Begge indeholder identisk testet HTML.
 - Opdateret site/Touchline.exe, site/Touchline.apk, site/SHA256.txt og site/index.html til GitHub Pages og udgivelsen v0.5.7. Chromium-test fra gammel APK til ny med én kamp og intakt opdateringskopi. Ingen fysisk enhedstest.

@@ -775,25 +775,29 @@ function giveCard(t, k, v, why) {
   return c;
 }
 function rollTier(bonus = 0) { const r = rnd(); return r < 0.05 + bonus ? 3 : r < 0.27 + bonus * 2 ? 2 : 1; }
-function trainingCards() {
-  const u = U(), f = FOCUS[u.train.focus], st = u.staff, coach = (st.attack.r + st.defence.r + st.fitness.r) / 3;
-  if (u.train.focus === 'rest') { giveCard('fit', null, rollTier(), 'Hvileuge'); return; }
-  const n = (u.train.int === 0 ? (rnd() < 0.5 ? 1 : 0) : 1) + (u.train.int === 2 && rnd() < 0.5 ? 1 : 0);
-  u.tAcc = (u.tAcc || 0) + n * wkScale();
-  for (; u.tAcc >= 1; u.tAcc--) {
-    if (u.train.focus === 'tactical') giveCard('wild', null, 1, 'Taktiske øvelser');
-    else giveCard('attr', pick(f[2]), rollTier(coach / 400), `Træning · ${f[0]}`);
-  }
-  if (rnd() < (0.03 + coach / 1000) * wkScale()) giveCard('pot', null, rollTier(), 'Gennembrud i træningen');
+function trainingCards(cardWon = false) {
+  if (cardWon) return;
+  if (S.week === seasonWeeks()) return giveCard('wild', null, 2, 'Sæsonafslutning');
+  const u = U(), f = FOCUS[u.train.focus], st = u.staff;
+  const coach = (st.attack.r + st.defence.r + st.fitness.r) / 3;
+  const rest = u.train.focus === 'rest';
+  u.tAcc = (u.tAcc || 0) + (rest ? 0.25 : [0.2, 0.35, 0.5][u.train.int ?? 1]) * wkScale();
+  if (u.tAcc < 1) return;
+  u.tAcc--;
+  if (rest) return giveCard('fit', null, rollTier(), 'Hvileuge');
+  if (rnd() < 0.08 + coach / 500) return giveCard('pot', null, rollTier(), 'Gennembrud i træningen');
+  if (u.train.focus === 'tactical') return giveCard('wild', null, 1, 'Taktiske øvelser');
+  return giveCard('attr', pick(f[2]), rollTier(coach / 400), `Træning · ${f[0]}`);
 }
 function matchCards(res, motmMine, challengeCard) {
-  if (res.gf > res.ga && rnd() < wkScale()) giveCard('attr', pick(['pac', 'sho', 'pas', 'dri', 'tac', 'phy']), rollTier(0.03), 'Sejr');
-  if (res.ga === 0 && rnd() < 0.6 * wkScale()) giveCard('attr', pick(['tac', 'gk']), 1, 'Rent bur');
-  if (!challengeCard && res.gf>0) giveCard('attr', 'sho', 1, 'Mål i kampen');
-  if (motmMine && rnd() < 0.35) giveCard('wild', null, rollTier(), 'Kampens spiller');
-  if (rnd() < 0.12) giveCard('mor', null, rollTier(), 'Fansenes favorit');
+  // One shared slot for the challenge, match, season finale and training.
+  if (challengeCard) return true;
+  if (motmMine && rnd() < 0.10) return giveCard('wild', null, rollTier(), 'Kampens spiller');
+  if (res.gf > res.ga && rnd() < 0.20) return giveCard('attr', pick(['pac', 'sho', 'pas', 'dri', 'tac', 'phy']), rollTier(0.03), 'Sejr');
+  if (res.ga === 0 && rnd() < 0.10) return giveCard('attr', pick(['tac', 'gk']), 1, 'Rent bur');
+  if (res.gf > 0 && rnd() < 0.06) return giveCard('attr', 'sho', 1, 'Mål i kampen');
+  if (rnd() < 0.02) return giveCard('mor', null, rollTier(), 'Fansenes favorit');
 }
-function seasonCards() { giveCard('pot', null, 2, 'Sæsonpakke'); giveCard('wild', null, 2, 'Sæsonpakke'); giveCard('attr', pick(['pac', 'sho', 'pas', 'dri', 'tac', 'phy']), 3, 'Sæsonpakke'); }
 /* why a card cannot go on a player (null if it can) */
 function cardBlock(c, p, k) {
   if (c.t === 'attr' || c.t === 'wild') {
@@ -834,7 +838,7 @@ function combineCards(key) {
   L.push(n); return n;
 }
 
-function trainWeek() {
+function trainWeek(cardWon = false) {
   const u = U(), st = u.staff, f = FOCUS[u.train.focus], int = u.train.int;
   const intM = [0.6, 1, 1.45][int];
   const famGain = u.train.focus === 'tactical' ? 9 * intM : 2;
@@ -874,7 +878,7 @@ function trainWeek() {
     }
   }
   if (u.devLog.length > 40) u.devLog.length = 40;
-  trainingCards();
+  trainingCards(cardWon);
   // AI clubs: familiarity drifts up, fitness recovers
   for (const c of S.clubs) if (c.id !== u.club) c.fam = clamp(c.fam + 3, 0, 92);
   for (const p of Object.values(S.players)) {
@@ -945,7 +949,7 @@ function boardWeek(result) {
 }
 function processWeek(userResult) {
   const homeGame = userResult ? userResult.home : false;
-  staffWeek(); trainWeek(); academyWeek();
+  staffWeek(); trainWeek(userResult?.cardWon); academyWeek();
   weekFinances(homeGame);
   scoutWeek();
   loanWeek();
@@ -990,7 +994,6 @@ function endSeason() {
   relegated.forEach(id => { const x = clubById(id); x.div = 2; x.rep = Math.max(30, x.rep - 6); });
   promoted.forEach(id => { const x = clubById(id); x.div = 1; x.rep += 6; x.balance += 600000; });
   if (champs.includes(c.id)) c.rep += 3;
-  seasonCards();
   u.seasons.push({ season: S.season, div: summary.div, pos, met, cup: summary.cupRun });
   S.history.push({ season: S.season, champ1: clubById(t1[0].id).name, champ2: clubById(t2[0].id).name, cup: cupW });
   promisesSeasonEnd();
@@ -1175,6 +1178,7 @@ function parseImport(txt) {
 }
 function loadSave(n = SLOT) { return migrateSave(Store.getJSON(slotKey(n))); }
 function migrateSave(s) {
+  if (s?.u) s.u.newCards = []; // The hand is saved, the reward popup is transient.
   // saves from before real towns: give each club the new name, short name and colours of its slot
   const old = s && OLD_CLUBS[s.nation || 'en'], now = s && NATIONS[s.nation || 'en'];
   if (old && s.clubs) for (const c of s.clubs) {
