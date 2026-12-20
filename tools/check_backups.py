@@ -33,6 +33,8 @@ def check(browser, url, width, height):
     page.reload()
     page.wait_for_function("writes.length > 0")  # Backup init runs after the first screen.
     assert page.evaluate("async()=>{await Backups.pending;return writes}") == [[1,'current',6]]
+    assert page.locator(".resumeGame").is_visible()
+    page.locator("[data-act=careers]").click()
     page.locator('[data-act=slotmenu]').first.click()
     page.locator('[data-act=recovery]').click()
     page.locator('[data-copy]',has_text='uge 4').click()

@@ -109,6 +109,10 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-19 · Codex · 0.5.0 · Hovedmenu og ny karriere
+- index.html og js/ui.js adskiller hovedmenu, Mine karrierer og klubvalg. Første valg er Ny karriere eller Fortsæt spil med senest brugte plads. Verden genereres først ved oprettelse. Klublisten ruller over en fast bundlinje.
+- Opdateret tools/check_career.py og tools/check_backups.py til det nye flow. Testet i Chromium på pc- og mobilstørrelser, inkl. genoptagelse, ligaskift og annulleret overskrivning ved tre fyldte pladser. Ingen fysisk enhedstest eller ny EXE/APK.
+- Afvent brugerens vurdering før 0.5.1 om næste handling i kluboversigten. Derefter mobilnavigation, trup og taktik, transfers, kampdag, 3D-hjælp og sprog i separate batches.
 ### 2026-12-19 · Codex · Forsidebillede
 - Gendannet site/kamp.webp fra 9bdc4a0 efter brugerens ønske. Behold de seks nye galleribilleder. Testet ved 320, 390, 768 og 1440 px.
 ### 2026-12-19 · Codex · Nye spilbilleder på downloadsiden

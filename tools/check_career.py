@@ -33,6 +33,10 @@ def check(browser, url, width, height):
         return page.evaluate("()=>{" + script + "}")
 
     run("HM.off=true")
+    assert not page.locator("#mgr").count()
+    click("introHelp")
+    click("close")
+    click("createCareer")
     page.fill("#mgr", "Testmanager")
     page.locator(".ccard.on").click()
     assert page.input_value("#mgr") == "Testmanager"

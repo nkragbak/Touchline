@@ -54,13 +54,47 @@ function slotsPanel() {
   const ms = Array.from({ length: SLOTS }, (_, i) => slotMeta(i + 1)), any = ms.some(Boolean), tgt = NEWSLOT ?? firstFree() ?? SLOT;
   const card = (m, n) => m ? `<div class="career-slot"><span class="crestw">${crest({ c1: m.c1, c2: m.c2, short: m.short, name: m.club }, 34)}</span><span class="sl"><b>${esc(m.club)}</b><small>${esc(m.mgr || '')} · sæson ${m.season}, ${m.week ? 'uge ' + m.week : 'opstart'} · ${m.div}. division${m.pos ? ', nr. ' + m.pos : ''}${m.trophies ? ` · ${m.trophies} trofæ${m.trophies > 1 ? 'er' : ''}` : ''}</small><small class="muted">Plads ${n} · gemt ${ago(m.at)}</small></span>
       <span class="sacts"><button class="btn go" data-act="loadslot" data-v="${n}">Fortsæt</button><button class="btn ghost moreSlot" data-act="slotmenu" data-v="${n}" aria-label="Administrér karriere ${n}">•••</button></span></div>`
-    : `<div class="career-slot empty ${tgt === n ? 'tgt' : ''}"><span class="sl"><b>Tom plads ${n}</b><small class="muted">${tgt === n ? 'Din nye karriere gemmes her' : 'Ledig'}</small></span><span class="sacts">${tgt === n ? '' : `<button class="btn ghost sm" data-act="newslot" data-v="${n}">Start her</button>`}</span></div>`;
+    : `<div class="career-slot empty ${tgt === n ? 'tgt' : ''}"><span class="sl"><b>Tom plads ${n}</b><small class="muted">${tgt === n ? 'Din nye karriere gemmes her' : 'Ledig'}</small></span><span class="sacts"><button class="btn ghost sm" data-act="newslot" data-v="${n}">Start her</button></span></div>`;
   return `<section class="slots"><h2>${any ? 'Dine karrierer' : 'Karrierer'}</h2>${ms.map((m, i) => card(m, i + 1)).join('')}
     <div class="row"><button class="btn ghost" data-act="importdlg">Importér en karriere</button></div>
     <p class="small cloudnote" ${typeof Cloud !== 'undefined' && Cloud.ok ? '' : 'hidden'}>☁ Gemmes også på din Claude-konto, så du kan spille videre på telefon og computer.</p>
     ${storageOK() ? '' : '<p class="note">Touchline kan ikke gemme på denne enhed. Din karriere går tabt, når du lukker siden, medmindre du tager en sikkerhedskopi (Kontor → Gem og sikkerhedskopi).</p>'}</section>`;
 }
+let startPage='title';
+function mainMenu() {
+  const games=Array.from({length:SLOTS},(_,i)=>({n:i+1,m:slotMeta(i+1)})).filter(x=>x.m);
+  const last=games.find(x=>x.n===SLOT)||games.sort((a,b)=>(b.m.at||0)-(a.m.at||0))[0];
+  const m=last?.m;
+  const actions=startPage==='saves' ? `<button class="btn ghost" data-act="title">‹ Hovedmenu</button>${slotsPanel()}` :
+    `<div class="titleActions">
+      ${m?`<button class="btn go resumeGame" data-act="loadslot" data-v="${last.n}">${crest(m,44)}<span>Fortsæt spil<small>${esc(m.club)} · Sæson ${m.season} · ${m.week?'Uge '+m.week:'Opstart'}</small></span><i>›</i></button>`:''}
+      <button class="btn ${m?'':'go'}" data-act="createCareer">Ny karriere <i>›</i></button>
+      ${m?'<button class="btn" data-act="careers">Mine karrierer <i>›</i></button>':''}
+      <button class="btn" data-act="importdlg">Importér en karriere <i>›</i></button>
+      <button class="btn" data-act="introHelp">Sådan spiller du <i>›</i></button>
+      ${storageOK()?'':'<p class="note">Du kan ikke gemme på denne enhed. Eksportér din karriere, før du lukker.</p>'}
+    </div>`;
+  app().innerHTML=`<div class="start titlePage ${startPage==='saves'?'saveList':''}">${themeSwitch()}${exitButton}
+    <div class="titleInner"><div class="titleBrand"><div>Fodboldmanager</div><h1>Touchline</h1></div>
+    <div class="titlePanel">${actions}</div></div></div>`;
+}
+function showTitle() {
+  startPage='title';NEWSLOT=null;pickClub=null;IMP=null;
+  renderStart();
+}
+function createCareer(n) {
+  NEWSLOT=n||firstFree();
+  if(!NEWSLOT){
+    modal(`<h2>Alle pladser er optaget</h2><p>Vælg en karriere, du vil erstatte. Du skal bekræfte valget, før den bliver overskrevet.</p>
+    <div class="row wrap">${[1,2,3].map(i=>`<button class="btn" data-act="newslot" data-v="${i}">${i} · ${esc(slotMeta(i).club)}</button>`).join('')}</div>
+    <button class="btn ghost" data-act="careers">Administrér karrierer</button>`);
+    return;
+  }
+  closeModal();startPage='setup';renderStart();
+}
 function renderStart() {
+  if(startPage!=='setup')return mainMenu();
+
   const manager = document.getElementById("mgr")?.value;
   if (!S || S.u) genWorld(startNation);
   pickClub = pickClub ?? S.clubs.filter(c => c.div === 2).sort((a, b) => a.rep - b.rep)[4].id;
@@ -68,17 +102,15 @@ function renderStart() {
     const o = objectiveFor(c), st = Math.round(teamStrength(c.id));
     return `<button class="ccard ${c.id === pickClub ? 'on' : ''}" data-act="pickclub" data-id="${c.id}">${crest(c, 30)}<span><b>${esc(c.name)}</b><small>Trup ${st} · ${money(c.balance)} · mål: ${esc(objectiveText(o))}</small></span></button>`;
   };
-  app().innerHTML = `<div class="start">${themeSwitch()}${exitButton}<div class="startbody">
-    <div class="hero">
-      <div class="kicker">Fodboldmanager</div><h1>Touchline</h1>
-      ${slotsPanel()}
-    </div>
-    <div class="setup"><h2 class="kicker">Ny karriere</h2>
+  app().innerHTML = `<div class="start careerSetup">${themeSwitch()}${exitButton}
+    <header class="careerHeader"><button class="btn" data-act="title">‹ Hovedmenu</button><h2>Ny karriere</h2></header>
+    <div class="careerBody"><div class="managerSetup">
       <div class="row2 mgrrow"><button class="mgrav start" id="startFace" data-act="lookEdit" title="Vælg dit udseende" aria-label="Vælg dit udseende">${mgrFace(64)}</button><label class="fld"><span>Managerens navn</span><input id="mgr" maxlength="28" value="${esc(manager ?? NAT().mgr)}" autocomplete="off"></label>
       <label class="fld"><span>Liga</span><select id="nation">${Object.entries(NATIONS).map(([k, n]) => `<option value="${k}" ${k === S.nation ? 'selected' : ''}>${origins[k].name}</option>`).join('')}</select></label></div>
       <div class="fld diffrow"><span>Sværhedsgrad <small class="muted">${esc(DIFF[START_DIFF].d)}</small></span>${diffPicker('sdiff', START_DIFF)}</div>
-      <h2>Vælg din klub</h2>
-      <p class="muted">Byerne er virkelige; klubberne, spillerne og staben er opdigtede. En klub i 2. division er den klassiske start; 1. division giver større budgetter og en krævende bestyrelse.</p>
+      <p class="muted small">Start i 2. division og kæmp for oprykning, eller vælg et større budget og højere krav i 1. division.</p>
+      <p class="muted small">Byerne er virkelige. Klubber og spillere er opdigtede.</p>
+    </div><div class="setup"><h2>Vælg din klub</h2>
       <div class="divs">
         <div><h3>1. division</h3>${S.clubs.filter(c => c.div === 1).sort((a, b) => b.rep - a.rep).map(card).join('')}</div>
         <div><h3>2. division</h3>${S.clubs.filter(c => c.div === 2).sort((a, b) => b.rep - a.rep).map(card).join('')}</div>
@@ -90,7 +122,8 @@ function renderStart() {
 
 /* ---------- hub ---------- */
 function renderHub() {
-  if (!S || !S.u) return renderStart();
+  if (!S || !S.u) return showTitle();
+  startPage='title';NEWSLOT=null;
   const c = myClub(), u = U();
   if(u.sacked)return gameOver();
   ensureCup();
@@ -1334,7 +1367,15 @@ const ACT = {
   },
   loadgame: () => { S = loadSave(); VIEW = 'home'; renderHub(); },
   loadslot: d => { const s = loadSave(+d.v); if (!s || !s.u) return toast('Den gemte karriere kunne ikke læses.'); useSlot(+d.v); S = s; VIEW = 'home'; HSEL = null; PICK = null; renderHub(); },
-  newslot: d => { NEWSLOT = +d.v; renderStart(); document.querySelector('.setup')?.scrollIntoView({ behavior: 'smooth' }); },
+  title: showTitle,
+  careers: () => { closeModal();startPage='saves';renderStart(); },
+  createCareer: () => createCareer(),
+  newslot: d => createCareer(+d.v),
+  introHelp: () => modal(`<h2>Sådan spiller du</h2>
+    <h3>1 · Vælg din klub</h3><p>Tryk på Ny karriere. Vælg land og klub, og tryk på Tag jobbet.</p>
+    <h3>2 · Stil dit hold</h3><p>Træk spillerne på plads under Taktik, eller tryk på Assistenten vælger.</p>
+    <h3>3 · Spil chancerne</h3><p>Tryk på en medspiller for at aflevere. Træk tilbage fra bolden for at skyde. I din første karriere kan du øve dig, før det gælder.</p>
+    <button class="btn go" data-act="close">Tilbage til menuen</button>`),
   /* the X on the start screen (or Escape): a reminder about saving, then the game closes. The Windows app closes its
      window; a browser tab usually cannot be closed by the page, so it says so instead. */
   quitgame: () => {
@@ -1369,19 +1410,20 @@ const ACT = {
   exportdlg: () => { save(); exportDialog(S); },
   dlsave: () => { const ok = downloadText(EXP.name, EXP.txt); toast(ok ? 'Download startet. Sker der ikke noget, så brug “Kopiér gemmekode”.' : 'Filen kunne ikke hentes. Brug “Kopiér gemmekode” i stedet.'); },
   copysave: () => copyText(EXP.txt, document.getElementById('expcode')),
-  importdlg: () => importDialog(),
+  importdlg: () => { IMP=null;importDialog(); },
+  importBack: () => importDialog(),
   impreset: () => { IMP = null; importDialog(); },
   readpaste: () => { const t = document.getElementById('impcode').value; if (!t.trim()) return; IMP = parseImport(t); importDialog(); },
   doimport: d => { if (!IMP || !IMP.s) return; const n = +d.v, m = slotMeta(n);
-    if (m && !d.sure) return modal(`<h2>Erstat plads ${n}?</h2><p>Importerer du her, slettes <b>${esc(m.club)}</b> (sæson ${m.season}).</p><div class="row"><button class="btn danger" data-act="doimport" data-v="${n}" data-sure="1">Erstat den</button><button class="btn ghost" data-act="importdlg">Tilbage</button></div>`);
+    if (m && !d.sure) return modal(`<h2>Erstat plads ${n}?</h2><p>Importerer du her, slettes <b>${esc(m.club)}</b> (sæson ${m.season}).</p><div class="row"><button class="btn danger" data-act="doimport" data-v="${n}" data-sure="1">Erstat den</button><button class="btn ghost" data-act="importBack">Tilbage</button></div>`);
     IMP.s.ver=SAVE_VER;
     if(!writeCareer(n,IMP.s,true))return toast('Kunne ikke gemme kopien. Kontrollér ledig plads.');
     useSlot(n); S = IMP.s; IMP = null; closeModal(); VIEW = 'home'; HSEL = null; PICK = null; renderHub(); toast(`Karrieren er importeret til plads ${n}.`); },
   copyslot: d => { const n = +d.v, m = slotMeta(n);
     if (m && !d.sure) return modal(`<h2>Erstat plads ${n}?</h2><p>Kopierer du hertil, slettes <b>${esc(m.club)}</b> (sæson ${m.season}).</p><div class="row"><button class="btn danger" data-act="copyslot" data-v="${n}" data-sure="1">Erstat den</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
     save(); const ok = writeCareer(n,S,true); closeModal(); toast(ok ? `En kopi af karrieren ligger på plads ${n}. Du spiller stadig plads ${SLOT}.` : 'Kopien kunne ikke gemmes: browserens lager er fuldt eller blokeret.'); renderView(); },
-  newcareer: () => { closeModal(); S = null; pickClub = null; renderStart(); },
-  quit: () => { if (M || !saveBeforeExit()) return; closeModal(); guideStep = 0; S = null; pickClub = null; renderStart(); },
+  newcareer: () => { closeModal(); S = null; showTitle(); },
+  quit: () => { if (M || !saveBeforeExit()) return; closeModal(); guideStep = 0; S = null; showTitle(); },
   rules: () => modal(`<h2>Styring i kampen</h2>${rulesControls()}<p class="muted small">Den fulde vejledning, også om hvordan hver egenskab bruges, finder du under Sådan spiller du i hovedmenuen.</p>`),
   nav: d => { VIEW = d.v; SEL = null; PICK = null; closeModal(); renderHub(); },
   skipKids:()=>{closeModal();continueWeek(true);},
@@ -1534,7 +1576,7 @@ document.addEventListener('change', e => {
   else if (t.dataset.act === 'tf' && t.tagName === 'SELECT') { TF[t.dataset.k] = t.dataset.k === 'pos' ? t.value : +t.value; TF.n = TF_STEP; renderView(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'tf-q') { TF.q = e.target.value; TF.n = TF_STEP; clearTimeout(ACT._q); ACT._q = setTimeout(() => { renderView(); const i = $('#tf-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!document.getElementById('modal').hidden) ACT.close(); else if (!M && document.querySelector('.quitx')) { e.preventDefault(); ACT.quitgame(); } });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!document.getElementById('modal').hidden) ACT.close(); else if (document.querySelector('.careerSetup,.saveList')) showTitle(); else if (!M && document.querySelector('.quitx')) { e.preventDefault(); ACT.quitgame(); } });
 
 function start(data) {
   setTimeout(() => { try { Backups.init(); } catch (e) { console.warn('Backup init', e); } }, 1500);   // after the first screen is up
