@@ -11,7 +11,7 @@ from check_career import SilentHandler
 
 def check(page):
     page.evaluate("""()=>{
-      HM.off=true;
+      HM.off=true; genWorld('dk');
       startCareer(1,'Test'); VIEW='training'; renderHub();
       practiceStart('pen'); cancelAnimationFrame(HRAF);
       hlRender=()=>{};

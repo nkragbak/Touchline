@@ -1420,6 +1420,7 @@ const ACT = {
   guideStop: () => { guideStep = 0; renderView(); },
   guideKick: () => { practiceStart('pen', true); if (M?.practice) guideStep = 0; },
   guideFinish,
+  guideDribble: () => { practiceExit(false); practiceStart('dribble',true); },
   guideThru,
   practice: practiceMenu, drill: d => practiceStart(d.v), retryDrill: practiceTry,
   drills: () => practiceExit(true), drillExit: () => practiceExit(false),

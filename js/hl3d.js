@@ -1373,6 +1373,7 @@ function g3Base() {
       pitch: 0.22+0.12*wide, dist: (8+7*wide)*TELE };
   }
   if (H.kind === 'corner') return { x: 34 + (H.cornerX - 34) * 0.12 + (b.x - H.cornerX) * 0.3, y: 7 + b.y * 0.3, z: 0, yaw: -Math.sign(H.cornerX - 34) * 0.5, pitch: 0.78, dist: 30 * TELE };
+  if (M?.practice?.key==='dribble') return { x:b.x, y:b.y-2, z:0.4, yaw:0, pitch:0.34, dist:23 };
   if (H.kind === 'pen' && !H.rebound) return { x: 34, y: 6, z: 0.5, yaw: 0.12, pitch: 0.52, dist: 19 * TELE };
   /* open play (and free-kicks once taken): the broadcast view. High in the stand to one side, attack running up
      the screen towards the far goal, about half the pitch in view. It pans gently after the ball, keeps a little
@@ -1590,11 +1591,11 @@ function g3RenderHL() {
     for (let x = 0; x <= 68; x += 4) { const p = proj(x, ol, 0); if (!p) { st = false; continue; } st ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); st = true; }
     cx.stroke(); cx.setLineDash([]);
   }
-  if (H.dribT && c && c.side === 'a' && (!(aim && aim.live) || H.ptr?.drib)) g3Arrow(c, H.dribT, '#46e07a', 'Dribling');
+  if (H.dribT && c && c.side === 'a' && (!(aim && aim.live) || H.ptr?.drib)) g3Arrow(c, H.dribT, '#46e07a', null);
   // names only where they matter: the man on the ball, the one you are aiming at, and the one the ball is going to
   const named = new Set([c, tgt && tgt.mate, H.kick && H.kick.to, H.ptr && H.ptr.down && H.ptr.mode === 'mate' ? H.ptr.ent : null]);
   for (const e of H.all) {
-    if (e.gk || e.ownGk || !named.has(e)) continue;
+    if (e.gk || e.ownGk || !named.has(e) || M.practice?.key==='dribble') continue;
     const p = proj(e.x, e.y, 2.6); if (!p || p[0] < -20 || p[0] > CW + 20) continue;
     const fs = clamp(p[2] * 0.42, 11, 15) * G3.us;
     cx.font = `600 ${fs}px Barlow, system-ui, sans-serif`; cx.textAlign = 'center';
@@ -1702,7 +1703,8 @@ function g3Arrow(from, to, col, label) {
 function g3Tag(t, col) { const u = G3.us; cx.font = `800 ${22 * u}px "Barlow Condensed", sans-serif`; cx.textAlign = 'left'; const w = cx.measureText(t).width + 20; cx.fillStyle = col; cx.fillRect(12, 12, w, 30 * u); cx.fillStyle = '#fff'; cx.fillText(t, 22, 12 + 23 * u); }
 function g3Hud() {
   thruHint();
-  g3Tag({ open: 'ÅBENT SPIL', fk: 'FRISPARK', corner: 'HJØRNESPARK', pen: 'STRAFFESPARK' }[H.kind] || '', 'rgba(6,18,12,.78)');
+  if (H.ptr?.drib && H.dribT) g3Tag('DRIBL', '#006039');
+  else g3Tag({ open: 'ÅBENT SPIL', fk: 'FRISPARK', corner: 'HJØRNESPARK', pen: 'STRAFFESPARK' }[H.kind] || '', 'rgba(6,18,12,.78)');
   { const u = G3.us; cx.font = `800 ${22 * u}px "Barlow Condensed", sans-serif`; drawMomentClock(u, 12 + cx.measureText('ÅBENT SPIL').width + 20 + 8, 12, 30 * u); }
   if (H.goalCh && !H.over) { const u = G3.us, t = '★ ' + H.goalCh.t; cx.font = `700 ${14 * u}px Barlow, sans-serif`; cx.textAlign = 'left'; const w = cx.measureText(t).width + 18, y = 12 + 34 * u + (H.paused ? 26 * u : 0); cx.fillStyle = 'rgba(255,210,63,.92)'; cx.fillRect(12, y, w, 24 * u); cx.fillStyle = '#10201a'; cx.fillText(t, 21, y + 17 * u); }
   if (H.paused) { const y = 12 + 50 * G3.us, t = 'PAUSE · DIT TRÆK'; cx.textAlign = 'left'; cx.font = `700 ${15 * G3.us}px Barlow, sans-serif`; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.5)'; cx.strokeText(t, 14, y); cx.fillStyle = '#fff'; cx.fillText(t, 14, y); }

@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-20 · Codex · 0.5.6 · Dribl og skyd
+- js/practice.js og js/ui.js tilføjer Dribl og skyd i træningsmenuen og som trin 3 af 4 mellem straffespark og stikning. I denne øvelse kræves mindst tre meters fremdrift med bolden og et skud for at score. js/hl.js, js/hl3d.js og js/rules.js giver trinvis hjælp, DRIBL i hjørnet og kamera bag spilleren i øvelsen. Almindelig driblestyring er uændret.
+- tools/check_career.py tester guide, gentagelse og scoring. tools/check_physics.py opretter nu verden før testkarrieren efter menuændringen i 0.5.0. Chromium med simuleret touch ved 844×390 fra træk til skud. Ingen fysisk enhedstest eller nye native builds. Afvent godkendelse før 0.5.7 om sprog og finpudsning.
 ### 2026-12-19 · Codex · 0.5.5 · Kampdag og kampafvikling
 - js/ui.js og index.html viser hvem der spiller chancerne. Delegering fremhæver Hurtig kamp, mens Spil kamp altid vælger egne chancer for denne kamp. Livepanelet viser styring og pause. Indstillinger pauser kampen og samler lyd, genudsendelser og hjælp. Ved slutfløjt kan karakterer rulles separat.
 - tools/check_career.py udvidet og bestået ved 1400×900 og 844×390. Desuden Chromium med simuleret touch ved 640×320, 844×390 og 1366×768 inkl. hurtig kamp til næste uge og separat test af skift mellem assistent og egen styring. Ingen fysisk enhedstest eller native builds. Afvent godkendelse før 0.5.6 om 3D-hjælp og Dribl og skyd.

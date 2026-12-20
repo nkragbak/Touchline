@@ -188,6 +188,7 @@ function hlLoop() {
     let sim = H.stop > 0 ? (H.stop -= real, 0) : real * sc;
     while (sim > 1e-6 && H) { const h = Math.min(sim, 1 / 120); hlUpdate(h); sim -= h; }
     if (!H) return;
+    if (M.practice?.key==='dribble') dribbleTip();
     H.realDt = real;
     SFX.crowdTo(H.over ? (H.res && H.res.kind === 'goal' ? 0.9 : 0.3) : 0.2 + 0.65 * clamp(1 - H.ball.y / 40, 0, 1));
     hlRender();
@@ -1202,6 +1203,10 @@ function dribGo(c, T) {
 }
 function pullRelease(p) {
   const u = pullOf(p); if (!u) return;
+  if (M.practice?.key==='dribble' && !H.ranWithBall && !u.drib) {
+    H.shortPull=true;
+    return;
+  }
   if (u.drib) { dribGo(u.c || H.ball.owner, kickPlan(u).T); return; }
   H.aim = { u, ct: { x: 0, y: 0 } };
   if (M.practice?.guided) guideShotTip();
@@ -1399,14 +1404,14 @@ function drawControls() {
   if (H.aim) return drawStrike();
   const p = H.ptr; if (!p || !p.down || p.mode !== 'sling') return;
   const c = kicker(); if (!c) return;
-  if (p.drib) { return hudLabel('Løber med bolden · styr med fingeren · skub ind mod ham for at stoppe og sigte'); }
+  if (p.drib) return hudLabel('Slip for at stoppe');
   const u = pullOf(p), cs = p.onKicker ? proj(c.x, c.y, 0.05) : [p.sx, p.sy];
   if (cs) { cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = 2; cx.setLineDash([4, 5]); cx.beginPath(); cx.moveTo(cs[0], cs[1]); cx.lineTo(p.x, p.y); cx.stroke(); cx.setLineDash([]); }
   if (!u) return hudLabel(p.far ? 'Trækket er fortrudt · slip for at tænke dig om' : 'Tryk på en medspiller for at aflevere · træk tilbage for at sigte');
   const pl = kickPlan(u), col = pl.kind === 'drib' ? '#46e07a' : pl.P < 0.5 ? '#ffe9a0' : pl.P < 0.97 ? '#ffd23f' : '#ff9f1c';
   if (pl.kind === 'drib') { g3Arrow(c, pl.T, col, null); return hudLabel('Drible · slip'); }
   kickArrow(pl, col);
-  hudLabel(`${kickName(pl)} · ${Math.round(pl.P * 100)}%${pl.P >= 0.97 && !u.first && !H.wait ? ' · træk længere for at løbe' : ''} · slip, og spark så til bolden`);
+  hudLabel(`${kickName(pl)} · ${Math.round(pl.P * 100)}%${pl.P >= 0.97 && !u.first && !H.wait ? ' · træk længere for at drible' : ''} · slip, og spark så til bolden`);
 }
 /* the arrow of a pull: the main direction of the ball */
 /* the arrow of a pull shows power, not where the ball ends up: it points the way the ball goes and grows with the pull
@@ -1538,7 +1543,7 @@ function drawAim(tgt) {
   if (H.windup) return;
   return g3Arrow(c, tgt, '#ffd23f', 'Tryk for at spille i rummet');
 }
-function hudLabel(t) { if (!t) return; const u = UIS; cx.textAlign = 'center'; cx.font = `700 ${16 * u}px Barlow, sans-serif`; const w = cx.measureText(t).width + 18; cx.fillStyle = 'rgba(6,18,12,.8)'; cx.fillRect(CW / 2 - w / 2, CH - 8 - 26 * u, w, 26 * u); cx.fillStyle = '#fff'; cx.fillText(t, CW / 2, CH - 8 - 8 * u); }
+function hudLabel(t) { if (!t || M?.practice?.key==='dribble') return; const u = UIS; cx.textAlign = 'center'; cx.font = `700 ${16 * u}px Barlow, sans-serif`; const w = cx.measureText(t).width + 18; cx.fillStyle = 'rgba(6,18,12,.8)'; cx.fillRect(CW / 2 - w / 2, CH - 8 - 26 * u, w, 26 * u); cx.fillStyle = '#fff'; cx.fillText(t, CW / 2, CH - 8 - 8 * u); }
 
 
 /* ---------- goal reels: every goal is kept as a recording and can be replayed ----------

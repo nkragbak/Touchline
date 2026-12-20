@@ -73,6 +73,20 @@ def check(browser, url, width, height):
       if(!H.over || H.banner!=='På stolpen!' || !H.res.tip.includes('midten') || H.ball.owner) throw Error('penalty rebound');
       H.overReal=1;
     """)
+    click("guideDribble")
+    run("""
+      if(H.ents.length!==2||M.practice.key!=='dribble'||!M.practice.guided) throw Error('drill setup');
+      end('goal');
+      if(M.practice.streak) throw Error('shot without run');
+      practiceTry();
+      H.ranWithBall=true; carryAcrossLine(H.ball.owner,34);
+      if(M.practice.streak) throw Error('carry without shot');
+      practiceTry();
+      if(H.ranWithBall||H.aim) throw Error('retry');
+      H.ranWithBall=true; H.shotInfo={taker:true}; end('goal');
+      if(M.practice.streak!==1) throw Error('dribble finish');
+      H.overReal=1;
+    """)
     click("guideThru")
     assert run("return M.practice?.key==='thru' && !!M.practice.guided && H.ents.some(e=>e.side==='a')")
     run("""G3.r.render=()=>{};H.wait=false;const e=H.ents.find(e=>e.side==='a'&&e!==H.ball.owner);
