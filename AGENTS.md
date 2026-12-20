@@ -109,6 +109,9 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-20 · Codex · Testudgivelse 0.5.7
+- Bygget fra af7d8cd med native/build.sh. native/android/AndroidManifest.xml har versionCode 12 og versionName 0.5.7. Windows x64 er usigneret. APK v2/v3 verificeret med samme certifikat som 0.4.6-b20. Begge indeholder identisk testet HTML.
+- Opdateret site/Touchline.exe, site/Touchline.apk, site/SHA256.txt og site/index.html til GitHub Pages og udgivelsen v0.5.7. Chromium-test fra gammel APK til ny med én kamp og intakt opdateringskopi. Ingen fysisk enhedstest.
 ### 2026-12-20 · Codex · 0.5.7 · Sprog og hjælp
 - js/rules.js og index.html samler Sådan spiller du i otte emner med genveje til guide og træningsbane. js/ui.js, js/game.js, js/home.js og js/practice.js bruger ens navne på menuer, gemte spil og talentoptag. Rettet fejlagtig henvisning ved gemmefejl og modstridende beskeder om automatisk gemning.
 - tools/check_career.py udvidet. Karriere, sikkerhedskopier og fysik bestået. Alle otte emner testet i Chromium ved 640×320, 844×390 og 1366×768 med simuleret touch. Ingen fysisk enhedstest. Sidste planlagte UX-batch, afvent brugerens vurdering. HTML-testversion alene, ingen ny EXE, APK eller ændring af downloadsiden.
