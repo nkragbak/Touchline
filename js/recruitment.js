@@ -117,12 +117,12 @@ Object.assign(ACT,{
 
 function budgetForecast() {
   const c=myClub(), u=U(), n=seasonWeeks()-S.week+(S.week?1:0);
-  const fixed=sponsorWeekly(c)-wageBill()-staffBill()-academyUpkeep(academyLv());
+  const fixed=sponsorWeekly(c)-wageBill()-staffBill()-stadiumWeekly(c)-academyUpkeep(academyLv());
   const home=(S.fixtures[c.div]||[]).flat().filter(f=>f.h===c.id && f.hg==null).length;
   const gate=Math.round(attendance(c,u.ticket)*(u.ticket*.45+3.5));
   const owing=(S.bonuses||[]).filter(b=>b.buyer===u.club).reduce((a,b)=>a+b.sum,0);
   return `<details class="panel"><summary>Forventet saldo · ${money(c.balance+n*fixed+home*gate)}</summary>
-  <p>${n} uger med ${money(fixed)} pr. uge fra sponsorer, løn og akademi. ${home} planlagte hjemmekampe med cirka ${money(gate)} pr. kamp.</p>
+  <p>${n} uger med ${money(fixed)} pr. uge fra sponsorer, løn, stadiondrift og akademi. ${home} planlagte hjemmekampe med cirka ${money(gate)} pr. kamp.</p>
   <p>Skøn ved dagens tilskuertal. Ekskl. nye kampe efter opdeling, præmier, transfers og bonusser.</p><p>Ved oprykning skylder vi ${money(owing)} i bonusser.</p></details>`;
 }
 function talentGroup() {

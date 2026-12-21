@@ -459,7 +459,7 @@ function submitWage(id, fee) {
 }
 function renewDialog(id, msg = '') {
   const p = P(id), dem = wageDemand(p);
-  modal(`<h2>Ny kontrakt: ${esc(fullname(p))}</h2><p class="muted">Lige nu ${money(p.wage)}/uge med ${p.contract} sæson${p.contract === 1 ? '' : 'er'} tilbage. Han ønsker omkring <b>${money(dem)}/uge</b>.</p>${msg ? `<p class="note">${msg}</p>` : ''}
+  modal(`<h2>Ny kontrakt: ${esc(fullname(p))}</h2><p class="muted">Lige nu ${money(p.wage)}/uge med ${p.contract} sæson${p.contract === 1 ? '' : 'er'} tilbage. Han ønsker omkring <b>${money(dem)}/uge</b>.${wageFor(p) * (1 + successPay()) > Math.max(p.wage, wageFor(p)) ? ` Kravet er højere, fordi vi ${U().seasons.at(-1).pos === 1 ? 'vandt ligaen' : 'sluttede i top 3'} sidste sæson.` : ''}</p>${msg ? `<p class="note">${msg}</p>` : ''}
   <div class="row2"><label class="fld"><span>Ugeløn (${currencyLabel()})</span><input id="wage" type="number" step="${toCur(25)}" value="${toCur(dem)}"></label>
   <label class="fld"><span>Varighed</span><select id="yrs">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${y === 3 ? 'selected' : ''}>${y} sæson${y > 1 ? 'er' : ''}</option>`).join('')}</select></label></div>
   <div class="row"><button class="btn go" data-act="submitrenew" data-id="${id}">Tilbyd</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
@@ -923,11 +923,11 @@ function vClub() {
     ${budgetForecast()}<section class="panel"><h3>Saldo over tid</h3><div class="fig spark"><svg id="balsvg"></svg></div></section>
     <section class="panel"><h3>Sidste uge${last ? ` <small>S${last.s} ${last.w ? 'uge ' + last.w : 'opstart'}</small>` : ''}</h3><ul class="kv money">${items}</ul></section>
   </div><div>
-    <section class="panel"><h3>Ugentlige udgifter og indtægter</h3><ul class="kv money"><li><span>Spillerløn</span><b>${money(wageBill())}</b></li><li><span>Stabsløn</span><b>${money(staffBill())}</b></li><li><span>Sponsorater</span><b class="posv">${money(sponsorWeekly(c))}</b></li></ul></section>
+    <section class="panel"><h3>Ugentlige udgifter og indtægter</h3><ul class="kv money"><li><span>Spillerløn</span><b>${money(wageBill())}</b></li><li><span>Stabsløn</span><b>${money(staffBill())}</b></li><li><span>Stadiondrift</span><b>${money(stadiumWeekly(c))}</b></li><li><span>Ungdomsakademi</span><b>${money(academyUpkeep(academyLv()))}</b></li><li><span>Sponsorater</span><b class="posv">${money(sponsorWeekly(c))}</b></li></ul></section>
     <section class="panel"><h3>Stadion</h3><p>Kapacitet <b>${c.cap.toLocaleString('da-DK')}</b>${u.expand ? ` · udvidelsen er klar om ${u.expand} uger` : ''}</p>
       <div class="ticket"><span>Billetpris</span><button class="btn sm" data-act="ticket" data-v="-2">−</button><b>${money(u.ticket)}</b><button class="btn sm" data-act="ticket" data-v="2">+</button></div>
       <p class="muted small">Forventet tilskuertal ${att.toLocaleString('da-DK')} (${Math.round(att / c.cap * 100)} % fyldt), omkring ${money(att * u.ticket * 0.45)} pr. hjemmekamp efter udgifter.</p>
-      <button class="btn" data-act="expand" ${u.expand ? 'disabled' : ''}>Byg 2.500 pladser mere (${money(1.5e6)}, 8 uger)</button></section>
+      <button class="btn" data-act="expand" ${u.expand ? 'disabled' : ''}>Byg 2.500 pladser mere (${money(1.5e6)}, 8 uger)</button><p class="muted small">De nye pladser koster ${money(2500 * SEAT_COST)} mere i drift om ugen, også når de er tomme.</p></section>
     ${academyPanel()}
     ${kitPanel(c)}
     <section class="panel"><h3>Karriere</h3><ul class="news">${hist || '<li class="muted">Første sæson i jobbet.</li>'}</ul></section>

@@ -101,7 +101,7 @@ button{cursor:pointer}
 .tbl tr.click,.tbl td.click{cursor:pointer}
 .tbl tr.click:hover td{background:color-mix(in srgb,var(--g2) 8%,transparent)}
 .tbl tr.me td{background:color-mix(in srgb,var(--acc) 12%,transparent);font-weight:600}
-.tbl .acts{display:flex;gap:6px;justify-content:flex-end}
+.tbl .acts{text-align:right;white-space:nowrap}.tbl .acts>*+*{margin-left:6px}
 .pot{color:#c68a00;letter-spacing:1px;white-space:nowrap}
 .kv{list-style:none;margin:0;padding:0}
 .kv li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -751,7 +751,7 @@ td.nm .fc{float:left;margin:0 12px 0 0}
   .stack td.nm b{font-size:15px;line-height:1.2}.stack td.nm small{display:block;font-size:12px;line-height:1.25}
   .stack td.nm .tag{justify-self:start}
   .stack .bar{width:52px}
-  .stack .acts,.tbl .acts{margin-left:auto;justify-content:flex-end}
+  .stack .acts,.tbl .acts{margin-left:auto;justify-content:flex-end}.stack .acts>*+*{margin-left:0}
   .stack .acts .btn{min-height:36px;padding:4px 12px}
   .stack td.pot::before{letter-spacing:0}
   .stack tr>td:first-child{display:block;white-space:normal;flex:0 1 auto;min-width:0}.stack tr>td:first-child small{display:block}

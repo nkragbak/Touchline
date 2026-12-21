@@ -109,6 +109,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-21 · Claude · Balance: målsnit i Hurtig kamp, økonomi og småfejl
+- js/match.js: `QUICK_FINISH = 1.8` i `autoChance`, kun når `U().auto` er slået til, og for begge hold. Hurtig kamp gav 1,6 mål pr. kamp mod 2,6 i `quickMatch`. Nu 2,58 mod 2,57 (1.200 kampe i fire verdener, neutral taktik). Kampe, hvor spilleren selv tager chancerne, er uændrede og ikke målt. "Alt frem" gav lidt flere point end Balance både før og nu (ca. 1,48 mod 1,40). Hold øje med det.
+- js/game.js: `stadiumWeekly` (`SEAT_COST` 1.6 pr. plads pr. uge, også i `budgetForecast` og på Kontor), `successPay` (egne spillere kræver 20 % mere ved forlængelse efter et mesterskab og 10 % efter top 3, regnet af `wageFor`, så det ikke hober sig op) og `clubBudget` (andre klubbers saldo trækkes halvvejs mod et mål hver sommer). En passiv topklub i Danmark lagde ca. 4,5 mio. enheder til side pr. sæson, nu ca. 2,5. Små klubber i 2. division har fortsat overskud.
+- Småfejl: "Released" og "(retired)" er oversat, stregen under knapperne på Transfers flugter (`.tbl .acts` er ikke længere flex på computer), og README nævner 11 lande.
+- Testet: de tre check-scripts samt Transfers, Kontor og kontraktdialog i Chromium ved 1400×900, 844×390 og 390×800. Ingen ny EXE eller APK. Artefaktet er opdateret og indeholder nu også 0.5-serien.
 ### 2026-12-20 · Codex · Android 0.5.9
 - native/android/AndroidManifest.xml versionCode 14, versionName 0.5.9. Udgivet fra 1b2ca36 med mindre touchcirkel. Opdateret site/Touchline.apk, site/SHA256.txt og site/index.html. Windows fortsat 0.5.8.
 - Verificeret v2/v3 og samme certifikat som 0.5.8. Karriere og opdateringskopi testet i Chromium med begge APK-filers HTML. Ingen fysisk enhedstest.

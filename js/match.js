@@ -146,13 +146,16 @@ function shotSpot(xg) { const d = clamp(-9.5 * Math.log(xg / 0.9) + rf(-3, 3), 6
 function shooterOf(s) { const mk = s === 'o' && M.plan && M.plan.k === 'mark' ? M.plan.mark : null; return wpick(M.on[s], x => (x.pos === 'FW' ? 3 : x.pos === 'MF' ? 1.3 : x.pos === 'DF' ? 0.25 : 0) * P(x.id).a.sho * (x.id === mk ? 0.35 : 1)); }
 function passerOf(s, not) { const c = M.on[s].filter(x => x.id !== not && x.pos !== 'GK'); return c.length ? wpick(c, x => P(x.id).a.pas * (x.pos === 'MF' ? 1.5 : 1)).id : null; }
 function gkOf(s) { const g = M.on[s].find(x => x.pos === 'GK') || M.on[s][M.on[s].length - 1]; return g ? g.id : null; }
+/* When the assistant plays the match, both sides finish like they do in quickMatch, so our league numbers match everyone else's.
+   Not when the player takes the chances himself: he scores at his own rate. */
+const QUICK_FINISH = 1.8;
 function autoChance(s, A, D, factor = 1) {
   const o = s === 'u' ? 'o' : 'u';
   if (!M.on[s].length) return;
   const sh = shooterOf(s), p = P(sh.id), gk = gkOf(o), g = gk ? P(gk) : null;
   if (factor === 1 && rnd() < 0.03) return penaltyAuto(s, s === 'u' ? (spOn('pen') ?? sh.id) : sh.id, gk);
   const q = rf(0.07, 0.3) * Math.pow(A.att / D.def, 1.1) * (s === 'u' ? 0.92 + U().staff.assistant.r / 100 : 1);
-  const pg = factor * clamp(q * (0.85 + (p.a.sho - 10) * 0.035) * (1.2 - (g ? g.a.gk : 8) / 40), 0.03, 0.55);
+  const pg = factor * clamp(q * (U().auto ? QUICK_FINISH : 1) * (0.85 + (p.a.sho - 10) * 0.035) * (1.2 - (g ? g.a.gk : 8) / 40), 0.03, U().auto ? 0.7 : 0.55);
   M.st.shots[s]++; M.st.xg[s] += pg; shotMo(s);
   const nm = pname(p), sp = shotSpot(pg);
   if (rnd() < pg) {

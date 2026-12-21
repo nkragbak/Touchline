@@ -508,6 +508,18 @@ function mail(title, body, type = 'news', data = null) {
 function wageBill() { return Math.round(clubPlayers(S.u.club).reduce((s, p) => s + wageShare(p), 0) + loansOut().reduce((s, p) => s + wageShare(p), 0)); }
 function staffBill() { return Object.values(S.u.staff).reduce((s, x) => s + (x ? x.wage : 0), 0); }
 function sponsorWeekly(c) { return Math.round((c.div === 1 ? 12000 : 6000) + c.rep * (c.div === 1 ? 220 : 120)); }
+/* stewards, pitch, power and upkeep: paid every week for every seat, full or empty */
+const SEAT_COST = 1.6;
+function stadiumWeekly(c) { return Math.round(c.cap * SEAT_COST); }
+/* a good season makes the squad dearer: our own players ask for more in the year after it.
+   It is added to the wage his level is worth, not to his current wage, so it doesn't pile up title after title. */
+function successPay() {
+  const l = U().seasons.at(-1);
+  if (!l || l.season !== S.season - 1) return 0;
+  return l.pos === 1 ? 0.2 : l.pos <= 3 ? 0.1 : 0;
+}
+/* what a club of this size can normally spend; other clubs' balances are pulled halfway there each summer */
+function clubBudget(c) { return c.div === 1 ? 2e6 + c.rep * 6e4 : 8e5 + c.rep * 2.5e4; }
 function attendance(c, price) {
   const t = table(c.div); const pos = t.findIndex(r => r.id === c.id) + 1;
   let demand = 0.45 + c.rep / 220 + (divSize() - pos) * 0.011 + (c.div === 1 ? 0.08 : 0);
@@ -547,7 +559,7 @@ function wageDemand(p) {
   if (from) w = Math.max(w, p.wage * 1.15);
   const repGap = from ? (from.rep - c.rep) / 100 : -0.05;
   w *= 1 + repGap * 1.4;
-  if (isMine(p) || (p.loan && p.loan.from === S.u.club)) { w = Math.max(p.wage, wageFor(p)) * (p.trait === 'Loyal' ? 0.95 : 1.05) * (p.morale < 40 ? 1.2 : 1); }
+  if (isMine(p) || (p.loan && p.loan.from === S.u.club)) { w = Math.max(p.wage, wageFor(p) * (1 + successPay())) * (p.trait === 'Loyal' ? 0.95 : 1.05) * (p.morale < 40 ? 1.2 : 1); }
   return Math.round(w / 25) * 25;
 }
 function willJoin(p) {
@@ -571,7 +583,7 @@ function transfer(p, toClub, fee) {
 }
 function release(p) {
   const comp = p.wage * 8 * Math.max(1, p.contract);
-  book('exp', 'Released ' + pname(p), -comp);
+  book('exp', 'Ophævet kontrakt: ' + pname(p), -comp);
   transfer(p, null, 0); p.contract = 0;
   return comp;
 }
@@ -916,6 +928,7 @@ function weekFinances(homeGame) {
   if (homeGame) { const att = attendance(c, u.ticket); u.lastGate = att; book('inc', `Billetindtægter, netto (${att.toLocaleString('da-DK')} tilskuere)`, Math.round(att * u.ticket * 0.45)); book('inc', 'Kampdag: kiosk og fanshop', Math.round(att * 3.5)); }
   book('exp', 'Spillerlønninger', -wageBill());
   book('exp', 'Lønninger til staben', -staffBill());
+  book('exp', 'Stadiondrift', -stadiumWeekly(c));
   book('exp', `Ungdomsakademi (niveau ${academyLv()})`, -academyUpkeep(academyLv()));
   if (u.expand > 0) { u.expand--; if (!u.expand) { c.cap += 2500; u.newStand=true; mail('Tribuneudvidelsen er færdig', `Stadion har nu plads til ${c.cap.toLocaleString('da-DK')}.`, 'board'); } }
   // AI balances drift
@@ -1013,7 +1026,7 @@ function endSeason() {
     p.age++; p.apps = 0; p.gls = 0; p.ast = 0; p.rsum = 0; p.yc = 0; p.ban = 0; p.cgls = 0;
     if (p.age >= 31) for (const k of ATTR) if (rnd() < (p.age - 30) * 0.07 * (p.trait === 'Professional' ? 0.6 : 1)) p.a[k] = Math.max(1, p.a[k] - 1);
     p.pot = Math.max(p.pot, ovr(p));
-    if (p.age >= 34 && rnd() < (p.age - 33) * 0.3) { if (p.club === u.club) leaving.push(fullname(p) + ' (retired)'); delete S.players[p.id]; continue; }
+    if (p.age >= 34 && rnd() < (p.age - 33) * 0.3) { if (p.club === u.club) leaving.push(fullname(p) + ' (stopper karrieren)'); delete S.players[p.id]; continue; }
     if (p.club != null) {
       p.contract--;
       if (p.contract <= 0) {
@@ -1042,7 +1055,11 @@ function endSeason() {
   summary.leaving = leaving; summary.youth = [];
   for (const p of clubPlayers(u.club)) if (p.contract === 1) mail(`Kontrakt: ${fullname(p)}`, `${esc(pname(p))} går ind i det sidste år af sin kontrakt. Tilbyd ham en ny aftale fra hans profil, ellers forlader han klubben gratis til sommer.`, 'contract', { pid: p.id });
   S.season++; S.week = 0; growDivisions(); makeFixtures(); makeCup();
-  for (const x of S.clubs) { x.fam = Math.max(60, x.fam - 10); x.balance = Math.max(x.balance, 200000); }
+  for (const x of S.clubs) {
+    x.fam = Math.max(60, x.fam - 10);
+    if (x.id !== u.club) x.balance = Math.round((x.balance + clubBudget(x)) / 2);
+    x.balance = Math.max(x.balance, 200000);
+  }
   u.fam = Math.max(50, u.fam - 10);
   for (const f in u.famMap) u.famMap[f] = Math.max(35, u.famMap[f] - 10);
   u.famMap[u.tac.formation] = u.fam;

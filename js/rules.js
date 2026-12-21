@@ -109,7 +109,8 @@ function vRules() {
     <li>Vælg <b>Spejderopgave</b> under Transfers. Du kan søge i 11 lande. Vælg position, styrke, alder og pris. Spejderen finder op til to spillere på én uge, tre på to uger eller fire på tre uger.</li>
     <li><b>Ca.</b> betyder, at prisen er et skøn. Tryk på Spejd for at få mere præcise tal. Følg en spiller fra hans profil for at sætte ham på ønskelisten.</li>
     <li>Åbn profilen, og vælg Afgiv bud. Først aftaler du prisen med klubben. Derefter aftaler du løn og kontrakt med spilleren. En klubløs spiller skal kun have en kontrakt.</li>
-    <li>Saldo efter køb viser, hvad du har tilbage efter transfersummen. Samlet spillerløn viser, hvad hele truppen vil koste om ugen med den nye spiller.</li></ul>
+    <li>Saldo efter køb viser, hvad du har tilbage efter transfersummen. Samlet spillerløn viser, hvad hele truppen vil koste om ugen med den nye spiller.</li>
+    <li>Efter en god sæson vil dine egne spillere have mere i løn, når de forlænger: op til 20 % mere efter et mesterskab og 10 % mere efter en plads i top 3. Stadiondriften betales hver uge for alle pladser, også de tomme.</li></ul>
   <h3>Leje</h3><ul class="rules">
     <li>Bed om at leje en anden klubs spiller fra hans profil (sæt flueben ved “Lejeemner” på Transfers for at finde dem). Klubber låner ikke en fast mand på førsteholdet ud og vil have deres unge til at spille, så et lejeophold afhænger af, hvor han vil passe ind på dit hold.</li>
     <li>Lejeopholdet løber til sæsonens afslutning. Du betaler en aftalt andel af hans løn plus et gebyr for ældre spillere. Lejede spillere kan ikke sælges, sættes til salg eller løses fra kontrakten; du kan sende én tilbage før tid. Op til ${LOAN_IN_MAX} ad gangen.</li>
