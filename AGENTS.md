@@ -91,7 +91,7 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
 - `js/recruitment.js` håndterer `u.watch`, `u.assignment`, `club.prospects`, `p.buyout` og `p.sellTo`. `S.bonuses` skal overleve managerens klubskifte. Talentholdet ligger adskilt fra `S.players` indtil kontrakt.
 - `js/career.js` gemmer manageren i `S.manager`, spillerrækker i `p.history` og rekorder i `club.records`. Ved jobskifte beholdes kalender og pokal via `startCareer(id,name,true)`. Ved fyring må pladsen ikke slettes. Ældre karrierer får historik fra første registrerede kamp. Nye felter er valgfrie i gemmeformat 2.
 - `js/international.js` registrerer ni ekstra ligaer og navne for 36 nationaliteter før verdensoprettelse. `internationalSeason` skal køre inden op- og nedrykning. `S.intl` indeholder sæsonens fire internationale turneringer. `S.europe` gemmer sidste sæsons kvalifikation og udenlandske tabeller. Ved landeskift oversætter moveLeague klubnumre med foreignId.
-- Kør `python tools/check_career.py` med Playwright og Chromium. Testen bruger en midlertidig lokal server og separate browserkontekster. Den klikker i begge formater og bruger også spilmotoren direkte. Kontrollér 3D særskilt.
+- Kør `python tools/check_career.py` og `python tools/check_live.py` med Playwright og Chromium. Testen bruger en midlertidig lokal server og separate browserkontekster. Den klikker i begge formater og bruger også spilmotoren direkte. Kontrollér 3D særskilt.
 - Ved udgivelse som Claude-artefakt skal alle nye scripts med i rækkefølgen fra `index.html`. Synkronisering via `window.claude` er ikke testet her.
 - Følg især mål pr. spillet chance, effekten af kort over flere sæsoner, hvor længe en uge tager på telefon, og gemmestørrelse efter mange sæsoner. Et fast testskud er ikke et estimat af en menneskelig spillers niveau.
 
@@ -109,6 +109,11 @@ Målet er, at valg på kontoret kan mærkes i den næste spilbare situation. Hol
   - noget, den næste bør vide (kendte begrænsninger, åbne idéer).
 
 ## Seneste ændringer
+### 2026-12-22 · Claude · Igangværende kampe gemmes
+- js/match.js: `S.live` er en kopi af `M` i karrierens gemte spil (`liveSnap`). `saveLive` gemmer ved mål, udskiftninger, faseskift, hver chance og hvert femte minut, og når appen skjules. `M.due` er en chance, der ikke er afgjort: den spilles igen efter genstart, og et mål, der allerede var gået ind, tæller. Bomskud står ved magt.
+- Alle veje ind i en karriere går gennem `openCareer()`. Brug den i stedet for `renderHub()` efter indlæsning, ellers kan en kamp omgås. Kampen åbner på pause. Kan kopien ikke bruges, starter kampen forfra med en besked. Nye felter på `M` skal kunne laves til JSON, eller fjernes i `liveSnap`.
+- Hovedmenuen viser "Kamp i gang" med stilling og minut. Under Indstillinger i kampen ligger "Gem kampen og gå til hovedmenuen". De ugentlige gendannelseskopier gemmes uden kampen. Genudsendelser af mål fra før genstarten gemmes ikke.
+- Ny test: `tools/check_live.py` lukker og genåbner spillet i åbent spil, pause, chance, straffesparkskonkurrence og efter slutfløjt. Den og de øvrige check-scripts er bestået i Chromium ved 1400×900 og 844×390. Ingen fysisk enhedstest. Ingen ny EXE eller APK.
 ### 2026-12-21 · Claude · Balance: målsnit i Hurtig kamp, økonomi og småfejl
 - js/match.js: `QUICK_FINISH = 1.8` i `autoChance`, kun når `U().auto` er slået til, og for begge hold. Hurtig kamp gav 1,6 mål pr. kamp mod 2,6 i `quickMatch`. Nu 2,58 mod 2,57 (1.200 kampe i fire verdener, neutral taktik). Kampe, hvor spilleren selv tager chancerne, er uændrede og ikke målt. "Alt frem" gav lidt flere point end Balance både før og nu (ca. 1,48 mod 1,40). Hold øje med det.
 - js/game.js: `stadiumWeekly` (`SEAT_COST` 1.6 pr. plads pr. uge, også i `budgetForecast` og på Kontor), `successPay` (egne spillere kræver 20 % mere ved forlængelse efter et mesterskab og 10 % efter top 3, regnet af `wageFor`, så det ikke hober sig op) og `clubBudget` (andre klubbers saldo trækkes halvvejs mod et mål hver sommer). En passiv topklub i Danmark lagde ca. 4,5 mio. enheder til side pr. sæson, nu ca. 2,5. Små klubber i 2. division har fortsat overskud.

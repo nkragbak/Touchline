@@ -1085,7 +1085,7 @@ function useSlot(n) { SLOT = n; Store.set('tl.slot', String(n)); }
 function metaOf(s) {
   const c = s.clubs[s.u.club]; let pos = null;
   try { if (s === S && S.week > 1) pos = posOf(c.id); } catch (e) { /* table not ready */ }
-  return { club: c.name, short: c.short, c1: c.c1, c2: c.c2, mgr: s.u.name, season: s.season, week: s.week, div: c.div, pos, at: Date.now(), nation: s.nation, trophies: s.manager?.titles?.length ?? (s.u.trophies || []).length };
+  return { club: c.name, short: c.short, c1: c.c1, c2: c.c2, mgr: s.u.name, season: s.season, week: s.week, div: c.div, pos, at: Date.now(), live: s.live ? liveLabel(s) : null, nation: s.nation, trophies: s.manager?.titles?.length ?? (s.u.trophies || []).length };
 }
 // Keep recovery data outside localStorage's small quota. Native bundles replace
 // the marker with a fingerprint of the game so updates cannot miss a backup.
@@ -1123,6 +1123,8 @@ const Backups = {
     this.queue(async()=>{
       const s=JSON.parse(raw);
       if(!s?.clubs?.[s.u?.club]||!s.players||!s.fixtures)return;
+      // the copies are from before a week's match: without this a restored one could open at its final whistle
+      if(s.live && !upgrade){ delete s.live; raw=JSON.stringify(s); }
       const item={raw,at:Date.now(),n,upgrade};
       await this.transaction(store=>{
         if(upgrade)store.put(item,n+'-update');
@@ -1156,6 +1158,7 @@ const Backups = {
     return rows.flat().filter(x=>!n||x.n===n).sort((a,b)=>b.at-a.at);
   }
 };
+function liveLabel(s) { const m = s.live, us = m.g.u, them = m.g.o; return `Kamp i gang: ${m.home ? us + '–' + them : them + '–' + us}, ${Math.min(m.min, m.et ? 120 : 90)}′`; }
 function writeCareer(n,s,replace=false) {
   const prev=Store.getJSON(metaKey(n));
   const changed=replace||!prev||prev.season!==s.season||prev.week!==s.week;
@@ -1169,6 +1172,8 @@ function writeCareer(n,s,replace=false) {
 function save(replace=false) {
   if (!S || !S.u) return true;
   S.ver = SAVE_VER;
+  const live = liveSnap();
+  if (live) S.live = live; else delete S.live;
   const ok = writeCareer(SLOT,S,replace);
   if (!ok && !SAVE_WARNED && typeof toast === 'function') { SAVE_WARNED = true; toast('Kunne ikke gemme. Gå til Kontor → Gem og sikkerhedskopi, før du lukker spillet.'); }
   return ok;

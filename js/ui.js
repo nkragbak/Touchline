@@ -52,7 +52,7 @@ function ago(t) { if (!t) return 'for et stykke tid siden'; const m = Math.round
 const firstFree = () => { for (let n = 1; n <= SLOTS; n++) if (!slotMeta(n)) return n; return null; };
 function slotsPanel() {
   const ms = Array.from({ length: SLOTS }, (_, i) => slotMeta(i + 1)), any = ms.some(Boolean), tgt = NEWSLOT ?? firstFree() ?? SLOT;
-  const card = (m, n) => m ? `<div class="career-slot"><span class="crestw">${crest({ c1: m.c1, c2: m.c2, short: m.short, name: m.club }, 34)}</span><span class="sl"><b>${esc(m.club)}</b><small>${esc(m.mgr || '')} · sæson ${m.season}, ${m.week ? 'uge ' + m.week : 'opstart'} · ${m.div}. division${m.pos ? ', nr. ' + m.pos : ''}${m.trophies ? ` · ${m.trophies} trofæ${m.trophies > 1 ? 'er' : ''}` : ''}</small><small class="muted">Plads ${n} · gemt ${ago(m.at)}</small></span>
+  const card = (m, n) => m ? `<div class="career-slot"><span class="crestw">${crest({ c1: m.c1, c2: m.c2, short: m.short, name: m.club }, 34)}</span><span class="sl"><b>${esc(m.club)}</b><small>${esc(m.mgr || '')} · sæson ${m.season}, ${m.week ? 'uge ' + m.week : 'opstart'} · ${m.div}. division${m.pos ? ', nr. ' + m.pos : ''}${m.trophies ? ` · ${m.trophies} trofæ${m.trophies > 1 ? 'er' : ''}` : ''}</small>${m.live ? `<small>${esc(m.live)}</small>` : ''}<small class="muted">Plads ${n} · gemt ${ago(m.at)}</small></span>
       <span class="sacts"><button class="btn go" data-act="loadslot" data-v="${n}">Fortsæt</button><button class="btn ghost moreSlot" data-act="slotmenu" data-v="${n}" aria-label="Administrér karriere ${n}">•••</button></span></div>`
     : `<div class="career-slot empty ${tgt === n ? 'tgt' : ''}"><span class="sl"><b>Tom plads ${n}</b><small class="muted">${tgt === n ? 'Din nye karriere gemmes her' : 'Ledig'}</small></span><span class="sacts"><button class="btn ghost sm" data-act="newslot" data-v="${n}">Start her</button></span></div>`;
   return `<section class="slots"><h2>${any ? 'Mine karrierer' : 'Karrierer'}</h2>${ms.map((m, i) => card(m, i + 1)).join('')}
@@ -67,7 +67,7 @@ function mainMenu() {
   const m=last?.m;
   const actions=startPage==='saves' ? `<button class="btn ghost" data-act="title">‹ Hovedmenu</button>${slotsPanel()}` :
     `<div class="titleActions">
-      ${m?`<button class="btn go resumeGame" data-act="loadslot" data-v="${last.n}">${crest(m,44)}<span>Fortsæt spil<small>${esc(m.club)} · Sæson ${m.season} · ${m.week?'Uge '+m.week:'Opstart'}</small></span><i>›</i></button>`:''}
+      ${m?`<button class="btn go resumeGame" data-act="loadslot" data-v="${last.n}">${crest(m,44)}<span>Fortsæt spil<small>${esc(m.club)} · Sæson ${m.season} · ${m.live?esc(m.live):m.week?'Uge '+m.week:'Opstart'}</small></span><i>›</i></button>`:''}
       <button class="btn ${m?'':'go'}" data-act="createCareer">Ny karriere <i>›</i></button>
       ${m?'<button class="btn" data-act="careers">Mine karrierer <i>›</i></button>':''}
       <button class="btn" data-act="importdlg">Importér en karriere <i>›</i></button>
@@ -1066,7 +1066,8 @@ function matchOptions() {
   panel.innerHTML=`<section class="pbox matchOptions"><div class="row"><h2>Kampen er sat på pause</h2>
     <button class="btn go" data-act="resume">Tilbage til kampen</button></div>
     <div class="row"><button class="btn${oppRepPref() ? ' on' : ''}" data-act="oprepset" aria-pressed="${oppRepPref()}" title="Vis en kort genudsendelse, når modstanderen scorer">Deres mål: ${oppRepPref() ? 'genudsendelse' : 'spring over'}</button><button class="btn${SFX.on ? ' on' : ''}" data-act="sound" aria-pressed="${SFX.on}" title="Publikum, spark og fløjt">Lyd: ${SFX.on ? 'til' : 'fra'}</button></div>
-    <details><summary>Sådan styrer du spillerne</summary>${rulesControls()}</details></section>`;
+    <details><summary>Sådan styrer du spillerne</summary>${rulesControls()}</details>
+    <div class="row"><button class="btn ghost" data-act="leaveMatch">Gem kampen og gå til hovedmenuen</button></div></section>`;
 }
 function massistBtn() { const on = !!U().auto; return `<button class="btn massist${on ? ' on' : ''}" data-act="massist" aria-pressed="${on}" title="${on ? 'Spil selv chancerne igen' : 'Assistenten afvikler resten af kampens chancer for dig'}"><small>Chancer · ${on?'Assistenten':'Du spiller'}</small>${on?'Tag selv over':'Lad assistenten spille'}</button>`; }
 function renderMatch() {
@@ -1177,6 +1178,7 @@ function renderMUI() {
 }
 function renderPanel() {
   const e = document.getElementById('mpanel'); if (!e || !M) return;
+  queueMicrotask(() => saveLive(true)); // once the change that opened or redrew the panel is complete
   e.hidden = false;
   if (M.phase === 'ft') {
     const rows = Object.entries(M.played.u).map(([id, pos]) => ({ p: P(+id), pos, r: M.rat[id] })).filter(x => x.p).sort((a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos));
@@ -1445,8 +1447,8 @@ const ACT = {
     useSlot(tgt); NEWSLOT = null; startCareer(pickClub, n); S.u.diff = START_DIFF; VIEW = 'home'; save(true); renderHub();
     if (!Store.get('tl.guideShown')) { offerGuide(); Store.set('tl.guideShown', '1'); }
   },
-  loadgame: () => { S = loadSave(); VIEW = 'home'; renderHub(); },
-  loadslot: d => { const s = loadSave(+d.v); if (!s || !s.u) return toast('Den gemte karriere kunne ikke læses.'); useSlot(+d.v); S = s; VIEW = 'home'; HSEL = null; PICK = null; renderHub(); },
+  loadgame: () => { S = loadSave(); openCareer(); },
+  loadslot: d => { const s = loadSave(+d.v); if (!s || !s.u) return toast('Den gemte karriere kunne ikke læses.'); useSlot(+d.v); S = s; openCareer(); },
   title: showTitle,
   careers: () => { closeModal();startPage='saves';renderStart(); },
   createCareer: () => createCareer(),
@@ -1498,7 +1500,7 @@ const ACT = {
     if (m && !d.sure) return modal(`<h2>Erstat plads ${n}?</h2><p>Importerer du her, slettes <b>${esc(m.club)}</b> (sæson ${m.season}).</p><div class="row"><button class="btn danger" data-act="doimport" data-v="${n}" data-sure="1">Erstat den</button><button class="btn ghost" data-act="importBack">Tilbage</button></div>`);
     IMP.s.ver=SAVE_VER;
     if(!writeCareer(n,IMP.s,true))return toast('Kunne ikke gemme kopien. Kontrollér ledig plads.');
-    useSlot(n); S = IMP.s; IMP = null; closeModal(); VIEW = 'home'; HSEL = null; PICK = null; renderHub(); toast(`Karrieren er importeret til plads ${n}.`); },
+    useSlot(n); S = IMP.s; IMP = null; closeModal(); openCareer(); toast(`Karrieren er importeret til plads ${n}.`); },
   copyslot: d => { const n = +d.v, m = slotMeta(n);
     if (m && !d.sure) return modal(`<h2>Erstat plads ${n}?</h2><p>Kopierer du hertil, slettes <b>${esc(m.club)}</b> (sæson ${m.season}).</p><div class="row"><button class="btn danger" data-act="copyslot" data-v="${n}" data-sure="1">Erstat den</button><button class="btn ghost" data-act="close">Annullér</button></div>`);
     save(); const ok = writeCareer(n,S,true); closeModal(); toast(ok ? `En kopi af karrieren ligger på plads ${n}. Du spiller stadig plads ${SLOT}.` : 'Kopien kunne ikke gemmes: browserens lager er fuldt eller blokeret.'); renderView(); },
@@ -1624,6 +1626,7 @@ const ACT = {
   matchOptions,
   mpause: () => { if (!M || MO || M.phase !== 'run') return; M.phase = 'pause'; clearTimeout(MT); renderPanel(); renderMUI(); },
   resume: () => resume(),
+  leaveMatch: () => leaveMatch(),
   msub: d => mShowPlayer(+d.id),
   min: d => mShowPlayer(+d.id),
   mtac: d => { M.tac.u[d.k] = +d.v; renderPanel(); },
@@ -1681,9 +1684,9 @@ function start(data) {
   setTimeout(() => { try { Backups.init(); } catch (e) { console.warn('Backup init', e); } }, 1500);   // after the first screen is up
   if (data && data.clubs && data.u) S = data;
   else { const s = loadSave(); if (s && s.u) { S = null; } }
-  if (S && S.u) renderHub(); else renderStart();
+  if (S && S.u) openCareer(); else renderStart();
 }
-window.claude?.hot?.snapshot?.(() => S);
+window.claude?.hot?.snapshot?.(() => { saveLive(true); return S; });
 // Start only once every script has run: loading a save uses functions from files after this one (career.js).
 function boot() { window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

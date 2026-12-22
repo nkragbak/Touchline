@@ -60,9 +60,64 @@ function loop() {
   if (!M || M.phase !== 'run') return;
   const wait = M.goalUntil - performance.now();
   if (wait > 0) { MT = setTimeout(loop, wait); return; }
+  saveLive();
   tick();
+  saveLive();
   if (M && M.phase === 'run') MT = setTimeout(loop, SPEEDS[M.speed]);
 }
+/* ---------- a match in progress survives a closed app ----------
+   S.live is a copy of M inside the career save, so the players and the match are always from the same moment.
+   M.due is a key chance that has started but isn't settled: after a restart it is played again, and a goal that
+   had already gone in ({ goal }) still counts. */
+function liveSnap() {
+  if (!M || M.practice) return null;
+  // halfway through a chance the numbers are half updated: keep the copy from just before it
+  if (M.phase === 'moment' && H && !H.over) return S.live;
+  const { fix, reels, goalUntil, rep, ...m } = M;
+  return JSON.parse(JSON.stringify({ ...m, h: fix.h, a: fix.a }));
+}
+let LIVE_KEY = '';
+/* cheap enough to call every minute: it only writes when something has happened, or every fifth minute */
+function saveLive(force) {
+  if (!M || M.practice || !S?.u) return;
+  const key = [M.no, M.phase, M.g.u, M.g.o, M.subs.u, M.due ? M.min : '', Math.floor(M.min / 5)].join();
+  if (!force && key === LIVE_KEY) return;
+  LIVE_KEY = key; save();
+}
+function chanceDone(kind, scorer, ast) {
+  M.due = kind === 'goal' && scorer ? { goal: [scorer.id, ast && ast !== scorer.id ? ast : null] } : null;
+  saveLive(true);
+}
+/* every way into a career goes through here, so a match in progress can't be stepped around */
+function openCareer() {
+  VIEW = 'home'; HSEL = null; PICK = null;
+  if (!S.live || S.u.sacked) return renderHub();
+  try {
+    const { h, a, ...m } = S.live, fix = nextFix();
+    if (!fix || fix.hg != null || fix.h !== h || fix.a !== a) throw Error('fixture');
+    const ids = [...m.on.u, ...m.on.o].map(x => x.id).concat(m.bench.u, m.bench.o);
+    if (ids.some(id => !P(id))) throw Error('players');
+    renderHub();
+    M = { ...m, fix };
+    if (['run', 'pre', 'moment', 'oprep'].includes(M.phase)) M.phase = 'pause';
+    renderMatch(); renderPanel();
+    if (!U().auto && !g3Init()) { U().auto = true; renderMUI(); }
+    toast(M.phase === 'ft' ? 'Kampen er slut. Her er resultatet.' : `Kampen fortsætter, hvor du slap: ${clockTxt()} ${scoreText()}.`);
+  } catch (e) {
+    console.warn('Match not resumed', e);
+    M = null; MO = null; delete S.live; hidePanelRoot(); renderHub();
+    toast('Den igangværende kamp kunne ikke hentes. Den starter forfra.');
+  }
+}
+function hidePanelRoot() { document.getElementById('matchroot').innerHTML = ''; document.body.classList.remove('inmatch'); }
+/* from the pause menu: save the match and go back to the title screen */
+function leaveMatch() {
+  if (!M || M.practice || MO || !saveBeforeExit()) return;
+  clearTimeout(MT); setupCanvas.ro?.disconnect();
+  M = null; S = null; hidePanelRoot(); showTitle();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveLive(true); });
+window.addEventListener('pagehide', () => saveLive(true));
 function oppClub() { return clubById(M.opp); }
 function rate(id, d) { if (M.rat[id] != null) M.rat[id] = clamp(M.rat[id] + d, 3, 10); }
 
@@ -122,11 +177,11 @@ function chance(side, A, D) {
 }
 /* a beat of warning before play cuts to a key moment: what is happening, then the highlight */
 const PRE_MS = 2600;
-function headsUp(A, D) {
-  const kind = rnd() < 0.1 ? 'fk' : rnd() < 0.13 ? 'corner' : 'open';
+function headsUp(A, D, again) {
+  const kind = again || (rnd() < 0.1 ? 'fk' : rnd() < 0.13 ? 'corner' : 'open');
   const scene = kind === 'open' ? attackScene() : kind==='fk' && rnd()<.35 ? {quick:true,text:'Hurtigt frispark! Muren er ikke på plads.'} : null;
   const t = scene?.text || (kind === 'corner' ? 'Hjørnespark til os!' : 'Frispark på skudafstand!');
-  M.phase = 'pre'; clearTimeout(MT); say(t, 'key');
+  M.phase = 'pre'; M.due = { kind }; clearTimeout(MT); say(t, 'key');
   showPre(kind, t, PRE_MS, () => {
     if (!M || M.phase !== 'pre') return;
     startHL(A, D, kind, scene);
@@ -285,7 +340,15 @@ function fullTime() {
 function resume() {
   if (!M) return;
   if (M.forceSub) return;
-  M.phase = 'run'; hidePanel(); renderMUI(); loop();
+  M.phase = 'run'; hidePanel(); renderMUI();
+  const due = M.due; M.due = null;
+  if (due?.goal) goal('u', due.goal[0], due.goal[1], 'gør det færdigt', true);
+  else if (due) {
+    const mu = muNow(), A = R('u', mu), D = R('o', mu);
+    if (!U().auto) { headsUp(A, D, due.kind); return saveLive(); }
+    autoChance('u', A, D);
+  }
+  loop();
 }
 function teamTalk(kind) {
   const d = M.g.u - M.g.o, a = U().staff.assistant.r;

@@ -139,6 +139,7 @@ function vRules() {
   <details class="helpTopic"><summary>Gemte spil og sikkerhedskopier</summary>
   <h3>Gemning og sikkerhedskopier</h3><ul class="rules">
     <li>${storageOK()?"Touchline gemmer automatisk på denne enhed.":"<b>Touchline kan ikke gemme på denne enhed. Tag en sikkerhedskopi, før du lukker spillet.</b>"} Du har ${SLOTS} pladser. Åbn <b>Mine karrierer</b> i hovedmenuen for at se dine gemte spil.</li>
+    <li><b>Midt i en kamp.</b> Kampen gemmes løbende. Lukker du spillet, fortsætter kampen på pause, næste gang du åbner karrieren. En chance, der ikke var afgjort, spilles igen.</li>
     <li><b>Lav en kopi.</b> Gå til Kontor → Gem og sikkerhedskopi. Vælg Sikkerhedskopiér karrieren, og gem filen eller gemmekoden et sikkert sted. Hvis du sletter spillets lokale data, mister du også de lokale karrierer.</li>
     <li><b>Skift enhed.</b> Vælg Importér en karriere i hovedmenuen på den nye enhed. Åbn filen, eller indsæt gemmekoden.</li>
     <li><b>Prøv noget af.</b> Brug Kopiér til plads under Kontor for at spille videre på en kopi.</li></ul>

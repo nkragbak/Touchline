@@ -10,7 +10,7 @@ const Cloud = {
   key(k) { for (let n = 1; n <= SLOTS; n++) if (k === slotKey(n) || k === metaKey(n)) return n; return 0; },
   head(n) { return this.db.doc(`data/users/${this.uid}/save-${n}`); },
   part(n, k) { return this.db.doc(`data/users/${this.uid}/save-${n}-p${k}`); },
-  later(n) { if (!this.ok) return; clearTimeout(this.timers[n]); this.timers[n] = setTimeout(() => this.queue(() => this.push(n)), 2500); },
+  later(n) { if (!this.ok) return; clearTimeout(this.timers[n]); this.timers[n] = setTimeout(() => this.queue(() => this.push(n)), M ? 20000 : 2500); },
   flush() { for (const n in this.timers) { clearTimeout(this.timers[n]); delete this.timers[n]; this.queue(() => this.push(+n)); } },
   queue(f) { this.chain = this.chain.then(f).catch(e => console.warn('Cloud save', e && (e.code || e.message || e))); return this.chain; },
   async pack(txt) {
@@ -77,7 +77,7 @@ const Cloud = {
     if (!got.length) return;
     if (!S || !S.u) { if (typeof renderStart === 'function' && document.querySelector('.start')) renderStart(); toast('Dine karrierer er hentet fra din Claude-konto.'); }
     else if (got.includes(SLOT) && !(typeof M !== 'undefined' && M)) {
-      const s = loadSave(SLOT); if (s && s.u) { S = s; HSEL = null; PICK = null; renderHub(); toast('Hentede en nyere udgave af karrieren fra din anden enhed.'); }
+      const s = loadSave(SLOT); if (s && s.u) { S = s; openCareer(); toast('Hentede en nyere udgave af karrieren fra din anden enhed.'); }
       else { S = null; renderStart(); }
     }
   },

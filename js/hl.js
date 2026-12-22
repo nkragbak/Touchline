@@ -22,7 +22,7 @@ function mkEnt(id, side, x, y, gk = false) {
 function startHL(A, D, kind, scene) {
   clearTimeout(MT); M.phase = 'moment';
   const out = M.on.u.filter(x => x.pos !== 'GK'), oo = M.on.o.filter(x => x.pos !== 'GK');
-  if (out.length < 3 || oo.length < 3) { M.phase = 'run'; return autoChance('u', A, D); }
+  if (out.length < 3 || oo.length < 3) { M.phase = 'run'; M.due = null; return autoChance('u', A, D); }
   kind = kind || (rnd() < 0.1 ? 'fk' : rnd() < 0.13 ? 'corner' : 'open');
   H = { kind, A, D, t: 0, ents: [], ball: { x: 34, y: 30, z: 0, vx: 0, vy: 0, vz: 0, curl: 0, owner: null }, wait: kind !== 'open', ptr: null, hover: null, queued: null, kick: null, shot: null, over: false, overReal: 0, res: null, tackleCD: 1, ignore: null, ignoreT: 0, lastPasser: null, recv: null, dribT: null, slow: 0, markT: 0, note: '' };
   { const w = weatherNow(); FRIC = w.wet === 2 ? 3.1 : w.wet ? 3.5 : w.snow ? 5.4 : 4.2; }
@@ -1041,6 +1041,7 @@ function end(kind, who, wood) {
   if (G3.active && (kind === 'goal' || kind === 'saved')) g3Fx(kind === 'goal' ? 'goal' : 'save');
   if (kind === 'goal') { SFX.net(); SFX.roar(true); } else if (kind === 'saved') SFX.thud(); else if (kind === 'miss') SFX.roar(false);
   if (kind === 'goal') { M.hlGoals = (M.hlGoals || 0) + 1; H.goalFrame = (H.rec || []).length; }
+  if (!M.practice) chanceDone(kind, sh, H.assist);
   renderMUI();
 }
 function hlFinish() {
@@ -1051,7 +1052,7 @@ function hlFinish() {
     const gf = H.goalFrame, a = Math.max(0, gf - 150), rec = H.rec.slice(a, gf + 40);
     reel = { all: H.all.slice(), rec, FS: strikeFrame(rec, gf - a), arrive: gf - a, opp: !!H.opp, kind: H.kind };
   }
-  H = null; MO = null; M.phase = 'run';
+  H = null; MO = null; M.phase = 'run'; M.due = null;
   g3EndCel(); SFX.crowdStop();
   if (r.kind === 'goal' && sh && !r.counted) goal('u', sh.id, ast && ast !== sh.id ? ast : null, r.carried ? 'løber bolden i mål' : pick(['gør det færdigt', 'banker den ind', 'vælger sit hjørne', 'fyrer den ind', 'overlister målmanden']), true);
   if (reel) { keepReel(reel, 'u', sh.id, ast && ast !== sh.id ? ast : null); if (r.counted && r.txt0) reel.txt = r.txt0; }
