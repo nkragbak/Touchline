@@ -19,6 +19,7 @@ python3 -m http.server 8000
 | `js/matchups.js` | Taktiske fordele mellem to opstillinger |
 | `js/match.js` | Den levende kamp, minut for minut |
 | `js/hl.js`, `js/hl3d.js`, `js/player.js` | Nøglesituationerne i 3D og spillermodellen |
+| `js/practice.js`, `js/play.js` | Træningsbanen og prototypen Dit træk |
 | `js/ui.js` | Skærmene og handlingerne |
 | `js/report.js` | Kampanalysen |
 | `js/home.js`, `js/home3d.js` | Klubbens forside og stadion i 3D |

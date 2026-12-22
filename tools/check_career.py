@@ -172,6 +172,21 @@ def check(browser, url, width, height):
         if(before!==JSON.stringify(S)) throw Error('practice changed career');
       }
     """)
+    # Dit træk: a well-timed move comes off far more often than a badly timed one, and leaves no match behind.
+    done = run("""
+      const render=hlRender, played=early=>{
+        practiceStart('play'); let n=0;
+        for(let a=0;a<25;a++){
+          practiceTry(); cancelAnimationFrame(HRAF); hlRender=()=>{}; const Q=H.play;
+          for(let i=0;i<1500&&!H.over&&Q.on;i++){ const q=playCue(); if(q&&q.early<=early)playTap(); hlUpdate(1/120); }
+          if(Q.done) n++;
+          if(!H.over) end('miss');
+        }
+        practiceExit(false); return n;
+      };
+      delete U().play; const r=[played(0),played(.8),U().play.tries,!!M]; hlRender=render; delete U().play; save(); return r;
+    """)
+    assert done[0] >= 18 and done[1] <= 10 and done[2:] == [50, False], done
     nav("squad")
     for order, descending in [("value", True), ("cheap", False)]:
         page.select_option("#squadOrder", order)

@@ -1431,6 +1431,9 @@ const ACT = {
   guideFinish,
   guideDribble: () => { practiceExit(false); practiceStart('dribble',true); },
   guideThru,
+  playBoard, playGo: () => { closeModal(); practiceStart('play'); },
+  pbMode: d => { PB.mode = d.v; pbDraw(); }, pbUndo: () => { playNow().legs.pop(); pbChanged(); },
+  pbReset: () => { const p = playNow(); p.men.forEach(m => m.run = []); p.legs = []; PB.mode = 'place'; pbChanged(); },
   practice: practiceMenu, drill: d => practiceStart(d.v), retryDrill: practiceTry,
   drills: () => practiceExit(true), drillExit: () => practiceExit(false),
   pickclub: d => {

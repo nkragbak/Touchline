@@ -842,6 +842,12 @@ td.nm .fc{float:left;margin:0 12px 0 0}
 .guideBar{display:flex;align-items:center;gap:10px;background:#e4f5ea;color:#123629;padding:12px;border-radius:12px;margin-bottom:12px;flex-wrap:wrap}
 .guideBar>div{flex:1 1 270px}.guideBar+.vhead [data-act=autopick]{outline:3px solid #228353}
 @media(max-height:500px){.guideBar{padding:7px;font-size:14px;gap:6px}}
+.playEntry{display:grid;gap:2px;width:100%;padding:12px}.playEntry small{font-weight:500}
+.mbox.playmk{width:min(1100px,100%);padding:14px 18px}.pbHead{display:flex;align-items:center;gap:16px;margin:0 44px 10px 0}.pbHead h2{margin:0}.pbHead label{display:flex;align-items:center;gap:8px;margin-left:auto}.pbHead input{width:min(200px,34vw)}
+.pbGrid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}#playSvg{width:100%;max-height:calc(100dvh - 110px);touch-action:none;border-radius:10px;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#playSide{display:grid;gap:10px}#playSide p{margin:0}
+@media(max-width:700px){.pbGrid{grid-template-columns:1fr}}
+@media(max-height:500px){.mbox.playmk{padding:6px 12px}.pbHead{margin-bottom:4px}.pbHead h2{font-size:20px}.pbGrid{grid-template-columns:minmax(0,1fr) 240px}#playSvg{max-height:calc(100dvh - 80px)}#playSide{gap:6px;font-size:13px}}
 .drills{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:12px 0}
 .drills .btn{display:grid;gap:4px;padding:12px 6px}.drills small{color:#25634a}
 .practiceBar{display:flex;align-items:center;justify-content:center;gap:12px;padding:5px max(8px,env(safe-area-inset-left));background:#122c22}
@@ -1506,6 +1512,7 @@ setTimeout(() => {
 <script src="js/hl3d.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/practice.js"></script>
+<script src="js/play.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/recruitment.js"></script>
 <script src="js/assistant.js"></script>

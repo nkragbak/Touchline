@@ -40,6 +40,7 @@ function startHL(A, D, kind, scene) {
         const target = out.filter(x=>x!==car).sort((a,b)=>P(b.id).a.phy-P(a.id).a.phy)[0];
         if (!mates.includes(target)) mates[0]=target;
       }
+      if (scene.ids) mates.splice(0, mates.length, ...scene.ids.map(id => out.find(x => x.id === id)));
       mates.splice(scene.a); defs.splice(scene.d);
     }
     const cy = scene ? clamp(scene.y-(q-1)*6,5,40) : clamp(36 - (q - 1) * 30 + rf(-6, 6), 22, 46), cxp = scene?.x ?? rf(14, 54);
@@ -181,9 +182,9 @@ function hlLoop() {
     if (M.practice && H.over) { H.overReal += real; if (H.overReal >= 0.85) return practiceResult(); }
     else if (H.over) { H.overReal += real; if (H.cel) { if (!H.replay) H.cel.t += real; if (!H.cel.auto && H.cel.t > 3.4 && G3.active) { H.cel.auto = true; g3Replay(); } else if (H.cel.t > (H.cel.auto ? 6 : 9)) return hlFinish(); } else if (H.overReal > (H.res.kind === 'goal' && G3.active ? 0.9 : 1.5)) { if (H.res.kind === 'goal' && G3.active) g3Celebrate(); else return hlFinish(); } }
     const o = H.ball.owner, down = (H.ptr && H.ptr.down) || !!H.aim;
-    H.paused = !H.over && !H.wait && (!down || (H.ptr && (H.ptr.mode === 'mate' || H.ptr.mode === 'orbit'))) && !!o && o.side === 'a' && !H.dribT && !H.windup;
+    H.paused = !H.over && !H.wait && (!down || (H.ptr && (H.ptr.mode === 'mate' || H.ptr.mode === 'orbit'))) && !!o && o.side === 'a' && !H.dribT && !H.windup && !H.play?.on;
     slingTick();
-    const sc = H.replay || H.paused || H.aim ? 0 : H.cel ? 0.9 : H.over ? 0.9 : down ? (H.dribT ? (H.ptr?.drib ? 1.3 : 0.1) : 0) : H.kick?.space && H.t-H.kick.t0 < 0.22 ? 0.28 : H.slow > 0 ? 1 : 2.3;
+    const sc = H.play?.on && !H.over ? (H.play.fly ? (down ? 0 : 1.1) : 0.75) : H.replay || H.paused || H.aim ? 0 : H.cel ? 0.9 : H.over ? 0.9 : down ? (H.dribT ? (H.ptr?.drib ? 1.3 : 0.1) : 0) : H.kick?.space && H.t-H.kick.t0 < 0.22 ? 0.28 : H.slow > 0 ? 1 : 2.3;
     H.sc = sc;
     let sim = H.stop > 0 ? (H.stop -= real, 0) : real * sc;
     while (sim > 1e-6 && H) { const h = Math.min(sim, 1 / 120); hlUpdate(h); sim -= h; }
@@ -201,6 +202,7 @@ function hlUpdate(dt) {
   const b = H.ball;
   if (H.wait) { for (const e of H.all) e.phase += dt * 0.6; return; }
   H.t += dt; if (H.slow > 0) H.slow -= dt;
+  if (H.play?.on) playTick();
   bgTargets(); aiTargets(dt);
   for (const e of H.all) moveEnt(e, dt);
   ballStep(dt);
@@ -356,6 +358,7 @@ function aiTargets(dt = 0) {
   for (const d of def) {
     if (d.wall && H.wallHold) { d.tx = d.x; d.ty = d.y; d.run = 0.3; continue; }
     d.lunge = false;
+    if (H.play?.on && playDefend(d)) continue;
     if (thinks(d) || !d.job) d.job = setHold ? 'hold' : d === chaser ? 'chase' : d === presser ? 'press' : d === cover ? 'cover' : d.mark ? 'mark' : 'zone';
     d.noSep = d.job === 'chase' || d.job === 'press';
     if (d.job === 'hold') { d.run = 0.4; continue; }
@@ -424,6 +427,7 @@ function aiTargets(dt = 0) {
   const zones = [{ x: bx < 34 ? GL + 1 : GR - 1, y: 5.5 }, { x: 34, y: 10.5 }, { x: bx < 34 ? GR + 2 : GL - 2, y: 6.5 }, { x: 34 + (bx < 34 ? 6 : -6), y: 17 }];
   const from = c || (H.kick && H.kick.to) || b;
   for (const a of att) {
+    if (H.play?.on && playMove(a, c)) continue;
     if (a === c && H.aiAtt) { aiCarrierMove(a); continue; }
     if (a === c) {
       let tx, ty;
@@ -1273,6 +1277,7 @@ function windup(c, clip, fn, T) {
 function hlPointer(type, e) {
   if (!H || !cv) return;
   const [X, Y] = toLogical(e);
+  if (type === 'down' && H.play?.on && !H.over && (!H.play.fly || H.play.k < H.play.legs.length - 1)) { e.preventDefault(); return playTap(); }
   if (type === 'down') {
     if (H.over || (H.windup && !H.windup.space)) return;
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }

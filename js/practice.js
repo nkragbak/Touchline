@@ -9,16 +9,18 @@ const DRILLS = {
   fk: { title: 'Frispark', hint: 'Sigt over muren. Ram under midten af bolden for at løfte den.' },
   air: { title: 'Indlæg og hovedstød', hint: 'Løft bolden ind foran mål. Træk fra modtageren, mens bolden er i luften.', x: 13, y: 16, a: 3, d: 2 }
 };
+const drillOf = key => key === 'play' ? { ...PLAY_DRILL, title: playNow().name } : DRILLS[key];
 const drillBest = key => Number(Store.get('tl.practice.' + key)) || 0;
 function practiceMenu() {
   if (M) return;
   modal(`<h2>Træningsbanen</h2>
     <p>Øv dig med dit hold uden at bruge energi eller gå en uge frem. Hvor mange mål kan du score i træk?</p>
+    <button class="btn go playEntry" data-act="playBoard"><b>Dit træk</b><small>Prototype · Tegn dit eget angreb, og spil det i 3D</small></button>
     <div class="drills">${Object.entries(DRILLS).map(([key, d]) => `<button class="btn" data-act="drill" data-v="${key}">${d.title}<small>Rekord · ${drillBest(key)}</small></button>`).join('')}</div>
     <p class="muted small">Rekorder gemmes på denne enhed. I den sidste øvelse tæller kun mål på hovedstød.</p>`);
 }
 function practiceStart(key, guided = false) {
-  if (M || !DRILLS[key]) return;
+  if (M || !drillOf(key)) return;
   if (!g3Init()) return toast('Øvelser kræver en enhed med WebGL til 3D.');
   const u = U(), own = bestXI(clubPlayers(u.club), u.tac.formation);
   const opp = S.clubs.find(c => c.id !== u.club && c.div === myClub().div);
@@ -31,9 +33,9 @@ function practiceStart(key, guided = false) {
   initMatch({ h: u.club, a: opp.id }, { ...u, ...own }, other);
   M.practice = { guided, key, streak: 0, best: drillBest(key) };
   M.wx = 'sun'; M.plan = { k: 'none' };
-  const drill = DRILLS[key];
+  const drill = drillOf(key);
   document.getElementById('matchroot').innerHTML = `<section class="match practice" aria-label="Træningsbane">
-    <div class="practiceBar"><button class="btn sm" data-act="drills">‹ Øvelser</button>
+    <div class="practiceBar">${key === 'play' ? '<button class="btn sm" data-act="playBoard">‹ Tavlen</button>' : '<button class="btn sm" data-act="drills">‹ Øvelser</button>'}
     <strong>${guided ? (key === 'thru' ? '4 af 4 · Stikning' : key === 'dribble' ? '3 af 4 · Dribl og skyd' : '2 af 4 · Straffespark') : drill.title}</strong><span id="drillScore"></span>
     <button class="btn sm" data-act="drillExit">Tilbage</button></div>
     <div class="practiceTip">${drill.hint}</div>
@@ -45,11 +47,13 @@ function practiceStart(key, guided = false) {
 }
 function practiceTry() {
   if (!M?.practice) return;
-  const { key, streak, best } = M.practice, drill = DRILLS[key];
+  const { key, streak, best } = M.practice, drill = drillOf(key);
   document.getElementById('drillResult').hidden = true;
-  document.getElementById('drillScore').textContent = `${streak} i træk · Rekord ${best}`;
+  if (key === 'play') document.querySelector('.practiceTip').textContent = drill.hint;
+  document.getElementById('drillScore').textContent = key === 'play' ? `${playNow().goals} mål i ${playNow().tries} forsøg` : `${streak} i træk · Rekord ${best}`;
   M.log.length = 0; M.st.sl.length = 0;
   const scene = drill.x ? { ...drill, k: key, id: M.on.u.find(x => x.pos === 'FW')?.id } : null;
+  if (key === 'play') { const ids = playMen().map(p => p.id); scene.id = ids[0]; scene.ids = ids.slice(1); }
   startHL(R('u'), R('o'), scene ? 'open' : key, scene);
   if (key === 'dribble') { H.startY=H.ball.owner.y; dribbleTip(); }
   else if (M.practice.guided) guideShotTip();
@@ -57,6 +61,7 @@ function practiceTry() {
 }
 function practiceScore() {
   const d = M.practice, goal = H.res.kind === 'goal';
+  if (d.key === 'play') { d.streak = playScore() ? d.streak + 1 : 0; return; }
   d.wrongFinish = goal && d.key === 'air' && !H.shotInfo?.header;
   if (d.key === 'dribble' && (!H.ranWithBall || !H.shotInfo?.taker)) {
     d.wrongFinish = goal;
@@ -75,10 +80,10 @@ function practiceResult() {
   const d = M.practice, panel = document.getElementById('drillResult');
   const title = d.wrongFinish ? (d.key === 'dribble' ? 'Mål! Prøv med dribling og skud' : 'Mål! Prøv med hovedet') : H.banner;
   const finish = d.guided ? (d.key === 'pen' ? '<button class="btn go" data-act="guideDribble">Næste · Dribl og skyd</button>' : d.key === 'dribble' ? '<button class="btn go" data-act="guideThru">Næste · Stikning</button>' : '<button class="btn go" data-act="guideFinish">Afslut guiden</button>') :
-    '<button class="btn" data-act="drills">Øvelser</button><button class="btn" data-act="drillExit">Tilbage</button>';
+    d.key === 'play' ? '<button class="btn" data-act="playBoard">Ret trækket</button><button class="btn" data-act="drillExit">Tilbage</button>' : '<button class="btn" data-act="drills">Øvelser</button><button class="btn" data-act="drillExit">Tilbage</button>';
   panel.innerHTML = `<div class="panel"><h2>${esc(title)}</h2>
     ${H.res.tip ? `<p>${esc(H.res.tip)}</p>` : ''}
-    <p>${d.record ? 'Ny rekord! ' : ''}${d.streak} i træk · Rekord ${d.best}</p>
+    <p>${d.key === 'play' ? `${playNow().goals} mål i ${playNow().tries} forsøg` : `${d.record ? 'Ny rekord! ' : ''}${d.streak} i træk · Rekord ${d.best}`}</p>
     ${d.unsaved ? '<p>Rekorden kunne ikke gemmes på enheden.</p>' : ''}
     <div class="row"><button class="btn go" data-act="retryDrill">Prøv igen</button>
     ${finish}</div></div>`;

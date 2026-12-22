@@ -1703,12 +1703,12 @@ function g3Arrow(from, to, col, label) {
 }
 function g3Tag(t, col) { const u = G3.us; cx.font = `800 ${22 * u}px "Barlow Condensed", sans-serif`; cx.textAlign = 'left'; const w = cx.measureText(t).width + 20; cx.fillStyle = col; cx.fillRect(12, 12, w, 30 * u); cx.fillStyle = '#fff'; cx.fillText(t, 22, 12 + 23 * u); }
 function g3Hud() {
-  thruHint();
+  thruHint(); playHud();
   if (H.ptr?.drib && H.dribT) g3Tag('DRIBL', '#006039');
-  else g3Tag({ open: 'ÅBENT SPIL', fk: 'FRISPARK', corner: 'HJØRNESPARK', pen: 'STRAFFESPARK' }[H.kind] || '', 'rgba(6,18,12,.78)');
-  { const u = G3.us; cx.font = `800 ${22 * u}px "Barlow Condensed", sans-serif`; drawMomentClock(u, 12 + cx.measureText('ÅBENT SPIL').width + 20 + 8, 12, 30 * u); }
+  else g3Tag({ open: H.play ? playNow().name.toUpperCase() : 'ÅBENT SPIL', fk: 'FRISPARK', corner: 'HJØRNESPARK', pen: 'STRAFFESPARK' }[H.kind] || '', 'rgba(6,18,12,.78)');
+  { const u = G3.us; cx.font = `800 ${22 * u}px "Barlow Condensed", sans-serif`; drawMomentClock(u, 12 + cx.measureText(H.play ? playNow().name.toUpperCase() : 'ÅBENT SPIL').width + 20 + 8, 12, 30 * u); }
   if (H.goalCh && !H.over) { const u = G3.us, t = '★ ' + H.goalCh.t; cx.font = `700 ${14 * u}px Barlow, sans-serif`; cx.textAlign = 'left'; const w = cx.measureText(t).width + 18, y = 12 + 34 * u + (H.paused ? 26 * u : 0); cx.fillStyle = 'rgba(255,210,63,.92)'; cx.fillRect(12, y, w, 24 * u); cx.fillStyle = '#10201a'; cx.fillText(t, 21, y + 17 * u); }
-  if (H.paused) { const y = 12 + 50 * G3.us, t = 'PAUSE · DIT TRÆK'; cx.textAlign = 'left'; cx.font = `700 ${15 * G3.us}px Barlow, sans-serif`; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.5)'; cx.strokeText(t, 14, y); cx.fillStyle = '#fff'; cx.fillText(t, 14, y); }
+  if (H.paused) { const y = 12 + 50 * G3.us, t = 'PAUSE · DIN TUR'; cx.textAlign = 'left'; cx.font = `700 ${15 * G3.us}px Barlow, sans-serif`; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.5)'; cx.strokeText(t, 14, y); cx.fillStyle = '#fff'; cx.fillText(t, 14, y); }
   if (((H.ptr && H.ptr.down && !H.ptr.drib) || H.aim) && !H.over) { const y = 30 + 14 * G3.us; cx.textAlign = 'center'; cx.font = `700 ${15 * G3.us}px Barlow, sans-serif`; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.5)'; cx.strokeText('TIDEN STÅR STILLE', CW / 2, y); cx.fillStyle = '#ffd23f'; cx.fillText('TIDEN STÅR STILLE', CW / 2, y); }
   if (H.over && H.banner && H.res.kind !== 'goal') {
     cx.font = '800 56px "Barlow Condensed", Barlow, sans-serif'; cx.textAlign = 'center';

@@ -57,6 +57,7 @@ function attackScene() {
 }
 function placeScene(s,c) {
   const mates = H.ents.filter(e=>e.side==='a' && e!==c);
+  if (s.k==='play') return placePlay(c,mates);
   if (s.k==='thru') {
     // a back three across the edge of the box. Our man is on the outside shoulder of the last defender and already
     // sprinting in behind him; the ball goes through the gap between the two defenders on that side.
